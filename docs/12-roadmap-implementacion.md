@@ -1,6 +1,6 @@
 # 12 — RoadMap para crear el software (v0.1)
 
-**Versión:** 0.1 · **Fecha:** 2027-01-01 · **Estado:** plan oficial de ejecución. Implementación iniciada: F0 (autorización), F1 (repositorio, tooling y andamiaje i18n), F2 (dominio, formatos y workspace), F3 (búsqueda bilingüe, contexto y ledger puro), F4 (gobernanza: casos de uso y `check`), F5 (adaptador CLI), F6 (adaptador MCP-first), F7 (pruebas de contrato, integridad y multi-repo) y F8 (SEA, build y uso real en WSL/Windows) completadas el 2027-01-01. M2 (Alpha usable por chat) queda pendiente de revisión del usuario antes de iniciar F9.
+**Versión:** 0.1 · **Fecha:** 2027-01-01 · **Estado:** plan oficial de ejecución. Implementación iniciada: F0 (autorización), F1 (repositorio, tooling y andamiaje i18n), F2 (dominio, formatos y workspace), F3 (búsqueda bilingüe, contexto y ledger puro), F4 (gobernanza: casos de uso y `check`), F5 (adaptador CLI), F6 (adaptador MCP-first), F7 (pruebas de contrato, integridad y multi-repo) y F8 (SEA, build y uso real en WSL/Windows) completadas el 2027-01-01. M2 (Alpha usable por chat) validada el 2027-01-01: el propietario delegó la demostración en Research Desk, que verificó CI remoto verde en `0347c05`, binario Linux en WSL sin Node y `.exe` en Windows sin Node, con smoke de CLI y MCP en `es` y `en-US`. F9 (documentación bilingüe y demo) implementada; quedan pendientes la revisión humana de los textos `en-US` y el recorrido de la guía por una persona distinta, por lo que F9 no se marca cerrada ni se avanza a F10.
 
 > **Este es el RoadMap a seguir para construir Norma.** Las fases se ejecutan en orden de dependencias; cada una tiene tareas, entregables y una puerta de salida que debe cumplirse antes de pasar a la siguiente. El documento 08 define los criterios de aceptación y el benchmark; este documento define **cómo y en qué orden se construye**.
 
@@ -276,7 +276,7 @@ flowchart LR
 
 **Puerta (M2 — Alpha usable por chat):** binario Linux ejecuta todo el flujo en WSL sin Node; `.exe` arranca en Windows; pruebas de binarios en CI verdes.
 
-> **Estado M2:** implementación completada el 2027-01-01; falta la revisión/demostración del usuario de la puerta. F9 no se inicia hasta esa confirmación (regla de revisión en cada hito).
+> **Estado M2 (validada el 2027-01-01):** el propietario delegó la ejecución de la demostración en Research Desk, que verificó CI remoto verde en `0347c05`, el binario Linux en WSL sin Node y el `.exe` en Windows sin Node, con smoke de CLI y MCP en `es` y `en-US`. Con la puerta M2 validada se inició F9 (regla de revisión en cada hito).
 
 **Evidencia (2027-01-01):** `npm run check` en verde en WSL (Node 24.18.0): `typecheck`, `oxlint` (0 errores/avisos), `oxfmt --check`, 370 pruebas existentes (sin pruebas nuevas de `src/` porque F8 no modifica la aplicación) y bundle `dist/norma.cjs` de 917 784 bytes; el mismo `npm run check` también quedó verde en una copia nativa de Windows con Node 24.11.1 (370 pruebas). `ci.yml` parsea como YAML válido con jobs `quality`, `sea-linux` y `sea-windows`. Builds y smoke:
 
@@ -297,13 +297,22 @@ flowchart LR
 
 **Objetivo:** que una persona nueva lo use en minutos, en ES o en-US.
 
-- [ ] `README.md` (ES) y `README.en-US.md` (en-US): qué es, inicio rápido WSL, configuración MCP por cliente, conversación de ejemplo, multi-repo, `relations`, idioma, verificación de releases.
-- [ ] Guía de usuario ES y en-US (`docs/usuario/guia.es.md`, `guia.en-US.md`); notas de release bilingües.
+- [x] `README.md` (ES) y `README.en-US.md` (en-US): qué es, inicio rápido WSL, configuración MCP por cliente, conversación de ejemplo, multi-repo, `relations`, idioma, verificación de releases.
+- [x] Guía de usuario ES y en-US (`docs/usuario/guia.es.md`, `guia.en-US.md`); notas de release bilingües.
 - [ ] Revisión humana de los textos `en-US` (persona con nivel fluido).
-- [ ] `examples/demo/` o workspace de ejemplo con reglas ES/EN, relaciones y propuestas para probar; no se publica dentro de `norma/`.
-- [ ] Enlazar documentación de firma (documento 06) y verificación de artefactos.
+- [x] `examples/demo/` o workspace de ejemplo con reglas ES/EN, relaciones y propuestas para probar; no se publica dentro de `norma/`.
+- [x] Enlazar documentación de firma (documento 06) y verificación de artefactos.
 
 **Puerta:** enlaces relativos válidos; guía seguida de principio a fin por una persona distinta (o por el usuario) en WSL con el binario; README en ambos idiomas.
+
+> **Estado F9 (2027-01-01):** implementación completada (README bilingüe, guía bilingüe, notas de release bilingües, workspace de ejemplo y enlaces a firma/verificación). **Puerta pendiente:** la revisión humana de los textos `en-US` y el recorrido de la guía de principio a fin en WSL con el binario por una persona distinta (o por el usuario) no se han realizado todavía; no se marcan como cumplidos y F10 no se inicia.
+
+**Evidencia (2027-01-01):** commit `449bd4d` con `README.md`, `README.en-US.md`, `docs/usuario/guia.es.md`, `docs/usuario/guia.en-US.md`, `docs/release-notes/v0.1.0.es.md`, `docs/release-notes/v0.1.0.en-US.md` y `examples/demo/`. Comprobaciones ejecutadas:
+
+- **Enlaces relativos y anclas:** 174 enlaces relativos y 64 anclas comprobados en 9 archivos (README ES/en-US, guías ES/en-US, notas de release ES/en-US, README de la demo ES/en-US y este documento) sobre el árbol de los dos commits de F9, con 0 errores. Los documentos de arquitectura enlazados permanecen en español.
+- **Demo:** `examples/demo/` es un workspace real fuera de `norma/` con 7 reglas activas (ES/EN), 5 tipos de relación (`exception_to`, `part_of`, `depends_on`, `related_to`, `refines`), una regla en v2, 12 propuestas (9 decididas y 3 pendientes: `P-0010` update, `P-0011` create, `P-0012` deprecate) y 9 entradas de ledger. `norma check --json --root examples/demo` devuelve `ok: true`, `errors: []`, `warnings: []` y estadísticas 7 activas/12 propuestas/3 pendientes/9 entradas; el mismo resultado en `es` y `en-US`. En una copia temporal, `norma approve P-0010`, `norma reject P-0011` y `norma approve P-0012` seguido de `norma check` deja 6 reglas activas, 1 deprecada, 12 propuestas sin pendientes y 12 entradas de ledger, sin errores ni avisos.
+- **Recorrido de comprobación del agente (copia temporal, WSL, binario `~/.local/bin/norma` con `PATH=~/.local/bin:/usr/bin:/bin`, `node: not found`):** inicio rápido ES y EN completos (`init`, `propose`, `review`, `approve`, `search`, `context`, `list`, `check`), detección multi-repo desde un repo hijo, precedencia de locale y errores de uso. El `smoke` oficial `node scripts/smoke-sea.mjs ~/.local/bin/norma` pasa CLI y MCP en `es` y `en-US` sin Node en el `PATH` del proceso hijo. Estas comprobaciones no sustituyen la revisión humana ni el recorrido independiente de la guía, que siguen pendientes.
+- **Calidad:** `npm run check` en verde: `typecheck`, `oxlint --deny-warnings` (0 errores/avisos), `oxfmt --check` (212 archivos), bundle `dist/norma.cjs` de 896,3 KiB y 370 pruebas (370 aprobadas, 0 fallidas). No hubo cambios en `src/` ni dependencias nuevas; no se hizo push, release ni publicación.
 
 ### F10 — Release v0.1.0 Linux + CI de publicación (1 día) · Hito M3
 
@@ -398,8 +407,8 @@ La i18n no es una fase al final: se construye desde F1 y se verifica en cada pue
 | F5 — CLI | **Completada** | 2027-01-01 | `32d045f` | Gate verde en WSL; 299 pruebas (33 CLI); comandos completos con salida humana/JSON e i18n; JSON estable; validación de uso previa al workspace; `mcp` pendiente de servidor en F6 |
 | F6 — MCP-first | **Completada** | 2027-01-01 | `8663333` | Gate verde en WSL; 318 pruebas (16 MCP con cliente oficial + 2 arquitectura + 1 paridad de catálogos MCP); 11 herramientas, 3 perfiles, `init_project` sin reinicio y cambio de locale con notificación; prueba manual real con OpenCode en ES; contrato y notas en docs/04 |
 | F7 — Contrato + multi-repo | **Completada** | 2027-01-01 | `2508534` + `5d07667` | Gate verde en WSL (Node 24.18.0; 370 pruebas tras los arreglos de revisión) y Windows (Node 24.11.1; 365 pruebas antes de esos arreglos); e2e CLI+MCP, protocolo stdout limpio, multi-repo y anidado, integridad inducida, i18n y arquitectura; checklist doc 10 sin excepciones en los commits de F7; `abae25f` amplía el contrato aparte y queda documentado en `docs/04`; sin dependencias nuevas; F8 pendiente |
-| F8 — SEA + WSL/Windows | **Completada (implementación); M2 pendiente de revisión del usuario** | 2027-01-01 | `c3dc9a5` + docs | Gate local verde: `npm run check`, build Linux/WSL sin Node (147,9 MiB), build Windows nativo (97,4 MiB), smoke CLI+MCP es/en-US, `norma` instalado en `~/.local/bin/norma`, CI con `sea-linux`/`sea-windows`; mediciones en `docs/06`; sin push; F9 bloqueada hasta revisión M2 |
-| F9 — Docs bilingües + demo | Pendiente | — | — | No iniciada: requiere revisión del usuario de M2 (F8) |
+| F8 — SEA + WSL/Windows | **Completada; M2 validada (2027-01-01)** | 2027-01-01 | `c3dc9a5` + `0347c05` + docs | Gate local verde: `npm run check`, build Linux/WSL sin Node (147,9 MiB), build Windows nativo (97,4 MiB), smoke CLI+MCP es/en-US, `norma` instalado en `~/.local/bin/norma`, CI con `sea-linux`/`sea-windows`; mediciones en `docs/06`; sin push. **M2 validada:** el propietario delegó la demostración en Research Desk, que verificó CI remoto verde en `0347c05`, binario Linux en WSL sin Node, `.exe` en Windows sin Node y smoke CLI y MCP en `es`/`en-US`; F9 iniciada tras la validación |
+| F9 — Docs bilingües + demo | **Implementada; puerta pendiente (revisión humana en-US y recorrido de la guía)** | 2027-01-01 | `449bd4d` + este commit | README ES/en-US, guía y notas de release bilingües, `examples/demo` con 7 reglas activas ES/EN (5 tipos de relación), ledger de 9 entradas y 3 propuestas pendientes; enlaces relativos y anclas validados; demo `check` en verde en `es`/`en-US`; recorrido de comprobación del agente sobre copia temporal (no sustituye revisión humana); `npm run check` verde (370 pruebas); revisión humana de `en-US` y recorrido independiente de la guía en WSL pendientes; sin cambios en `src/` ni dependencias; F10 no iniciada |
 | F10 — Release Linux | Pendiente | — | — | — |
 | F11 — SignPath Windows | Pendiente | — | — | — |
 | F12 — Benchmark + fluidez | Pendiente | — | — | — |
