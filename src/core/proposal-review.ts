@@ -9,7 +9,7 @@ import type {
   ReviewProposalResult,
 } from "#core/proposals-types.ts";
 import { err, ok, type Result } from "#core/result.ts";
-import { loadSnapshot } from "#core/snapshot.ts";
+import { loadReadableSnapshot } from "#core/snapshot.ts";
 import {
   PROPOSAL_STATUSES,
   VALIDATION_REASONS,
@@ -107,8 +107,11 @@ export function listProposals(paths: WorkspacePaths, input: ListProposalsInput =
   if (!offsetResult.ok) {
     return offsetResult;
   }
-  const snapshot = loadSnapshot(paths);
-  const matching = snapshot.proposals
+  const snapshot = loadReadableSnapshot(paths);
+  if (!snapshot.ok) {
+    return snapshot;
+  }
+  const matching = snapshot.value.proposals
     .filter((proposal) => statusResult.value === ALL_STATUSES || proposal.status === statusResult.value)
     .toSorted(compareProposals);
   return ok({
@@ -148,12 +151,16 @@ export function reviewProposal(paths: WorkspacePaths, input: ReviewProposalInput
   if (!idResult.ok) {
     return idResult;
   }
+  const snapshot = loadReadableSnapshot(paths);
+  if (!snapshot.ok) {
+    return snapshot;
+  }
   const proposalResult = readProposalById(paths, idResult.value);
   if (!proposalResult.ok) {
     return proposalResult;
   }
   const proposal = proposalResult.value;
-  const currentRule = loadSnapshot(paths).rules.find((rule) => rule.id === proposal.rule_id);
+  const currentRule = snapshot.value.rules.find((rule) => rule.id === proposal.rule_id);
   const currentBody = currentRule?.body;
   const diff =
     proposal.kind === "update"

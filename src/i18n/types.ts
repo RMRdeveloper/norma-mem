@@ -46,6 +46,7 @@ export const ERROR_MESSAGE_KEY_BY_CODE: Readonly<Record<ErrorCode, ErrorMessageK
   [ERROR_CODES.idConflict]: "idConflict",
   [ERROR_CODES.staleProposal]: "staleProposal",
   [ERROR_CODES.lockBusy]: "lockBusy",
+  [ERROR_CODES.unreadableMemory]: "unreadableMemory",
   [ERROR_CODES.invalidLedger]: "invalidLedger",
   [ERROR_CODES.toolUnavailable]: "toolUnavailable",
   [ERROR_CODES.usage]: "usage",

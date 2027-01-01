@@ -1,7 +1,7 @@
 import { err, NormaError, ok, type Result } from "#core/result.ts";
 import { parseRule } from "#core/rules.ts";
 import { searchRules, type SearchHit, type SearchOptions } from "#core/search.ts";
-import { loadSnapshot } from "#core/snapshot.ts";
+import { loadReadableSnapshot } from "#core/snapshot.ts";
 import { listRuleFiles } from "#core/store.ts";
 import { ERROR_CODES, ERROR_PARAM_KEYS, type Rule, type RuleStatus, type WorkspacePaths } from "#core/types.ts";
 
@@ -36,25 +36,42 @@ export function searchWorkspace(
   paths: WorkspacePaths,
   query: string,
   options: SearchOptions = {},
-): readonly SearchHit[] {
-  return searchRules(loadSnapshot(paths).rules, query, options);
+): Result<readonly SearchHit[]> {
+  const snapshot = loadReadableSnapshot(paths);
+  if (!snapshot.ok) {
+    return snapshot;
+  }
+  return ok(searchRules(snapshot.value.rules, query, options));
 }
 
-export function listRules(paths: WorkspacePaths, input: ListRulesInput = {}): ListRulesResult {
+export function listRules(paths: WorkspacePaths, input: ListRulesInput = {}): Result<ListRulesResult> {
+  const snapshot = loadReadableSnapshot(paths);
+  if (!snapshot.ok) {
+    return snapshot;
+  }
   const status = input.status ?? "active";
-  const matching = loadSnapshot(paths)
-    .rules.filter((rule) => status === "all" || rule.status === status)
+  const matching = snapshot.value.rules
+    .filter((rule) => status === "all" || rule.status === status)
     .toSorted(compareRuleIds);
   const rules = input.limit === undefined ? matching : matching.slice(0, Math.max(0, input.limit));
-  return { total: matching.length, rules };
+  return ok({ total: matching.length, rules });
 }
 
 export function getRule(paths: WorkspacePaths, id: string): Result<FindRuleResult> {
-  for (const file of listRuleFiles(paths)) {
-    const parsed = parseRule(file.content);
-    if (parsed.ok && parsed.value.id === id) {
-      return ok({ rule: parsed.value, raw: file.content });
-    }
+  const snapshot = loadReadableSnapshot(paths);
+  if (!snapshot.ok) {
+    return snapshot;
   }
-  return err(new NormaError(ERROR_CODES.ruleNotFound, { [ERROR_PARAM_KEYS.id]: id }));
+  const rule = snapshot.value.rules.find((candidate) => candidate.id === id);
+  if (rule === undefined) {
+    return err(new NormaError(ERROR_CODES.ruleNotFound, { [ERROR_PARAM_KEYS.id]: id }));
+  }
+  const rawFile = listRuleFiles(paths).find((file) => {
+    const parsed = parseRule(file.content);
+    return parsed.ok && parsed.value.id === id;
+  });
+  if (rawFile === undefined) {
+    return err(new NormaError(ERROR_CODES.ruleNotFound, { [ERROR_PARAM_KEYS.id]: id }));
+  }
+  return ok({ rule, raw: rawFile.content });
 }

@@ -227,6 +227,11 @@ export const enUSErrors: ErrorMessages = {
     const timeoutMs = getParam(params, ERROR_PARAM_KEYS.timeoutMs);
     return `Another process is modifying the memory and the decision lock was not acquired within ${timeoutMs || "?"} ms. Nothing was written; wait for the other decision to finish and try again.`;
   },
+  unreadableMemory: (params) => {
+    const count = getParam(params, ERROR_PARAM_KEYS.count);
+    const files = getParam(params, ERROR_PARAM_KEYS.files);
+    return `The memory has ${count || "some"} unreadable rule or proposal file(s): ${files || "run norma check"}. No partial results are returned and nothing is written; run \`norma check\` for details and repair those files.`;
+  },
   invalidLedger: (params) => {
     const detail = getParam(params, ERROR_PARAM_KEYS.detail);
     const base =

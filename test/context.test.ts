@@ -12,7 +12,7 @@ import { ruleToMarkdown } from "#core/rules.ts";
 import { searchRules } from "#core/search.ts";
 import { getMessages } from "#i18n/index.ts";
 
-import { makeRule, makeWorkspace, seedRule } from "./helpers.ts";
+import { makeRule, makeWorkspace, requireOk, seedRule } from "./helpers.ts";
 
 const SPANISH_RULE = makeRule({
   id: "REG-DESC-001",
@@ -253,7 +253,7 @@ test("buildContext loads rules from a workspace and does not alter their content
   seedRule(fixture.paths, ruleToMarkdown(SPANISH_RULE));
   seedRule(fixture.paths, ruleToMarkdown(ENGLISH_RULE));
 
-  const spanish = buildContext(fixture.paths, { task: "descuento", messages: getMessages("es").context });
+  const spanish = requireOk(buildContext(fixture.paths, { task: "descuento", messages: getMessages("es").context }));
   assert.equal(spanish.notFound, false);
   assert.deepEqual(
     spanish.results.map((hit) => hit.rule.id),
@@ -262,7 +262,7 @@ test("buildContext loads rules from a workspace and does not alter their content
   assert.equal(spanish.markdown.includes(SPANISH_RULE.body), true);
   assert.equal(spanish.markdown.includes("# Contexto de negocio (Norma)"), true);
 
-  const english = buildContext(fixture.paths, { task: "descuento", messages: getMessages("en-US").context });
+  const english = requireOk(buildContext(fixture.paths, { task: "descuento", messages: getMessages("en-US").context }));
   assert.deepEqual(
     english.results.map((hit) => hit.rule.id),
     ["REG-DESC-001"],
@@ -271,7 +271,9 @@ test("buildContext loads rules from a workspace and does not alter their content
   assert.equal(english.markdown.includes("# Business context (Norma)"), true);
   assert.equal(english.markdown.includes("Contexto de negocio"), false);
 
-  const englishCorpus = buildContext(fixture.paths, { task: "discount", messages: getMessages("en-US").context });
+  const englishCorpus = requireOk(
+    buildContext(fixture.paths, { task: "discount", messages: getMessages("en-US").context }),
+  );
   assert.deepEqual(
     englishCorpus.results.map((hit) => hit.rule.id),
     ["REG-DISC-001"],

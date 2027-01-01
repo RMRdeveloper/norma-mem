@@ -229,6 +229,11 @@ export const esErrors: ErrorMessages = {
     const timeoutMs = getParam(params, ERROR_PARAM_KEYS.timeoutMs);
     return `Otro proceso está modificando la memoria y el bloqueo de decisión no se obtuvo en ${timeoutMs || "?"} ms. No se escribió nada; espera a que termine la otra decisión y vuelve a intentarlo.`;
   },
+  unreadableMemory: (params) => {
+    const count = getParam(params, ERROR_PARAM_KEYS.count);
+    const files = getParam(params, ERROR_PARAM_KEYS.files);
+    return `La memoria tiene ${count || "varios"} archivo(s) de reglas o propuestas ilegible(s): ${files || "consulta norma check"}. No se devuelven resultados parciales ni se escribe nada; ejecuta \`norma check\` para ver el detalle y repara esos archivos.`;
+  },
   invalidLedger: (params) => {
     const detail = getParam(params, ERROR_PARAM_KEYS.detail);
     const base =

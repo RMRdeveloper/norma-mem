@@ -2,7 +2,7 @@ import { parseProposalId, proposalFileName } from "#core/ids.ts";
 import { verifyLedger, type VerifiedLedger } from "#core/ledger.ts";
 import { parseProposal } from "#core/proposal-document.ts";
 import { err, NormaError, ok, type Result } from "#core/result.ts";
-import { loadSnapshot, type WorkspaceSnapshot } from "#core/snapshot.ts";
+import { loadReadableSnapshot, type WorkspaceSnapshot } from "#core/snapshot.ts";
 import { listProposalFiles } from "#core/store.ts";
 import {
   ERROR_CODES,
@@ -64,6 +64,10 @@ export function loadPendingProposal(paths: WorkspacePaths, rawProposalId: string
   if (!idResult.ok) {
     return err(idResult.error);
   }
+  const snapshotResult = loadReadableSnapshot(paths);
+  if (!snapshotResult.ok) {
+    return snapshotResult;
+  }
   const proposalResult = readProposalById(paths, idResult.value);
   if (!proposalResult.ok) {
     return proposalResult;
@@ -71,7 +75,7 @@ export function loadPendingProposal(paths: WorkspacePaths, rawProposalId: string
   if (proposalResult.value.status !== "pending") {
     return err(new NormaError(ERROR_CODES.proposalNotPending, { [ERROR_PARAM_KEYS.id]: idResult.value }));
   }
-  return ok({ proposal: proposalResult.value, snapshot: loadSnapshot(paths) });
+  return ok({ proposal: proposalResult.value, snapshot: snapshotResult.value });
 }
 
 export function verifySnapshotLedger(snapshot: WorkspaceSnapshot): Result<VerifiedLedger> {

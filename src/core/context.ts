@@ -1,6 +1,7 @@
 import type { ContextMessages } from "#core/messages.ts";
+import type { Result } from "#core/result.ts";
 import { DEFAULT_SEARCH_LIMIT, searchRules } from "#core/search.ts";
-import { loadSnapshot } from "#core/snapshot.ts";
+import { loadReadableSnapshot } from "#core/snapshot.ts";
 import type { Rule, WorkspacePaths } from "#core/types.ts";
 
 export const DEFAULT_CONTEXT_LIMIT = DEFAULT_SEARCH_LIMIT;
@@ -93,7 +94,10 @@ export function buildContextFromRules({ rules, task, limit, messages }: ContextF
   return { task, results, notFound: results.length === 0, markdown };
 }
 
-export function buildContext(paths: WorkspacePaths, { task, limit, messages }: ContextRequest): ContextResult {
-  const snapshot = loadSnapshot(paths);
-  return buildContextFromRules({ rules: snapshot.rules, task, limit, messages });
+export function buildContext(paths: WorkspacePaths, { task, limit, messages }: ContextRequest): Result<ContextResult> {
+  const snapshot = loadReadableSnapshot(paths);
+  if (!snapshot.ok) {
+    return snapshot;
+  }
+  return { ok: true, value: buildContextFromRules({ rules: snapshot.value.rules, task, limit, messages }) };
 }

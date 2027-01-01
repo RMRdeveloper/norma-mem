@@ -11,10 +11,14 @@ const SCORE_DECIMALS = 2;
 
 export function runSearch(session: CliSession, usage: SearchUsage): number {
   const query = session.parsed.positionals.join(" ");
-  const hits = searchWorkspace(session.paths, query, {
+  const described = searchWorkspace(session.paths, query, {
     limit: usage.limit,
     includeDeprecated: hasFlag(session.parsed, OPTION.includeDeprecated),
   });
+  if (!described.ok) {
+    return writeCliError(session, described.error);
+  }
+  const hits = described.value;
   if (session.parsed.json) {
     writeJson(session, {
       query,
@@ -36,11 +40,15 @@ export function runSearch(session: CliSession, usage: SearchUsage): number {
 
 export function runContext(session: CliSession, usage: ContextUsage): number {
   const task = session.parsed.positionals.join(" ");
-  const context = buildContext(session.paths, {
+  const described = buildContext(session.paths, {
     task,
     limit: usage.limit,
     messages: session.messages.context,
   });
+  if (!described.ok) {
+    return writeCliError(session, described.error);
+  }
+  const context = described.value;
   if (session.parsed.json) {
     writeJson(session, {
       task: context.task,
@@ -73,7 +81,11 @@ export function runShow(session: CliSession, usage: ShowUsage): number {
 }
 
 export function runList(session: CliSession, usage: ListUsage): number {
-  const listed = listRules(session.paths, { status: usage.status });
+  const described = listRules(session.paths, { status: usage.status });
+  if (!described.ok) {
+    return writeCliError(session, described.error);
+  }
+  const listed = described.value;
   const rules = listed.rules;
   if (session.parsed.json) {
     writeJson(session, { total: listed.total, rules: rules.map((rule) => ruleSummaryJson(rule)) });

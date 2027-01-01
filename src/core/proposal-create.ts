@@ -8,7 +8,7 @@ import { CONFLICT_REASONS } from "#core/reasons.ts";
 import { parseRelations } from "#core/relations.ts";
 import { err, NormaError, ok, type Result } from "#core/result.ts";
 import { hasEffectiveChanges, ruleSha256 } from "#core/rule-build.ts";
-import { loadSnapshot } from "#core/snapshot.ts";
+import { loadReadableSnapshot } from "#core/snapshot.ts";
 import { createProposalExclusive, ruleFileExists } from "#core/store.ts";
 import {
   ERROR_CODES,
@@ -107,7 +107,11 @@ function requireActiveRule(rules: readonly Rule[], ruleId: RuleId): Result<Rule>
 }
 
 function prepareTarget(ctx: CandidateContext): Result<PreparedFields> {
-  const snapshot = loadSnapshot(ctx.paths);
+  const snapshotResult = loadReadableSnapshot(ctx.paths);
+  if (!snapshotResult.ok) {
+    return snapshotResult;
+  }
+  const snapshot = snapshotResult.value;
   let current: Rule | null = null;
   if (ctx.kind === "create") {
     const conflict = findCreateConflict({

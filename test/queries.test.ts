@@ -40,26 +40,26 @@ test("listRules filters by status, sorts by id and applies limit while keeping t
   t.after(fixture.cleanup);
   const { paths } = fixture;
   seedRulesForListing(paths);
-  const active = listRules(paths);
+  const active = requireOk(listRules(paths));
   assert.equal(active.total, 2);
   assert.deepEqual(
     active.rules.map((rule) => rule.id),
     ["REG-A-001", "REG-B-001"],
   );
-  const deprecated = listRules(paths, { status: "deprecated" });
+  const deprecated = requireOk(listRules(paths, { status: "deprecated" }));
   assert.equal(deprecated.total, 1);
   assert.deepEqual(
     deprecated.rules.map((rule) => rule.id),
     ["REG-C-001"],
   );
-  const limited = listRules(paths, { status: "all", limit: 2 });
+  const limited = requireOk(listRules(paths, { status: "all", limit: 2 }));
   assert.equal(limited.total, 3);
   assert.deepEqual(
     limited.rules.map((rule) => rule.id),
     ["REG-A-001", "REG-B-001"],
   );
-  assert.equal(listRules(paths, { status: "all" }).rules.length, 3);
-  assert.deepEqual(listRules(paths, { status: "all", limit: 0 }), {
+  assert.equal(requireOk(listRules(paths, { status: "all" })).rules.length, 3);
+  assert.deepEqual(requireOk(listRules(paths, { status: "all", limit: 0 })), {
     total: 3,
     rules: [],
   });
@@ -111,15 +111,15 @@ test("searchWorkspace searches the current snapshot and honors limits and deprec
   });
   proposeAndApprove(paths, { kind: "deprecate", ruleId: "REG-SEA-002", body: "Regla retirada." });
 
-  const activeHits = searchWorkspace(paths, "descuentos");
+  const activeHits = requireOk(searchWorkspace(paths, "descuentos"));
   assert.deepEqual(
     activeHits.map((hit) => hit.rule.id),
     ["REG-SEA-001"],
   );
-  const allHits = searchWorkspace(paths, "descuentos", { includeDeprecated: true, limit: 10 });
+  const allHits = requireOk(searchWorkspace(paths, "descuentos", { includeDeprecated: true, limit: 10 }));
   assert.deepEqual(allHits.map((hit) => hit.rule.id).toSorted(), ["REG-SEA-001", "REG-SEA-002"]);
-  assert.equal(searchWorkspace(paths, "descuentos", { includeDeprecated: true, limit: 1 }).length, 1);
-  assert.deepEqual(searchWorkspace(paths, "inexistente"), []);
+  assert.equal(requireOk(searchWorkspace(paths, "descuentos", { includeDeprecated: true, limit: 1 })).length, 1);
+  assert.deepEqual(requireOk(searchWorkspace(paths, "inexistente")), []);
 });
 
 test("listAllProposals returns every matching proposal across pages in creation order", (t) => {

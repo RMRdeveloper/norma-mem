@@ -8,19 +8,26 @@ import { checkSchema, contextSchema, getSchema, listRulesSchema, searchSchema } 
 import { checkReportToMcpJson, ruleSummaryToMcpJson, ruleToMcpJson, searchHitToMcpJson } from "#mcp/views.ts";
 
 export const contextTool: McpToolDefinition = defineTool("context", contextSchema, (context, args) => {
-  const result = buildContext(context.paths, {
+  const described = buildContext(context.paths, {
     task: args.task,
     limit: args.limit ?? MCP_TOOL_LIMITS.contextDefault,
     messages: context.messages.context,
   });
-  return ok({ kind: "text", text: result.markdown });
+  if (!described.ok) {
+    return described;
+  }
+  return ok({ kind: "text", text: described.value.markdown });
 });
 
 export const searchTool: McpToolDefinition = defineTool("search", searchSchema, (context, args) => {
-  const hits = searchWorkspace(context.paths, args.query, {
+  const described = searchWorkspace(context.paths, args.query, {
     limit: args.limit ?? MCP_TOOL_LIMITS.searchDefault,
     includeDeprecated: args.include_deprecated ?? false,
   });
+  if (!described.ok) {
+    return described;
+  }
+  const hits = described.value;
   const notFound = hits.length === 0;
   return ok({
     kind: "json",
@@ -44,12 +51,15 @@ export const getTool: McpToolDefinition = defineTool("get", getSchema, (context,
 export const listRulesTool: McpToolDefinition = defineTool("list_rules", listRulesSchema, (context, args) => {
   const status = args.status ?? "active";
   const limit = args.limit ?? MCP_TOOL_LIMITS.listRulesDefault;
-  const listed = listRules(context.paths, { status, limit });
+  const described = listRules(context.paths, { status, limit });
+  if (!described.ok) {
+    return described;
+  }
   return ok({
     kind: "json",
     value: {
-      total: listed.total,
-      rules: listed.rules.map((rule) => ruleSummaryToMcpJson(rule)),
+      total: described.value.total,
+      rules: described.value.rules.map((rule) => ruleSummaryToMcpJson(rule)),
     },
   });
 });
