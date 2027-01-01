@@ -1,4 +1,4 @@
-import { CONFLICT_REASONS } from "#core/reasons.ts";
+import { CONFLICT_REASONS, STALE_REASONS } from "#core/reasons.ts";
 import {
   CLI_OPTIONS,
   CONFIG_SCHEMA_VERSION,
@@ -207,6 +207,23 @@ export const esErrors: ErrorMessages = {
     return id === ""
       ? "El ID indicado ya está en uso por una regla o una propuesta pendiente."
       : `El ID ${id} ya está en uso por una regla o una propuesta pendiente.`;
+  },
+  staleProposal: (params) => {
+    const id = getParam(params, ERROR_PARAM_KEYS.id);
+    const reason = getParam(params, ERROR_PARAM_KEYS.reason);
+    const baseVersion = getParam(params, ERROR_PARAM_KEYS.baseVersion);
+    const currentVersion = getParam(params, ERROR_PARAM_KEYS.currentVersion);
+    const baseSha = getParam(params, ERROR_PARAM_KEYS.baseSha256);
+    const currentSha = getParam(params, ERROR_PARAM_KEYS.currentSha256);
+    let detail = `la regla cambió desde que se creó (base v${baseVersion || "?"} ${baseSha || "?"}; actual v${currentVersion || "?"} ${currentSha || "?"})`;
+    if (reason === STALE_REASONS.baseMissing) {
+      detail = `la propuesta no guarda base_version/base_sha256 de la regla sobre la que se creó (actual v${currentVersion || "?"} ${currentSha || "?"})`;
+    } else if (reason === STALE_REASONS.versionMismatch) {
+      detail = `la regla está en v${currentVersion || "?"} y la propuesta se creó sobre v${baseVersion || "?"}`;
+    } else if (reason === STALE_REASONS.contentMismatch) {
+      detail = `el contenido de la regla v${currentVersion || "?"} ya no coincide con el hash base de la propuesta`;
+    }
+    return `La propuesta ${id || "indicada"} está desactualizada: ${detail}. No se aplicó nada; revisa la regla actual y crea una nueva propuesta.`;
   },
   invalidLedger: (params) => {
     const detail = getParam(params, ERROR_PARAM_KEYS.detail);

@@ -18,6 +18,7 @@ export const ERROR_CODES = {
   selfReferencingRelation: "relacion_autoreferencia",
   duplicateRelation: "relacion_duplicada",
   idConflict: "conflicto_id",
+  staleProposal: "propuesta_desactualizada",
   invalidLedger: "ledger_invalido",
   toolUnavailable: "herramienta_no_disponible",
   usage: "uso",
@@ -42,6 +43,10 @@ export const ERROR_PARAM_KEYS = {
   target: "target",
   tool: "tool",
   value: "value",
+  baseVersion: "base_version",
+  currentVersion: "current_version",
+  baseSha256: "base_sha256",
+  currentSha256: "current_sha256",
 } as const;
 
 export type ErrorParamKey = (typeof ERROR_PARAM_KEYS)[keyof typeof ERROR_PARAM_KEYS];
@@ -229,6 +234,8 @@ export interface Proposal {
   readonly relations?: readonly Relation[];
   readonly source?: string;
   readonly rationale?: string;
+  readonly base_version?: number;
+  readonly base_sha256?: string;
   readonly decided_by?: string;
   readonly decided_at?: string;
   readonly decision_note?: string;

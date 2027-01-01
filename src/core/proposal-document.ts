@@ -6,6 +6,7 @@ import {
   proposalFrontmatterSchema,
   type ProposalFields,
 } from "#core/proposal-format.ts";
+import { validateBaseFields, validateProposalTexts, type ProposalTexts } from "#core/proposal-texts.ts";
 import { parseRelations, type RelationValidationOptions } from "#core/relations.ts";
 import { err, NormaError, ok, type Result } from "#core/result.ts";
 import {
@@ -24,7 +25,6 @@ import {
   isValidUtcTimestamp,
   normalizeLabels,
   optionalField,
-  validateMaxLength,
   validateRequiredText,
   zodValidationError,
 } from "#core/validation.ts";
@@ -46,14 +46,6 @@ interface ProposalLists {
   readonly tags: readonly string[] | undefined;
   readonly scope: readonly string[] | undefined;
   readonly relations: readonly Relation[] | undefined;
-}
-
-interface ProposalTexts {
-  readonly source: string | undefined;
-  readonly rationale: string | undefined;
-  readonly decidedBy: string | undefined;
-  readonly decidedAt: string | undefined;
-  readonly decisionNote: string | undefined;
 }
 
 interface ProposalAssembly {
@@ -151,46 +143,6 @@ function validateProposalLists(
   return ok({ tags, scope, relations });
 }
 
-function validateProposalTexts(fields: ProposalFields): Result<ProposalTexts> {
-  const source = fields[PROPOSAL_FIELDS.source];
-  if (source !== undefined) {
-    const sourceError = validateMaxLength(PROPOSAL_FIELDS.source, source, LIMITS.maxSourceLength);
-    if (sourceError !== undefined) {
-      return err(sourceError);
-    }
-  }
-  const rationale = fields[PROPOSAL_FIELDS.rationale];
-  if (rationale !== undefined) {
-    const rationaleError = validateMaxLength(PROPOSAL_FIELDS.rationale, rationale, LIMITS.maxRationaleLength);
-    if (rationaleError !== undefined) {
-      return err(rationaleError);
-    }
-  }
-  const decidedBy = fields[PROPOSAL_FIELDS.decidedBy];
-  if (decidedBy !== undefined) {
-    const decidedByError = validateRequiredText(PROPOSAL_FIELDS.decidedBy, decidedBy, LIMITS.maxApprovedByLength);
-    if (decidedByError !== undefined) {
-      return err(decidedByError);
-    }
-  }
-  const decidedAt = fields[PROPOSAL_FIELDS.decidedAt];
-  if (decidedAt !== undefined && !isValidUtcTimestamp(decidedAt)) {
-    return err(fieldError(PROPOSAL_FIELDS.decidedAt, VALIDATION_REASONS.invalidTimestamp));
-  }
-  const decisionNote = fields[PROPOSAL_FIELDS.decisionNote];
-  if (decisionNote !== undefined) {
-    const decisionNoteError = validateMaxLength(
-      PROPOSAL_FIELDS.decisionNote,
-      decisionNote,
-      LIMITS.maxDecisionNoteLength,
-    );
-    if (decisionNoteError !== undefined) {
-      return err(decisionNoteError);
-    }
-  }
-  return ok({ source, rationale, decidedBy, decidedAt, decisionNote });
-}
-
 function validateDecisionState(status: ProposalStatus, texts: ProposalTexts): NormaError | undefined {
   if (status === "pending") {
     if (texts.decidedBy !== undefined) {
@@ -238,6 +190,8 @@ function assembleProposal({ basics, lists, texts, body, extra }: ProposalAssembl
     ...optionalField(PROPOSAL_FIELDS.relations, lists.relations),
     ...optionalField(PROPOSAL_FIELDS.source, texts.source),
     ...optionalField(PROPOSAL_FIELDS.rationale, texts.rationale),
+    ...optionalField(PROPOSAL_FIELDS.baseVersion, texts.baseVersion),
+    ...optionalField(PROPOSAL_FIELDS.baseSha256, texts.baseSha256),
     ...optionalField(PROPOSAL_FIELDS.decidedBy, texts.decidedBy),
     ...optionalField(PROPOSAL_FIELDS.decidedAt, texts.decidedAt),
     ...optionalField(PROPOSAL_FIELDS.decisionNote, texts.decisionNote),
@@ -272,6 +226,10 @@ export function parseProposal(markdown: string, options?: RelationValidationOpti
     return err(textsResult.error);
   }
   const texts = textsResult.value;
+  const baseError = validateBaseFields(basics.kind, texts);
+  if (baseError !== undefined) {
+    return err(baseError);
+  }
   const decisionError = validateDecisionState(basics.status, texts);
   if (decisionError !== undefined) {
     return err(decisionError);

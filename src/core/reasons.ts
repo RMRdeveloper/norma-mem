@@ -12,6 +12,12 @@ export const CONFLICT_REASONS = {
   fileExists: "file_exists",
 } as const;
 
+export const STALE_REASONS = {
+  baseMissing: "base_missing",
+  versionMismatch: "version_mismatch",
+  contentMismatch: "content_mismatch",
+} as const;
+
 export const CHECK_REASONS = {
   fileName: "file_name",
   ruleExists: "rule_exists",

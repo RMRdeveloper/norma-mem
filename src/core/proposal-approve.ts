@@ -9,6 +9,7 @@ import {
   validateActor,
   verifySnapshotLedger,
 } from "#core/proposal-shared.ts";
+import { findStaleConflict } from "#core/proposal-staleness.ts";
 import type { ApproveProposalInput, ApproveProposalResult } from "#core/proposals-types.ts";
 import { CONFLICT_REASONS } from "#core/reasons.ts";
 import { err, NormaError, ok, type Result } from "#core/result.ts";
@@ -46,6 +47,12 @@ interface ApproveIdentity {
 }
 
 interface CreateConflictInput {
+  readonly paths: WorkspacePaths;
+  readonly proposal: Proposal;
+  readonly currentRule: Rule | null;
+}
+
+interface TargetConflictInput {
   readonly paths: WorkspacePaths;
   readonly proposal: Proposal;
   readonly currentRule: Rule | null;
@@ -93,7 +100,7 @@ function buildApprovalEntry({
   proposal,
   identity,
   ruleVersion,
-  ruleSha256,
+  ruleSha256: approvedSha256,
   ledgerSeq,
   lastHash,
   decidedAt,
@@ -108,7 +115,7 @@ function buildApprovalEntry({
     rule_version: ruleVersion,
     by: identity.actor,
     ...(identity.note === undefined ? {} : { note: identity.note }),
-    rule_sha256: ruleSha256,
+    rule_sha256: approvedSha256,
     prev_hash: lastHash,
   });
 }
@@ -121,6 +128,14 @@ function findCreateConflict({ paths, proposal, currentRule }: CreateConflictInpu
     [ERROR_PARAM_KEYS.id]: proposal.rule_id,
     [ERROR_PARAM_KEYS.reason]: CONFLICT_REASONS.ruleExists,
   });
+}
+
+function findTargetConflict({ paths, proposal, currentRule }: TargetConflictInput): NormaError | undefined {
+  const stale = findStaleConflict({ proposal, currentRule });
+  if (stale !== undefined) {
+    return stale;
+  }
+  return findCreateConflict({ paths, proposal, currentRule });
 }
 
 function decideApprovedProposal({ proposal, identity, decidedAt }: DecideApprovedProposalInput): Proposal {
@@ -142,7 +157,7 @@ function buildApprovedPlan({
   ledgerSeq,
   lastHash,
 }: BuildPlanInput): Result<ApprovedPlan> {
-  const conflict = findCreateConflict({ paths: ctx.paths, proposal, currentRule });
+  const conflict = findTargetConflict({ paths: ctx.paths, proposal, currentRule });
   if (conflict !== undefined) {
     return err(conflict);
   }
@@ -158,13 +173,13 @@ function buildApprovedPlan({
   }
   const builtRule = built.value;
   const ruleMarkdown = ruleToMarkdown(builtRule);
-  const ruleSha256 = sha256Hex(ruleMarkdown);
+  const approvedSha256 = sha256Hex(ruleMarkdown);
   const decidedAt = ctx.deps.nowIso();
   const entry = buildApprovalEntry({
     proposal,
     identity,
     ruleVersion: builtRule.version,
-    ruleSha256,
+    ruleSha256: approvedSha256,
     ledgerSeq,
     lastHash,
     decidedAt,
@@ -176,7 +191,7 @@ function buildApprovedPlan({
     proposal: decideApprovedProposal({ proposal, identity, decidedAt }),
     rule: builtRule,
     ruleMarkdown,
-    ruleSha256,
+    ruleSha256: approvedSha256,
     ledgerLine: serializeLedgerEntry(entry.value),
     ledgerSeq: entry.value.seq,
     decidedAt,

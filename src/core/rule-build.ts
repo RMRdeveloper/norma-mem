@@ -1,3 +1,4 @@
+import { sha256Hex } from "#core/ledger.ts";
 import { CONFLICT_REASONS } from "#core/reasons.ts";
 import { err, NormaError, type Result } from "#core/result.ts";
 import { parseRule, ruleToMarkdown } from "#core/rule-document.ts";
@@ -75,6 +76,10 @@ function mergeUpdateFields(current: Rule, proposal: Proposal): MergedRuleFields 
   };
 }
 
+export function ruleSha256(rule: Rule): string {
+  return sha256Hex(ruleToMarkdown(rule));
+}
+
 export function hasEffectiveChanges(current: Rule, proposal: Proposal): boolean {
   const merged = mergeUpdateFields(current, proposal);
   return (
@@ -89,10 +94,7 @@ export function hasEffectiveChanges(current: Rule, proposal: Proposal): boolean 
 }
 
 function ruleNotFoundError(proposal: Proposal): NormaError {
-  return validationError(VALIDATION_REASONS.ruleNotFound, {
-    [ERROR_PARAM_KEYS.field]: "rule_id",
-    [ERROR_PARAM_KEYS.id]: proposal.rule_id,
-  });
+  return new NormaError(ERROR_CODES.ruleNotFound, { [ERROR_PARAM_KEYS.id]: proposal.rule_id });
 }
 
 function ruleNotActiveError(proposal: Proposal): NormaError {

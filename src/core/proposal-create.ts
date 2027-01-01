@@ -7,7 +7,7 @@ import type { CreateProposalInput, RelationInput } from "#core/proposals-types.t
 import { CONFLICT_REASONS } from "#core/reasons.ts";
 import { parseRelations } from "#core/relations.ts";
 import { err, NormaError, ok, type Result } from "#core/result.ts";
-import { hasEffectiveChanges } from "#core/rule-build.ts";
+import { hasEffectiveChanges, ruleSha256 } from "#core/rule-build.ts";
 import { createProposalExclusive, loadSnapshot, ruleFileExists } from "#core/store.ts";
 import {
   ERROR_CODES,
@@ -159,6 +159,9 @@ function buildCandidate(ctx: CandidateContext, prepared: PreparedFields): Propos
     ...(prepared.relations === undefined ? {} : { relations: prepared.relations }),
     ...(input.source === undefined ? {} : { source: input.source }),
     ...(input.rationale === undefined ? {} : { rationale: input.rationale }),
+    ...(prepared.current === null
+      ? {}
+      : { base_version: prepared.current.version, base_sha256: ruleSha256(prepared.current) }),
     body: input.body ?? "",
     extra: {},
   };

@@ -127,8 +127,8 @@ test("approveProposal refuses stale updates to deprecated or deleted rules witho
   const missing = requireErr(
     approveProposal(fixture.paths, { proposalId: orphanUpdate.id, by: "Ana Pérez" }, sequentialDeps),
   );
-  assert.equal(missing.code, ERROR_CODES.validation);
-  assert.equal(missing.params["reason"], VALIDATION_REASONS.ruleNotFound);
+  assert.equal(missing.code, ERROR_CODES.ruleNotFound);
+  assert.equal(missing.params["id"], "REG-GONE-001");
   assert.deepEqual(readWorkspaceData(fixture.paths), afterDelete);
 });
 

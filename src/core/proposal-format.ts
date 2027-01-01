@@ -19,6 +19,8 @@ export const PROPOSAL_FIELDS = {
   relations: "relations",
   source: "source",
   rationale: "rationale",
+  baseVersion: "base_version",
+  baseSha256: "base_sha256",
   decidedBy: "decided_by",
   decidedAt: "decided_at",
   decisionNote: "decision_note",
@@ -39,6 +41,11 @@ export const proposalFrontmatterSchema = z.looseObject({
   [PROPOSAL_FIELDS.scope]: z.array(z.string()).optional(),
   [PROPOSAL_FIELDS.source]: z.string().optional(),
   [PROPOSAL_FIELDS.rationale]: z.string().optional(),
+  [PROPOSAL_FIELDS.baseVersion]: z.number().int().min(1).optional(),
+  [PROPOSAL_FIELDS.baseSha256]: z
+    .string()
+    .regex(/^[0-9a-f]{64}$/u)
+    .optional(),
   [PROPOSAL_FIELDS.decidedBy]: z.string().optional(),
   [PROPOSAL_FIELDS.decidedAt]: z.string().optional(),
   [PROPOSAL_FIELDS.decisionNote]: z.string().optional(),
@@ -64,6 +71,8 @@ export function proposalToMarkdown(proposal: Proposal): string {
     ),
     ...optionalField(PROPOSAL_FIELDS.source, proposal.source),
     ...optionalField(PROPOSAL_FIELDS.rationale, proposal.rationale),
+    ...optionalField(PROPOSAL_FIELDS.baseVersion, proposal.base_version),
+    ...optionalField(PROPOSAL_FIELDS.baseSha256, proposal.base_sha256),
     ...optionalField(PROPOSAL_FIELDS.decidedBy, proposal.decided_by),
     ...optionalField(PROPOSAL_FIELDS.decidedAt, proposal.decided_at),
     ...optionalField(PROPOSAL_FIELDS.decisionNote, proposal.decision_note),

@@ -44,6 +44,7 @@ export const ERROR_MESSAGE_KEY_BY_CODE: Readonly<Record<ErrorCode, ErrorMessageK
   [ERROR_CODES.selfReferencingRelation]: "selfReferencingRelation",
   [ERROR_CODES.duplicateRelation]: "duplicateRelation",
   [ERROR_CODES.idConflict]: "idConflict",
+  [ERROR_CODES.staleProposal]: "staleProposal",
   [ERROR_CODES.invalidLedger]: "invalidLedger",
   [ERROR_CODES.toolUnavailable]: "toolUnavailable",
   [ERROR_CODES.usage]: "usage",

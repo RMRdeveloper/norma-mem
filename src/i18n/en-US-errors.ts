@@ -1,4 +1,4 @@
-import { CONFLICT_REASONS } from "#core/reasons.ts";
+import { CONFLICT_REASONS, STALE_REASONS } from "#core/reasons.ts";
 import {
   CLI_OPTIONS,
   CONFIG_SCHEMA_VERSION,
@@ -205,6 +205,23 @@ export const enUSErrors: ErrorMessages = {
     return id === ""
       ? "The given ID is already in use by a rule or a pending proposal."
       : `ID ${id} is already in use by a rule or a pending proposal.`;
+  },
+  staleProposal: (params) => {
+    const id = getParam(params, ERROR_PARAM_KEYS.id);
+    const reason = getParam(params, ERROR_PARAM_KEYS.reason);
+    const baseVersion = getParam(params, ERROR_PARAM_KEYS.baseVersion);
+    const currentVersion = getParam(params, ERROR_PARAM_KEYS.currentVersion);
+    const baseSha = getParam(params, ERROR_PARAM_KEYS.baseSha256);
+    const currentSha = getParam(params, ERROR_PARAM_KEYS.currentSha256);
+    let detail = `the rule changed since the proposal was created (base v${baseVersion || "?"} ${baseSha || "?"}; current v${currentVersion || "?"} ${currentSha || "?"})`;
+    if (reason === STALE_REASONS.baseMissing) {
+      detail = `the proposal has no base_version/base_sha256 for the rule it was created against (current v${currentVersion || "?"} ${currentSha || "?"})`;
+    } else if (reason === STALE_REASONS.versionMismatch) {
+      detail = `the rule is at v${currentVersion || "?"} and the proposal was created against v${baseVersion || "?"}`;
+    } else if (reason === STALE_REASONS.contentMismatch) {
+      detail = `the content of rule v${currentVersion || "?"} no longer matches the proposal's base hash`;
+    }
+    return `Proposal ${id || "given"} is stale: ${detail}. Nothing was applied; review the current rule and create a new proposal.`;
   },
   invalidLedger: (params) => {
     const detail = getParam(params, ERROR_PARAM_KEYS.detail);
