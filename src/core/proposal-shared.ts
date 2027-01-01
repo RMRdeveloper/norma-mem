@@ -2,7 +2,8 @@ import { parseProposalId, proposalFileName } from "#core/ids.ts";
 import { verifyLedger, type VerifiedLedger } from "#core/ledger.ts";
 import { parseProposal } from "#core/proposal-document.ts";
 import { err, NormaError, ok, type Result } from "#core/result.ts";
-import { listProposalFiles, loadSnapshot, type WorkspaceSnapshot } from "#core/store.ts";
+import { loadSnapshot, type WorkspaceSnapshot } from "#core/snapshot.ts";
+import { listProposalFiles } from "#core/store.ts";
 import {
   ERROR_CODES,
   ERROR_PARAM_KEYS,

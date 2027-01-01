@@ -1,3 +1,5 @@
+import { applyPendingDecisionLocked, commitDecision } from "#core/decision-journal.ts";
+import { acquireDecisionLock, releaseDecisionLock } from "#core/decision-lock.ts";
 import { defaultDeps, type Deps } from "#core/deps.ts";
 import { ruleRelativePath } from "#core/ids.ts";
 import { buildLedgerEntry, serializeLedgerEntry, sha256Hex, type LedgerEntry } from "#core/ledger.ts";
@@ -15,7 +17,7 @@ import { CONFLICT_REASONS } from "#core/reasons.ts";
 import { err, NormaError, ok, type Result } from "#core/result.ts";
 import { buildRuleFromProposal } from "#core/rule-build.ts";
 import { ruleToMarkdown } from "#core/rule-document.ts";
-import { appendLedgerLine, ruleFileExists, writeProposalAtomic, writeRuleAtomic } from "#core/store.ts";
+import { ruleFileExists } from "#core/store.ts";
 import {
   ERROR_CODES,
   ERROR_PARAM_KEYS,
@@ -198,14 +200,15 @@ function buildApprovedPlan({
   });
 }
 
-export function approveProposal(
+function approveUnderLock(
   paths: WorkspacePaths,
   input: ApproveProposalInput,
-  deps: Deps = defaultDeps,
+  deps: Deps,
+  identity: ApproveIdentity,
 ): Result<ApproveProposalResult> {
-  const identity = validateApproveIdentity(input);
-  if (!identity.ok) {
-    return identity;
+  const recovered = applyPendingDecisionLocked(paths);
+  if (!recovered.ok) {
+    return recovered;
   }
   const pending = loadPendingProposal(paths, input.proposalId);
   if (!pending.ok) {
@@ -220,7 +223,7 @@ export function approveProposal(
   const existingRuleIds = new Set(snapshot.rules.map((rule) => rule.id));
   const plan = buildApprovedPlan({
     ctx: { paths, deps },
-    identity: identity.value,
+    identity,
     proposal,
     currentRule,
     existingRuleIds,
@@ -230,10 +233,20 @@ export function approveProposal(
   if (!plan.ok) {
     return plan;
   }
-  const approved = plan.value;
-  writeRuleAtomic(paths, approved.rule.id, approved.ruleMarkdown);
-  appendLedgerLine(paths, approved.ledgerLine);
-  writeProposalAtomic(paths, approved.proposal.id, proposalToMarkdown(approved.proposal));
+  return commitApprovedPlan(paths, identity, plan.value);
+}
+
+function commitApprovedPlan(
+  paths: WorkspacePaths,
+  identity: ApproveIdentity,
+  approved: ApprovedPlan,
+): Result<ApproveProposalResult> {
+  commitDecision(paths, {
+    schema_version: 1,
+    rule: { id: approved.rule.id, markdown: approved.ruleMarkdown },
+    ledgerLine: approved.ledgerLine,
+    proposal: { id: approved.proposal.id, markdown: proposalToMarkdown(approved.proposal) },
+  });
   return ok({
     proposalId: approved.proposal.id,
     status: "approved",
@@ -244,4 +257,24 @@ export function approveProposal(
     ledgerSeq: approved.ledgerSeq,
     decidedAt: approved.decidedAt,
   });
+}
+
+export function approveProposal(
+  paths: WorkspacePaths,
+  input: ApproveProposalInput,
+  deps: Deps = defaultDeps,
+): Result<ApproveProposalResult> {
+  const identity = validateApproveIdentity(input);
+  if (!identity.ok) {
+    return identity;
+  }
+  const lock = acquireDecisionLock(paths, { timeoutMs: deps.lockTimeoutMs, staleMs: deps.lockStaleMs });
+  if (!lock.ok) {
+    return lock;
+  }
+  try {
+    return approveUnderLock(paths, input, deps, identity.value);
+  } finally {
+    releaseDecisionLock(lock.value);
+  }
 }

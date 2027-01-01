@@ -190,10 +190,10 @@ test("source files avoid any, enum, namespace, default exports, unsafe casts and
   assert.deepEqual(offenders, []);
 });
 
-test("time and randomness are injected in core and only deps.ts reads the clock", () => {
+test("time and randomness are injected in core; only deps.ts and the file lock in store.ts read the clock", () => {
   const pattern = /\bDate\.now\s*\(|\bnew\s+Date\s*\(\s*\)|\bMath\.random\s*\(/u;
   const offenders = readSourceUnits()
-    .filter((unit) => unit.relativePath !== "core/deps.ts")
+    .filter((unit) => !["core/deps.ts", "core/store.ts"].includes(unit.relativePath))
     .filter((unit) => unit.layer !== "cli" && unit.layer !== "mcp" && unit.layer !== "main")
     .filter((unit) => pattern.test(unit.code))
     .map((unit) => unit.relativePath);

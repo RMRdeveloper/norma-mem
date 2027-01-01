@@ -6,7 +6,8 @@ import test, { type TestContext } from "node:test";
 
 import { initWorkspace, loadConfig, parseConfig, updateWorkspaceLocale, workspacePaths } from "#core/config.ts";
 import { parseRule, ruleToMarkdown } from "#core/rules.ts";
-import { appendLedgerLine, loadSnapshot } from "#core/store.ts";
+import { loadSnapshot } from "#core/snapshot.ts";
+import { appendLedgerLine } from "#core/store.ts";
 import { ERROR_CODES, ERROR_REASONS, SUPPORTED_LOCALES, type Locale } from "#core/types.ts";
 import { getMessages, resolveLocale } from "#i18n/index.ts";
 

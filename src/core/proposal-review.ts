@@ -9,7 +9,7 @@ import type {
   ReviewProposalResult,
 } from "#core/proposals-types.ts";
 import { err, ok, type Result } from "#core/result.ts";
-import { loadSnapshot } from "#core/store.ts";
+import { loadSnapshot } from "#core/snapshot.ts";
 import {
   PROPOSAL_STATUSES,
   VALIDATION_REASONS,

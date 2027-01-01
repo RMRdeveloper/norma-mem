@@ -1,11 +1,14 @@
 import { randomBytes } from "node:crypto";
 import {
   appendFileSync,
+  closeSync,
   existsSync,
   mkdirSync,
+  openSync,
   readdirSync,
   readFileSync,
   renameSync,
+  statSync,
   unlinkSync,
   writeFileSync,
 } from "node:fs";
@@ -13,18 +16,15 @@ import { basename, dirname, join } from "node:path";
 
 import { CONFLICT_REASONS } from "#core/reasons.ts";
 import { err, NormaError, ok, type Result } from "#core/result.ts";
-import { parseProposal, parseProposalId, parseRule, proposalFileName, ruleFileName } from "#core/rules.ts";
-import {
-  ERROR_CODES,
-  ERROR_PARAM_KEYS,
-  type Proposal,
-  type ProposalId,
-  type Rule,
-  type RuleId,
-  type WorkspacePaths,
-} from "#core/types.ts";
+import { parseProposalId, proposalFileName, ruleFileName } from "#core/rules.ts";
+import { ERROR_CODES, ERROR_PARAM_KEYS, type ProposalId, type RuleId, type WorkspacePaths } from "#core/types.ts";
 
 const MARKDOWN_EXTENSION = ".md";
+const DECISION_LOCK_FILE = ".decision.lock";
+const DECISION_JOURNAL_FILE = ".decision-pending.json";
+
+export const DEFAULT_LOCK_TIMEOUT_MS = 10_000;
+export const DEFAULT_LOCK_STALE_MS = 30_000;
 
 export interface StoredFile {
   readonly name: string;
@@ -32,10 +32,9 @@ export interface StoredFile {
   readonly content: string;
 }
 
-export interface WorkspaceSnapshot {
-  readonly rules: readonly Rule[];
-  readonly proposals: readonly Proposal[];
-  readonly ledgerLines: readonly string[];
+export interface LockFileState {
+  readonly content: string;
+  readonly mtimeMs: number;
 }
 
 function errnoCode(error: unknown): string | undefined {
@@ -106,6 +105,15 @@ function writeFileAtomic(targetPath: string, content: string): void {
   }
 }
 
+export function unlinkQuietly(filePath: string): boolean {
+  try {
+    unlinkSync(filePath);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function proposalSequenceNumbers(proposalsDir: string): readonly number[] {
   if (!existsSync(proposalsDir)) {
     return [];
@@ -167,30 +175,6 @@ export function appendLedgerLine(paths: WorkspacePaths, line: string): void {
   appendFileSync(paths.ledgerPath, `${line}\n`, { encoding: "utf8" });
 }
 
-export function loadSnapshot(paths: WorkspacePaths): WorkspaceSnapshot {
-  const rules: Rule[] = [];
-  for (const file of listRuleFiles(paths)) {
-    const parsed = parseRule(file.content);
-    if (parsed.ok) {
-      rules.push(parsed.value);
-    }
-  }
-
-  const proposals: Proposal[] = [];
-  for (const file of listProposalFiles(paths)) {
-    const parsed = parseProposal(file.content);
-    if (parsed.ok) {
-      proposals.push(parsed.value);
-    }
-  }
-
-  return {
-    rules,
-    proposals,
-    ledgerLines: readLedgerLines(paths),
-  };
-}
-
 export function writeRuleAtomic(paths: WorkspacePaths, id: RuleId, markdown: string): void {
   writeFileAtomic(join(paths.rulesDir, ruleFileName(id)), markdown);
 }
@@ -227,4 +211,87 @@ export function nextProposalId(paths: WorkspacePaths): ProposalId {
     throw parsed.error;
   }
   return parsed.value;
+}
+
+export function prepareDecisionLockPath(paths: WorkspacePaths): string {
+  mkdirSync(paths.normaDir, { recursive: true });
+  return join(paths.normaDir, DECISION_LOCK_FILE);
+}
+
+export function readLockFileState(lockPath: string): LockFileState | undefined {
+  try {
+    const stats = statSync(lockPath);
+    const content = readFileSync(lockPath, "utf8");
+    return { content, mtimeMs: stats.mtimeMs };
+  } catch (error) {
+    if (errnoCode(error) === "ENOENT") {
+      return undefined;
+    }
+    throw error;
+  }
+}
+
+export function createLockFileExclusive(lockPath: string, content: string): boolean {
+  let descriptor: number;
+  try {
+    descriptor = openSync(lockPath, "wx");
+  } catch (error) {
+    if (errnoCode(error) === "EEXIST") {
+      return false;
+    }
+    throw error;
+  }
+  let failure: unknown;
+  try {
+    writeFileSync(descriptor, content, "utf8");
+  } catch (error) {
+    failure = error;
+  }
+  try {
+    closeSync(descriptor);
+  } catch (error) {
+    if (failure === undefined) {
+      failure = error;
+    }
+  }
+  if (failure !== undefined) {
+    unlinkQuietly(lockPath);
+    throw failure;
+  }
+  return true;
+}
+
+export function currentTimeMs(): number {
+  return Date.now();
+}
+
+export function createLockToken(): string {
+  return randomBytes(12).toString("hex");
+}
+
+function decisionJournalPath(paths: WorkspacePaths): string {
+  return join(paths.normaDir, DECISION_JOURNAL_FILE);
+}
+
+export function decisionJournalExists(paths: WorkspacePaths): boolean {
+  return existsSync(decisionJournalPath(paths));
+}
+
+export function readDecisionJournalText(paths: WorkspacePaths): string | undefined {
+  try {
+    return readFileSync(decisionJournalPath(paths), "utf8");
+  } catch (error) {
+    if (errnoCode(error) === "ENOENT") {
+      return undefined;
+    }
+    throw error;
+  }
+}
+
+export function writeDecisionJournalAtomic(paths: WorkspacePaths, content: string): void {
+  writeFileAtomic(decisionJournalPath(paths), content);
+}
+
+export function removeDecisionJournal(paths: WorkspacePaths): void {
+  unlinkQuietly(decisionJournalPath(paths));
 }

@@ -25,6 +25,8 @@ const INFRASTRUCTURE_FILES = new Set(["config.ts", "store.ts", "deps.ts"]);
 const APPLICATION_FILES = new Set([
   "check.ts",
   "context.ts",
+  "decision-journal.ts",
+  "decision-lock.ts",
   "init.ts",
   "proposal-approve.ts",
   "proposal-create.ts",
@@ -33,6 +35,7 @@ const APPLICATION_FILES = new Set([
   "proposal-shared.ts",
   "proposals.ts",
   "queries.ts",
+  "snapshot.ts",
 ]);
 
 const ALLOWED_TARGETS: Readonly<Record<Layer, readonly Layer[]>> = {

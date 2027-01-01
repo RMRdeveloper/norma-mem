@@ -171,6 +171,10 @@ export const enUS: Messages = {
       const seq = getParam(params, "seq");
       return `The hash of line ${line} (seq ${seq}) does not match the entry content.`;
     },
+    pendingDecision: (params) => {
+      const reason = getParam(params, "reason");
+      return `A pending decision could not be recovered (${reason || "unknown reason"}); no further changes were applied. Inspect norma/.decision-pending.json and the decision lock, then run norma check again.`;
+    },
     ledgerFields: (params) => {
       const line = getParam(params, "line");
       const field = getParam(params, "field");

@@ -19,6 +19,7 @@ export const ERROR_CODES = {
   duplicateRelation: "relacion_duplicada",
   idConflict: "conflicto_id",
   staleProposal: "propuesta_desactualizada",
+  lockBusy: "bloqueo_ocupado",
   invalidLedger: "ledger_invalido",
   toolUnavailable: "herramienta_no_disponible",
   usage: "uso",
@@ -47,6 +48,7 @@ export const ERROR_PARAM_KEYS = {
   currentVersion: "current_version",
   baseSha256: "base_sha256",
   currentSha256: "current_sha256",
+  timeoutMs: "timeout_ms",
 } as const;
 
 export type ErrorParamKey = (typeof ERROR_PARAM_KEYS)[keyof typeof ERROR_PARAM_KEYS];
@@ -163,6 +165,7 @@ export const ISSUE_CODES = {
   ledgerChain: "ledger_encadenamiento",
   ledgerHash: "ledger_hash",
   ledgerFields: "ledger_campos",
+  pendingDecision: "decision_pendiente",
 } as const;
 
 export type IssueCode = (typeof ISSUE_CODES)[keyof typeof ISSUE_CODES];
@@ -193,6 +196,7 @@ export const ISSUE_SEVERITY = {
   [ISSUE_CODES.ledgerChain]: "error",
   [ISSUE_CODES.ledgerHash]: "error",
   [ISSUE_CODES.ledgerFields]: "error",
+  [ISSUE_CODES.pendingDecision]: "error",
 } as const satisfies Readonly<Record<IssueCode, IssueSeverity>>;
 
 export type RuleId = string & { readonly __brand: "RuleId" };

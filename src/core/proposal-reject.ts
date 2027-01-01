@@ -1,3 +1,5 @@
+import { applyPendingDecisionLocked, commitDecision } from "#core/decision-journal.ts";
+import { acquireDecisionLock, releaseDecisionLock } from "#core/decision-lock.ts";
 import { defaultDeps, type Deps } from "#core/deps.ts";
 import { buildLedgerEntry, serializeLedgerEntry } from "#core/ledger.ts";
 import { proposalToMarkdown } from "#core/proposal-format.ts";
@@ -9,8 +11,7 @@ import {
   verifySnapshotLedger,
 } from "#core/proposal-shared.ts";
 import type { RejectProposalInput, RejectProposalResult } from "#core/proposals-types.ts";
-import { err, ok, type Result } from "#core/result.ts";
-import { appendLedgerLine, writeProposalAtomic } from "#core/store.ts";
+import { ok, type Result } from "#core/result.ts";
 import { LIMITS, type Proposal, type WorkspacePaths } from "#core/types.ts";
 
 interface RejectIdentity {
@@ -82,6 +83,50 @@ function buildRejectedPlan({
   });
 }
 
+function rejectUnderLock(
+  paths: WorkspacePaths,
+  input: RejectProposalInput,
+  deps: Deps,
+  identity: RejectIdentity,
+): Result<RejectProposalResult> {
+  const recovered = applyPendingDecisionLocked(paths);
+  if (!recovered.ok) {
+    return recovered;
+  }
+  const pending = loadPendingProposal(paths, input.proposalId);
+  if (!pending.ok) {
+    return pending;
+  }
+  const { proposal, snapshot } = pending.value;
+  const ledger = verifySnapshotLedger(snapshot);
+  if (!ledger.ok) {
+    return ledger;
+  }
+  const plan = buildRejectedPlan({
+    proposal,
+    identity,
+    ledgerSeq: ledger.value.nextSeq,
+    lastHash: ledger.value.lastHash,
+    nowIso: deps.nowIso,
+  });
+  if (!plan.ok) {
+    return plan;
+  }
+  commitDecision(paths, {
+    schema_version: 1,
+    rule: null,
+    ledgerLine: plan.value.ledgerLine,
+    proposal: { id: plan.value.proposal.id, markdown: proposalToMarkdown(plan.value.proposal) },
+  });
+  return ok({
+    proposalId: plan.value.proposal.id,
+    status: "rejected",
+    ruleId: plan.value.proposal.rule_id,
+    ledgerSeq: plan.value.ledgerSeq,
+    decidedAt: plan.value.decidedAt,
+  });
+}
+
 export function rejectProposal(
   paths: WorkspacePaths,
   input: RejectProposalInput,
@@ -91,32 +136,13 @@ export function rejectProposal(
   if (!identity.ok) {
     return identity;
   }
-  const pending = loadPendingProposal(paths, input.proposalId);
-  if (!pending.ok) {
-    return pending;
+  const lock = acquireDecisionLock(paths, { timeoutMs: deps.lockTimeoutMs, staleMs: deps.lockStaleMs });
+  if (!lock.ok) {
+    return lock;
   }
-  const { proposal, snapshot } = pending.value;
-  const ledger = verifySnapshotLedger(snapshot);
-  if (!ledger.ok) {
-    return err(ledger.error);
+  try {
+    return rejectUnderLock(paths, input, deps, identity.value);
+  } finally {
+    releaseDecisionLock(lock.value);
   }
-  const plan = buildRejectedPlan({
-    proposal,
-    identity: identity.value,
-    ledgerSeq: ledger.value.nextSeq,
-    lastHash: ledger.value.lastHash,
-    nowIso: deps.nowIso,
-  });
-  if (!plan.ok) {
-    return plan;
-  }
-  appendLedgerLine(paths, plan.value.ledgerLine);
-  writeProposalAtomic(paths, plan.value.proposal.id, proposalToMarkdown(plan.value.proposal));
-  return ok({
-    proposalId: plan.value.proposal.id,
-    status: "rejected",
-    ruleId: plan.value.proposal.rule_id,
-    ledgerSeq: plan.value.ledgerSeq,
-    decidedAt: plan.value.decidedAt,
-  });
 }

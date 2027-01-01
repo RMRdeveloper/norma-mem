@@ -1,10 +1,16 @@
-import { nextProposalId as nextProposalIdFromStore } from "#core/store.ts";
+import {
+  DEFAULT_LOCK_STALE_MS,
+  DEFAULT_LOCK_TIMEOUT_MS,
+  nextProposalId as nextProposalIdFromStore,
+} from "#core/store.ts";
 import type { ProposalId, WorkspacePaths } from "#core/types.ts";
 
 export interface Deps {
   readonly today: () => string;
   readonly nowIso: () => string;
   readonly nextProposalId: (paths: WorkspacePaths) => ProposalId;
+  readonly lockTimeoutMs?: number | undefined;
+  readonly lockStaleMs?: number | undefined;
 }
 
 function formatLocalDate(date: Date): string {
@@ -18,4 +24,6 @@ export const defaultDeps: Deps = {
   today: () => formatLocalDate(new Date()),
   nowIso: () => new Date().toISOString(),
   nextProposalId: (paths) => nextProposalIdFromStore(paths),
+  lockTimeoutMs: DEFAULT_LOCK_TIMEOUT_MS,
+  lockStaleMs: DEFAULT_LOCK_STALE_MS,
 };

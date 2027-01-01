@@ -5,10 +5,10 @@ import test from "node:test";
 
 import { serializeFrontmatter } from "#core/frontmatter.ts";
 import { parseProposalId, parseRuleId } from "#core/rules.ts";
+import { loadSnapshot } from "#core/snapshot.ts";
 import {
   appendLedgerLine,
   createProposalExclusive,
-  loadSnapshot,
   nextProposalId,
   readLedgerLines,
   ruleFileExists,

@@ -8,7 +8,8 @@ import { CONFLICT_REASONS } from "#core/reasons.ts";
 import { parseRelations } from "#core/relations.ts";
 import { err, NormaError, ok, type Result } from "#core/result.ts";
 import { hasEffectiveChanges, ruleSha256 } from "#core/rule-build.ts";
-import { createProposalExclusive, loadSnapshot, ruleFileExists } from "#core/store.ts";
+import { loadSnapshot } from "#core/snapshot.ts";
+import { createProposalExclusive, ruleFileExists } from "#core/store.ts";
 import {
   ERROR_CODES,
   ERROR_PARAM_KEYS,

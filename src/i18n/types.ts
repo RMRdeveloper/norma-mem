@@ -45,6 +45,7 @@ export const ERROR_MESSAGE_KEY_BY_CODE: Readonly<Record<ErrorCode, ErrorMessageK
   [ERROR_CODES.duplicateRelation]: "duplicateRelation",
   [ERROR_CODES.idConflict]: "idConflict",
   [ERROR_CODES.staleProposal]: "staleProposal",
+  [ERROR_CODES.lockBusy]: "lockBusy",
   [ERROR_CODES.invalidLedger]: "invalidLedger",
   [ERROR_CODES.toolUnavailable]: "toolUnavailable",
   [ERROR_CODES.usage]: "usage",
@@ -75,6 +76,7 @@ export interface IssueMessages {
   readonly ledgerChain: ErrorMessage;
   readonly ledgerHash: ErrorMessage;
   readonly ledgerFields: ErrorMessage;
+  readonly pendingDecision: ErrorMessage;
 }
 
 export type IssueMessageKey = keyof IssueMessages;
@@ -103,6 +105,7 @@ export const ISSUE_MESSAGE_KEY_BY_CODE: Readonly<Record<IssueCode, IssueMessageK
   ledger_encadenamiento: "ledgerChain",
   ledger_hash: "ledgerHash",
   ledger_campos: "ledgerFields",
+  decision_pendiente: "pendingDecision",
 };
 
 export interface IssueLevels {

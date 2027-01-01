@@ -1,6 +1,6 @@
 import type { ContextMessages } from "#core/messages.ts";
 import { DEFAULT_SEARCH_LIMIT, searchRules } from "#core/search.ts";
-import { loadSnapshot } from "#core/store.ts";
+import { loadSnapshot } from "#core/snapshot.ts";
 import type { Rule, WorkspacePaths } from "#core/types.ts";
 
 export const DEFAULT_CONTEXT_LIMIT = DEFAULT_SEARCH_LIMIT;

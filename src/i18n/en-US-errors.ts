@@ -223,6 +223,10 @@ export const enUSErrors: ErrorMessages = {
     }
     return `Proposal ${id || "given"} is stale: ${detail}. Nothing was applied; review the current rule and create a new proposal.`;
   },
+  lockBusy: (params) => {
+    const timeoutMs = getParam(params, ERROR_PARAM_KEYS.timeoutMs);
+    return `Another process is modifying the memory and the decision lock was not acquired within ${timeoutMs || "?"} ms. Nothing was written; wait for the other decision to finish and try again.`;
+  },
   invalidLedger: (params) => {
     const detail = getParam(params, ERROR_PARAM_KEYS.detail);
     const base =

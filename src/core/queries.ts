@@ -1,7 +1,8 @@
 import { err, NormaError, ok, type Result } from "#core/result.ts";
 import { parseRule } from "#core/rules.ts";
 import { searchRules, type SearchHit, type SearchOptions } from "#core/search.ts";
-import { listRuleFiles, loadSnapshot } from "#core/store.ts";
+import { loadSnapshot } from "#core/snapshot.ts";
+import { listRuleFiles } from "#core/store.ts";
 import { ERROR_CODES, ERROR_PARAM_KEYS, type Rule, type RuleStatus, type WorkspacePaths } from "#core/types.ts";
 
 export type RuleStatusFilter = RuleStatus | "all";

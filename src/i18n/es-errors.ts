@@ -225,6 +225,10 @@ export const esErrors: ErrorMessages = {
     }
     return `La propuesta ${id || "indicada"} está desactualizada: ${detail}. No se aplicó nada; revisa la regla actual y crea una nueva propuesta.`;
   },
+  lockBusy: (params) => {
+    const timeoutMs = getParam(params, ERROR_PARAM_KEYS.timeoutMs);
+    return `Otro proceso está modificando la memoria y el bloqueo de decisión no se obtuvo en ${timeoutMs || "?"} ms. No se escribió nada; espera a que termine la otra decisión y vuelve a intentarlo.`;
+  },
   invalidLedger: (params) => {
     const detail = getParam(params, ERROR_PARAM_KEYS.detail);
     const base =

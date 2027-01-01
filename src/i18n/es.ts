@@ -171,6 +171,10 @@ export const es: Messages = {
       const seq = getParam(params, "seq");
       return `El hash de la línea ${line} (seq ${seq}) no coincide con el contenido de la entrada.`;
     },
+    pendingDecision: (params) => {
+      const reason = getParam(params, "reason");
+      return `No se pudo recuperar una decisión pendiente (${reason || "motivo desconocido"}); no se aplicaron más cambios. Revisa norma/.decision-pending.json y el bloqueo de decisión, y vuelve a ejecutar norma check.`;
+    },
     ledgerFields: (params) => {
       const line = getParam(params, "line");
       const field = getParam(params, "field");

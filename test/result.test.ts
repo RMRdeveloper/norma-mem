@@ -32,7 +32,7 @@ test("NormaError keeps code, params, name and cause", () => {
 test("base constants and error codes are stable", () => {
   assert.equal(APP_NAME, "norma");
   assert.equal(APP_VERSION, "0.1.0");
-  assert.equal(Object.keys(ERROR_CODES).length, 17);
+  assert.equal(Object.keys(ERROR_CODES).length, 18);
   assert.equal(ERROR_CODES.usage, "uso");
   assert.equal(ERROR_CODES.confirmationRequired, "confirmacion_requerida");
 });

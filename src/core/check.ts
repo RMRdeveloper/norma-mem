@@ -13,9 +13,10 @@ import {
 } from "#core/check-report.ts";
 import { scanRuleFiles, type RuleScanResult } from "#core/check-rules.ts";
 import { loadConfig } from "#core/config.ts";
+import { recoverPendingDecision } from "#core/decision-journal.ts";
 import { CONFIG_RELATIVE_PATH, PROPOSALS_RELATIVE_DIR, RULES_RELATIVE_DIR } from "#core/layout.ts";
 import { listProposalFiles, listRuleFiles, readLedgerLines, type StoredFile } from "#core/store.ts";
-import { ISSUE_CODES, type WorkspacePaths } from "#core/types.ts";
+import { ERROR_PARAM_KEYS, ISSUE_CODES, type WorkspacePaths } from "#core/types.ts";
 
 export type { CheckIssue, CheckReport, CheckStats } from "#core/check-report.ts";
 
@@ -119,7 +120,21 @@ function buildStats({
   };
 }
 
+function recoveryIssues(paths: WorkspacePaths): readonly CheckIssue[] {
+  const recovery = recoverPendingDecision(paths);
+  if (recovery.ok) {
+    return [];
+  }
+  return [
+    makeIssue({
+      code: ISSUE_CODES.pendingDecision,
+      params: { [ERROR_PARAM_KEYS.reason]: recovery.error.code },
+    }),
+  ];
+}
+
 export function runCheck(paths: WorkspacePaths): CheckReport {
+  const pendingRecoveryIssues = recoveryIssues(paths);
   const ruleFiles = listRuleFiles(paths);
   const proposalFiles = listProposalFiles(paths);
   const ruleScan = scanRuleFiles(ruleFiles.map((file) => toCheckFile(file, RULES_RELATIVE_DIR)));
@@ -133,7 +148,7 @@ export function runCheck(paths: WorkspacePaths): CheckReport {
     proposalScan,
     ledgerScan,
   };
-  const issues = collectIssues(paths, collection);
+  const issues = [...pendingRecoveryIssues, ...collectIssues(paths, collection)];
   const errors = issues.filter((issue) => issue.severity === "error");
   const warnings = issues.filter((issue) => issue.severity === "warning");
   return { ok: errors.length === 0, errors, warnings, stats: buildStats(collection) };
