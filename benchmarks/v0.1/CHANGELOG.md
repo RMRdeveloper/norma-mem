@@ -11,7 +11,7 @@ Los 50 archivos parciales sin rastrear de CUA Coder permanecieron en su sitio co
 
 No se tocaron `src/`, `package.json`, `package-lock.json`, `tsconfig.json`, `.github/workflows/`, configuración de lint/format ni dependencias; no se añadió `ajv` (`zod` 4.6.7 y `yaml` existentes). No hubo push, tags, releases, publicaciones, cuentas ni secretos. No se lanzaron sesiones DSH de evaluación, modelos, holdout ni `--golden-only` oficial sobre el golden set antes del snapshot; los dry-runs `--dev` se hicieron sobre el binario de desarrollo en un `--runs-dir` temporal fuera del repo y no son evidencia M5.
 
-Recuento de archivos de esta entrega: **Reutilizado** 1, **Reescrito** 49, **Actualizado** 2, **Nuevo** 124. El propio `benchmarks/v0.1/CHANGELOG.md` es nuevo; su SHA-256 final se registra en `master-manifest.json` del snapshot para evitar una dependencia circular de autoclasificación.
+Recuento de archivos de esta entrega: **Reutilizado** 1, **Reescrito** 49, **Actualizado** 2, **Nuevo** 125. El propio `benchmarks/v0.1/CHANGELOG.md` es nuevo; su SHA-256 final se registra en `master-manifest.json` del snapshot para evitar una dependencia circular de autoclasificación.
 
 ## Decisiones y correcciones aplicadas
 
@@ -172,7 +172,7 @@ Recuento de archivos de esta entrega: **Reutilizado** 1, **Reescrito** 49, **Act
 | `scripts/benchmark/report.ts`                                             | `—`            | `e1af40f6a1f575a7ab15e853dd8d1fb6096c27e564b71c2833e501e2555b89f0` |
 | `scripts/benchmark/rubric-schema.ts`                                      | `—`            | `d0b3d585ab4c5eed9038a729fb02ff5fbff1f1bfa7e163b52296ff7eefb7961b` |
 | `scripts/benchmark/rubric-validation.ts`                                  | `—`            | `06566d4d7ebe513b9ac23bb0e2cab8ad8b94fa7ca52c8f63eb3b7fea5a29a6a8` |
-| `scripts/benchmark/run-deterministic-support.ts`                          | `—`            | `b4399e464ac6ded6b5582806f49d569f56a99f2e500b255cf1dab53a82a133ce` |
+| `scripts/benchmark/run-deterministic-support.ts`                          | `—`            | `9770ed13737d7d25c2c24eb4e13df2633417a42214b6ccf5ef231ff675ba7192` |
 | `scripts/benchmark/run-deterministic.ts`                                  | `—`            | `539aea891cfc9aea19598305c3a36e1786b8cb73c00f95a3cd893664234393c5` |
 | `scripts/benchmark/run-golden.ts`                                         | `—`            | `0bb1e33e2675cabab9cc4fdf690a259f4ae328fa3bab55f73181ff833793eff6` |
 | `scripts/benchmark/sanitize.ts`                                           | `—`            | `10c9427d65f7f1babacf0867dfbfd2fd4f347aea20b49321e02b870ea904be24` |
@@ -189,7 +189,7 @@ Recuento de archivos de esta entrega: **Reutilizado** 1, **Reescrito** 49, **Act
 | `scripts/benchmark/search-variants.ts`                                    | `—`            | `b1ef8f8823cae38481381030b14701c5f7d4d78957accea1a964dcceaea435fb` |
 | `scripts/benchmark/search.ts`                                             | `—`            | `9d6277b8ed4ccda5aedf2ef5f2373e6871eb21aea14712f6c92e0fb373dc3056` |
 | `scripts/benchmark/snapshot-manifest.ts`                                  | `—`            | `395580c5b6328502225ced5f917c72aed1603976dfe8f44c4f89d1096e387da0` |
-| `scripts/benchmark/snapshots.ts`                                          | `—`            | `aa2f8aaf7d5201d082bc40620642864c5171b43f810ce9060bd9498d1c865c53` |
+| `scripts/benchmark/snapshots.ts`                                          | `—`            | `fdfad34300f34d2d1fe290f9f577e6979ce6277a7e7875480c7ebfb2d364b996` |
 | `scripts/benchmark/task-types.ts`                                         | `—`            | `dc2b9827c977884710b7776b92be335989b7eb9100e00cabe2e20b1636a43052` |
 | `scripts/benchmark/transcripts.ts`                                        | `—`            | `02b262f2482e61a91881d61f405b77c35eaac83dab2d5a0382c941dcb115e30c` |
 | `scripts/benchmark/validate-core.ts`                                      | `—`            | `ec93cc1d942847c9f45e067715bf7f213aca2c1d922dd622e90714db08e83e4a` |
@@ -214,10 +214,11 @@ Recuento de archivos de esta entrega: **Reutilizado** 1, **Reescrito** 49, **Act
 | `scripts/benchmark/validate-tasks-mcp.ts`                                 | `—`            | `38a7a0ea1d9205ff2b2385baf9bb42b20b4b12ccf7d9bf85a4fb515ce11543e3` |
 | `scripts/benchmark/validate-tasks-proposals.ts`                           | `—`            | `536a85ba075f5b9407523e42104bd1d3ff1c7988e71296de08ad53315ebeac4c` |
 | `scripts/benchmark/validation-types.ts`                                   | `—`            | `81901f0c6afba953098c60a8a6373693170b42f19e162c2ffd7ce21728f0afb6` |
+| `test/benchmark-finalize.test.ts`                                         | `—`            | `e849ffdd023cac39a529b927466b7e2718d7847ee362dc727918ad0b9a35fc30` |
 | `test/benchmark-lexical.test.ts`                                          | `—`            | `14af5be8dbb4b1d4d1a3b4f84e26a8ca973905d54dee898fba003665194e4255` |
 | `test/benchmark-runtime.test.ts`                                          | `—`            | `5bcae7d17870f93cbf6ece4d3673c3d567106c6896aaed835ccfd7c85b32b6c1` |
 | `test/benchmark-validation.test.ts`                                       | `—`            | `5a26250b1e8076e55e7b0a5019733d1560b210bd46c34b6424b3a04e2d45c2e9` |
-| `test/benchmark-workspaces.test.ts`                                       | `—`            | `3b201a7985d5c8cac3565691bafc457a85c7612d5db8fb034f033d88407f3b29` |
+| `test/benchmark-workspaces.test.ts`                                       | `—`            | `4fdf5934ee68b651b29d950594acb759231055b83d6c2a8eca5cf48bd4023ae8` |
 
 ## Decisiones abiertas
 

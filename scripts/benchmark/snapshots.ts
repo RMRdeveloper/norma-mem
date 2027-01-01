@@ -58,6 +58,21 @@ export function probeBinary(path: string): BinaryProbe {
   return { sha256: sha256File(path), sizeBytes, version };
 }
 
+export function probeSnapshotArtifact(path: string, platform: "linux-x64" | "win-x64"): BinaryProbe {
+  if (!existsSync(path)) {
+    throw environmentError("binary_missing", `Binary not found: ${path}`);
+  }
+  const nativePlatform = process.platform === "win32" ? "win-x64" : "linux-x64";
+  if (platform !== nativePlatform) {
+    return {
+      sha256: sha256File(path),
+      sizeBytes: readFileSync(path).byteLength,
+      version: "not-executed-cross-platform",
+    };
+  }
+  return probeBinary(path);
+}
+
 function gitOutput(repoRoot: string, args: readonly string[]): string {
   const result = spawnSync("git", args, { cwd: repoRoot, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
   if (result.status !== 0) {
@@ -112,9 +127,9 @@ export function snapshotInit(options: SnapshotInitOptions): SnapshotInitResult {
     throw environmentError("snapshot_invalid_commit", "--commit must be a 40-character lowercase git SHA");
   }
   const linuxPath = resolve(options.linuxBinary);
-  const linuxProbe = probeBinary(linuxPath);
+  const linuxProbe = probeSnapshotArtifact(linuxPath, "linux-x64");
   const windowsPath = options.windowsBinary === undefined ? undefined : resolve(options.windowsBinary);
-  const windowsProbe = windowsPath === undefined ? undefined : probeBinary(windowsPath);
+  const windowsProbe = windowsPath === undefined ? undefined : probeSnapshotArtifact(windowsPath, "win-x64");
   const git = verifyWorkingTree(options.commit, REPO_ROOT);
   const snapshotId = `snap-${options.commit.slice(0, 12)}-${linuxProbe.sha256.slice(0, 8)}`;
   const runsDir = options.runsDir === undefined ? join(REPO_ROOT, "benchmarks", "runs") : resolve(options.runsDir);

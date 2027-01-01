@@ -99,6 +99,9 @@ function officialExecution(options: DeterministicRunOptions): RunExecution {
 }
 
 export function resolveExecution(options: DeterministicRunOptions): RunExecution {
+  if (options.block === "proposal-language" && !options.goldenOnly) {
+    throw usageError("run --block proposal-language requires --golden-only");
+  }
   if (options.goldenOnly) {
     if (options.block !== "proposal-language") {
       throw usageError("--golden-only is only valid with --block proposal-language");

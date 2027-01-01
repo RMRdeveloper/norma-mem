@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdirSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import test from "node:test";
 
@@ -25,7 +25,12 @@ import { materializeFixture } from "../scripts/benchmark/fixtures.ts";
 import { executeCase } from "../scripts/benchmark/integrity.ts";
 import { resolveExecution } from "../scripts/benchmark/run-deterministic-support.ts";
 import { runDeterministic } from "../scripts/benchmark/run-deterministic.ts";
-import { snapshotInit, verifySnapshot, verifyWorkingTree } from "../scripts/benchmark/snapshots.ts";
+import {
+  probeSnapshotArtifact,
+  snapshotInit,
+  verifySnapshot,
+  verifyWorkingTree,
+} from "../scripts/benchmark/snapshots.ts";
 import {
   assertDevRunsDir,
   assertWorkspaceGuard,
@@ -121,10 +126,34 @@ test("--dev runtime guards require external runs-dir, use dev bundle and reject 
     2,
   );
   await expectBenchmarkError(
+    runDeterministic({ block: "proposal-language", dev: true, goldenOnly: false, runsDir: tempRuns }),
+    "usage",
+    2,
+  );
+  await expectBenchmarkError(
     runDeterministic({ block: "search", dev: true, goldenOnly: false, runsDir: join(REPO_ROOT, "benchmarks", "runs") }),
     "dev_runs_dir_inside_repo",
     3,
   );
+});
+
+test("deterministic runs refuse to overwrite an existing run-id directory", async () => {
+  const runsDir = join(defaultTmpEvalRoot(), `test-existing-run-${randomSuffix()}`);
+  const runId = "existing-run-id";
+  const runDir = join(runsDir, runId);
+  try {
+    ensureDir(runDir);
+    writeTextFile(join(runDir, "sentinel.txt"), "keep-me");
+    await expectBenchmarkError(
+      runDeterministic({ block: "integrity", dev: true, goldenOnly: false, runsDir, runId }),
+      "run_id_exists",
+      3,
+    );
+    assert.equal(readFileSync(join(runDir, "sentinel.txt"), "utf8"), "keep-me");
+    assert.equal(existsSync(join(runDir, "manifest.json")), false);
+  } finally {
+    removePath(runsDir);
+  }
 });
 
 test("snapshot validation rejects dirty/commit mismatch, bad commit format and dataset hash mismatch", () => {
@@ -170,6 +199,20 @@ test("snapshot validation rejects dirty/commit mismatch, bad commit format and d
     );
   } finally {
     removePath(snapshotDir);
+  }
+});
+
+test("cross-platform snapshot artifact records hash without executing a foreign binary", () => {
+  const crossFile = join(defaultTmpEvalRoot(), `test-cross-${randomSuffix()}.bin`);
+  try {
+    writeTextFile(crossFile, "cross-platform-binary-bytes");
+    const foreignPlatform = process.platform === "win32" ? "linux-x64" : "win-x64";
+    const artifact = probeSnapshotArtifact(crossFile, foreignPlatform);
+    assert.equal(artifact.version, "not-executed-cross-platform");
+    assert.equal(artifact.sha256, sha256File(crossFile));
+    assert.equal(artifact.sizeBytes, Buffer.byteLength("cross-platform-binary-bytes"));
+  } finally {
+    removePath(crossFile);
   }
 });
 
