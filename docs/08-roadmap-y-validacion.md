@@ -1,6 +1,6 @@
 # 08 — Validación y criterios de aceptación
 
-**Versión:** 0.1 · **Fecha:** 2027-01-01 · **Estado:** criterios de validación; implementación autorizada e iniciada (F0–F9 completadas; M2 validada; puerta de F9 cubierta por decisión del dueño).
+**Versión:** 0.1 · **Fecha:** 2027-01-01 · **Estado:** criterios de validación; implementación autorizada e iniciada (F0–F10 completadas; M2 validada; puerta de F9 cubierta por decisión del dueño; release `v0.1.0` publicada; M3 pendiente de verificación del usuario).
 
 > **El plan de ejecución oficial es el [RoadMap (documento 12)](12-roadmap-implementacion.md).** Este documento no duplica fases ni calendario: define **qué significa que el software es correcto** (criterios, umbrales, benchmark, integridad, fluidez e i18n) y las decisiones abiertas que el RoadMap debe cerrar en F0. El **cómo operativo** (conjuntos, rúbricas, manifiestos, arnés y evidencia reproducible) está en el **[documento 13 — Benchmarks y evaluaciones](13-benchmarks-y-evaluaciones.md)**; la decisión de gobernanza, en el ADR-021. Las referencias a fases (F0–F12) y hitos (M0–M5) son las del documento 12.
 

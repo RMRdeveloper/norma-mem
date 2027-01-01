@@ -1,6 +1,6 @@
 # 01 — Visión y alcance
 
-**Versión:** 0.1 · **Fecha:** 2027-01-01 · **Estado:** diseño; implementación en curso (F0–F9 completadas; M2 validada; puerta de F9 cubierta por decisión del dueño).
+**Versión:** 0.1 · **Fecha:** 2027-01-01 · **Estado:** diseño; implementación en curso (F0–F10 completadas; M2 validada; puerta de F9 cubierta por decisión del dueño; release `v0.1.0` publicada; M3 pendiente de verificación del usuario).
 
 ## 1. Problema
 

@@ -1,6 +1,6 @@
 # 06 — Empaquetado, firma y releases
 
-**Versión:** 0.1 · **Fecha:** 2027-01-01 · **Estado:** estrategia de entrega y firma definida; build SEA, scripts y smoke de binarios implementados en F8 (2027-01-01) para Linux x64 y Windows x64; pipeline de release preparado en local en F10 (`.github/workflows/release.yml`, 2027-01-01) con publicación pendiente de autorización expresa del dueño; firma Windows pendiente de F11.
+**Versión:** 0.1 · **Fecha:** 2027-01-01 · **Estado:** estrategia de entrega y firma definida; build SEA, scripts y smoke de binarios implementados en F8 (2027-01-01) para Linux x64 y Windows x64; pipeline de release implementado en F10 y ejecutado el 2027-01-01: release [`v0.1.0`](https://github.com/RMRdeveloper/norma-mem/releases/tag/v0.1.0) publicada (Linux/WSL firmado con Sigstore keyless y `SHA256SUMS`; `.exe` Windows `unsigned`); M3 pendiente de verificación del usuario; firma Windows pendiente de F11.
 
 ## 1. Resumen ejecutivo
 
@@ -12,7 +12,7 @@
 | ¿Fácil? | WSL: minutos. Linux firmado: ~30 min de configuración de CI. Windows público: media, porque SignPath exige solicitud, requisitos y aprobación manual por release. |
 | ¿macOS? | Descartado por ahora: sin Apple Developer Program ni notarización. |
 | ¿Qué se firma primero? | Se firma el binario **después** de inyectar el SEA. Nunca antes. |
-| ¿Primer release? | Linux/WSL primero con Sigstore y `SHA256SUMS`; `.exe` en CI publicado **sin firmar (`unsigned`) y etiquetado** mientras se aprueba SignPath Foundation (F11). Pipeline preparado en local en F10; publicación pendiente de autorización del dueño. |
+| ¿Primer release? | Publicado el 2027-01-01: [`v0.1.0`](https://github.com/RMRdeveloper/norma-mem/releases/tag/v0.1.0), Linux/WSL con Sigstore keyless y `SHA256SUMS`; `.exe` en CI publicado **sin firmar (`unsigned`) y etiquetado** mientras se aprueba SignPath Foundation (F11). |
 
 ## 2. Cadena de build
 
@@ -133,7 +133,7 @@ cosign verify-blob dist/norma-linux-x64 \
   --certificate-oidc-issuer 'https://token.actions.githubusercontent.com'
 ```
 
-La identidad exacta del certificado queda fijada para el repositorio `RMRdeveloper/norma-mem`: regex de identidad `https://github.com/RMRdeveloper/norma-mem/.github/workflows/release.yml@refs/tags/.*` y emisor OIDC `https://token.actions.githubusercontent.com`. El propio job `build-linux` verifica la firma con `cosign verify-blob` antes de subir los artefactos; el workflow solo se ejecuta sobre tags `v*` (o `workflow_dispatch` lanzado sobre un tag `v*`). El workflow está preparado en local y aún no se ha ejecutado ni publicado.
+La identidad exacta del certificado queda fijada para el repositorio `RMRdeveloper/norma-mem`: regex de identidad `https://github.com/RMRdeveloper/norma-mem/.github/workflows/release.yml@refs/tags/.*` y emisor OIDC `https://token.actions.githubusercontent.com`. El propio job `build-linux` verifica la firma con `cosign verify-blob` antes de subir los artefactos; el workflow solo se ejecuta sobre tags `v*` (o `workflow_dispatch` lanzado sobre un tag `v*`). El workflow se ejecutó sobre el tag `v0.1.0` el 2027-01-01 (run `53174188464`) y publicó la release; el certificado del artefacto tiene SAN `URI:https://github.com/RMRdeveloper/norma-mem/.github/workflows/release.yml@refs/tags/v0.1.0`, emisor `sigstore-intermediate` (O = sigstore.dev), y la verificación externa en carpeta limpia con `cosign` v3.1.7 devolvió `Verified OK`.
 
 ### 3.3 Windows público: SignPath Foundation
 
@@ -219,9 +219,9 @@ La identidad exacta del certificado queda fijada para el repositorio `RMRdevelop
 - Las pruebas funcionales usan `node:test` contra el bundle y un cliente MCP oficial contra `norma mcp`; el job de calidad conserva Node 24 para verificar el mínimo soportado del bundle (`engines.node >= 24`).
 - Los jobs de SEA construyen con Node 26.15.1 fijado y ejecutan `scripts/smoke-sea.mjs`, que valida CLI y MCP en `es`/`en-US` con el binario arrancando sin Node externo en el `PATH`. El workflow `ci.yml` no publica artefactos ni releases; la publicación corresponde a `release.yml` (sección 4.2).
 
-### 4.2 `release.yml` — implementado en local en F10 (pendiente de publicar)
+### 4.2 `release.yml` — implementado y ejecutado en F10 (release `v0.1.0` publicada)
 
-> **Estado (2027-01-01):** `.github/workflows/release.yml` está creado y validado en local (YAML parseado, rutas y scripts referenciados comprobados, `npm run check` verde). **No se ha hecho push, no existe el tag `v0.1.0`, el workflow no se ha ejecutado y no hay GitHub Release publicada.** La publicación (push de commits, push del tag `v0.1.0` y creación de la release) requiere autorización expresa del dueño.
+> **Estado (2027-01-01):** `.github/workflows/release.yml` está implementado y validado; se ejecutó sobre el tag `v0.1.0` (commit `f755e51`) en el run [53174188464](https://github.com/RMRdeveloper/norma-mem/actions/runs/53174188464), con `build-linux`, `build-windows` y `publish` en verde. La [GitHub Release `v0.1.0`](https://github.com/RMRdeveloper/norma-mem/releases/tag/v0.1.0) está publicada desde el 2027-01-01T17:37:32Z con 5 activos. M3 queda pendiente de verificación del usuario; F11/F12 siguen pendientes.
 
 ```mermaid
 flowchart TB
@@ -238,12 +238,12 @@ flowchart TB
 - **`build-windows` (`windows-latest`):** checkout; Node 26.15.1; `npm ci`; `npm run build:sea`; `node scripts/smoke-sea.mjs dist/norma-win-x64.exe`; subida del artefacto `release-windows-unsigned` (`norma-win-x64.exe`). **En `v0.1.0` el `.exe` no se firma:** se publica sin firmar y etiquetado explícitamente como `unsigned` en el nombre del job y del artefacto, en el título de la release y en las notas; SignPath queda para F11.
 - **`publish` (`ubuntu-latest`):** depende de `build-linux` y `build-windows`; descarga ambos artefactos; copia `LICENSE`; regenera `SHA256SUMS` con `norma-linux-x64`, `norma-linux-x64.sigstore.json`, `norma-win-x64.exe` y `LICENSE`, y lo autoverifica con `sha256sum -c`; valida que `docs/release-notes/v0.1.0.es.md` y `v0.1.0.en-US.md` sean aptas para publicación y falla si contienen frases de release no publicada, artefactos no disponibles o autorización pendiente; compone las notas bilingües con ambos archivos; se niega a sobrescribir si `gh release view <tag>` ya existe; publica con `gh release create <tag> --verify-tag --title "Norma <tag> — Linux (Sigstore) / Windows (unsigned)" --notes-file ...` adjuntando `norma-linux-x64`, `norma-linux-x64.sigstore.json`, `norma-win-x64.exe`, `SHA256SUMS` y `LICENSE`.
 - **Acciones fijadas por versión mayor:** `actions/checkout@v4`, `actions/setup-node@v4`, `actions/upload-artifact@v4`, `actions/download-artifact@v4` y `sigstore/cosign-installer@v3`, igual que en `ci.yml` (sin SHA mutable).
-- **Comandos cuando el dueño autorice la publicación:** hacer push de `main`, crear y subir el tag `v0.1.0` sobre el commit autorizado y dejar que el push del tag dispare `release.yml` (o relanzar con `gh workflow run release.yml --ref v0.1.0`). Después verificar desde una carpeta limpia con `sha256sum -c SHA256SUMS --ignore-missing` y `cosign verify-blob` (sección 3.2).
+- **Publicación ejecutada (2027-01-01):** con autorización expresa del dueño («sigamos.») se hizo `git push origin main` (7 commits, `0347c05..f755e51`), se creó y subió el tag `v0.1.0` sobre `f755e51` y el push del tag disparó `release.yml` (run `53174188464`; no se usó `workflow_dispatch`). El CI de `main` (run `53174181771`) y el del tag (run `53174188431`) también pasaron en verde. Verificación posterior en carpeta limpia: `sha256sum -c SHA256SUMS --ignore-missing` → 4/4 `OK` y `cosign verify-blob` (cosign v3.1.7) → `Verified OK`; `Get-AuthenticodeSignature` sobre el `.exe` → `NotSigned`.
 - **Secretos y variables:** Sigstore no necesita secretos propios: solo el OIDC del job Linux (`id-token: write`) y el `GITHUB_TOKEN` efímero del job `publish`. SignPath (`SIGNPATH_API_TOKEN` y variables `SIGNPATH_*`) no se usa en `v0.1.0`; se integrará en F11.
 - **Protección:** tag creado por el mantenedor con MFA; rama principal protegida; `publish` usa el `GH_TOKEN` del job y falla si la release ya existe. Se puede añadir un environment con revisores para `publish` si se desea doble control.
 - **Primer release (`v0.1.0`):** Linux firmado con Sigstore y Windows publicado **sin firmar (`unsigned`) y etiquetado**. Cuando SignPath esté activo (F11), el siguiente release (`v0.1.1` o `v0.2.0`) llevará el `.exe` firmado; esto satisface además el requisito de "proyecto ya publicado" de SignPath Foundation.
 
-> **Notas de release listas para publicar:** `docs/release-notes/v0.1.0.es.md` y `v0.1.0.en-US.md` están redactadas para usarse tal cual como cuerpo de la GitHub Release (el job `publish` las concatena en ambos idiomas). Por eso no afirman que la release esté sin publicar ni que falte autorización; sí mantienen el aviso de que el `.exe` de Windows es `unsigned`. La mención a «publicación pendiente de autorización del dueño» se conserva en README, guías, este documento y `docs/12`, que no se publican como cuerpo de la release.
+> **Notas de release publicadas:** `docs/release-notes/v0.1.0.es.md` y `v0.1.0.en-US.md` se usaron tal cual como cuerpo de la GitHub Release (el job `publish` las concatena en ambos idiomas). No afirman que la release esté sin publicar ni que falte autorización y mantienen el aviso de que el `.exe` de Windows es `unsigned`. El job `publish` conserva la guarda que rechaza notas con frases de release no publicada, artefactos no disponibles o autorización pendiente. El cuerpo publicado tiene 224 líneas, 0 coincidencias de esas frases y coincide byte a byte con la composición local de las notas (SHA-256 `5fe1b3e9071292a6855bce8ede83bfeb426b7e4ce776faf8db0e32fb7f3d2c55`).
 
 ### 4.3 Verificación de una release por el usuario
 
@@ -252,13 +252,15 @@ flowchart TB
 | Linux/WSL | `sha256sum -c SHA256SUMS --ignore-missing` y `cosign verify-blob ...` (sección 3.2) |
 | Windows | `certutil -hashfile norma-win-x64.exe SHA256` (comparar con `SHA256SUMS`); `signtool verify /pa /v norma-win-x64.exe` solo cuando la release esté firmada por SignPath Foundation (`v0.1.0` es `unsigned`) |
 
+**Verificación de `v0.1.0` (2027-01-01, carpeta limpia fuera del repo):** los 5 activos descargados por la API de GitHub coinciden en tamaño y SHA-256 con los declarados por la API; `sha256sum -c SHA256SUMS --ignore-missing` → 4/4 `OK`; `cosign verify-blob` (cosign v3.1.7 temporal en `/tmp`) con la identidad y el emisor de la sección 3.2 → `Verified OK`; `Get-AuthenticodeSignature` sobre `norma-win-x64.exe` → `NotSigned`. El detalle y los hashes están en [12 — RoadMap](12-roadmap-implementacion.md), sección F10.
+
 ## 5. Uso rápido en WSL (flujo previsto)
 
 Objetivo: pasar de cero a gestionar la memoria en minutos, sin firmar nada, sin tocar Windows y **sin que la persona tenga que escribir comandos**: tras una configuración inicial mínima, todo ocurre conversando con su LLM.
 
 **Configuración inicial (una sola vez; la hace la persona o su asistente):**
 
-1. **Obtener el binario Linux** (cuando exista release) o construirlo en WSL:
+1. **Obtener el binario Linux** desde la [release `v0.1.0`](https://github.com/RMRdeveloper/norma-mem/releases/tag/v0.1.0) o construirlo en WSL:
    - Descargar `norma-linux-x64` desde la release y `chmod +x`.
    - O compilar: `./scripts/build.sh` (descarga Node 26.15.1 Linux en `.cache/` si hace falta, verifica su SHA-256 contra `SHASUMS256.txt`, ejecuta `npm ci` si no hay `node_modules`, `npm run bundle` y `node --build-sea` con `.cache/sea-config.json`). Funciona en Ubuntu 24.04 x64 y muestra los tiempos y el tamaño del binario.
 2. **Instalarlo en el PATH del usuario** (recomendado): `install -Dm755 dist/norma-linux-x64 ~/.local/bin/norma`. Verificar que `~/.local/bin` esté en `PATH`.
@@ -283,7 +285,7 @@ Objetivo: pasar de cero a gestionar la memoria en minutos, sin firmar nada, sin 
 - Para el `.exe` no se compila en WSL con Node Linux (no hay cross-compile): se construye en el runner Windows (`sea-windows`) o localmente con Node 26 de Windows (`npm ci && npm run build:sea`); la firma de Windows (cuando aplique, F11) ocurre en CI. En `v0.1.0` el `.exe` se publica sin firmar y etiquetado como `unsigned`.
 - Si se usa el bundle npm (`node dist/norma.cjs`) no hace falta Node 26; basta Node 24+.
 
-## 6. Checklist para solicitar SignPath Foundation (cuando exista el repo público)
+## 6. Checklist para solicitar SignPath Foundation (repo público y `v0.1.0` publicada; F11 pendiente)
 
 1. Publicar el repositorio en GitHub con `LICENSE` Apache-2.0 y sin componentes propietarios ni doble licencia comercial.
 2. Publicar una primera release con el `.exe` sin firmar (y el binario Linux), con documentación de descarga y funcionalidad en README.
