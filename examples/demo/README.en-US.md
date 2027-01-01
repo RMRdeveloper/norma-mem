@@ -69,7 +69,7 @@ norma check
 
 Approving `P-0010` updates `REG-PRE-001` to v2; approving `P-0012` deprecates `REG-PRE-002` while keeping it in the history; rejecting `P-0011` does not create `REG-FAC-003`. Each decision appends an entry to the ledger. The rejected `P-0009` proposal in the history already illustrates a rejection on `REG-PRE-001` without changing the rule.
 
-You can also open your LLM client in `/tmp/norma-demo` with the MCP server `norma mcp` and ask, for example: "Show me the pending proposals", "Review `P-0010` and show me the diff", or "Verify the memory". The chat flow and the CLI reference are in the [user guide (en-US)](../../docs/usuario/guia.en-US.md) and the [guía de usuario (ES)](../../docs/usuario/guia.es.md).
+You can also open your management chat in `/tmp/norma-demo` with the MCP server `norma mcp --root /tmp/norma-demo` and ask, for example: "Show me the pending proposals", "Review `P-0010` and show me the diff", or "Verify the memory". For a code agent that only queries, reviews, or verifies, use `norma mcp --read-only --root /tmp/norma-demo` (or `--no-approve` if it must also create proposals); the full profile is reserved for the person's management chat. The chat flow and the CLI reference are in the [user guide (en-US)](../../docs/usuario/guia.en-US.md) and the [guía de usuario (ES)](../../docs/usuario/guia.es.md).
 
 ## Ground rules
 

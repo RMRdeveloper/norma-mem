@@ -15,9 +15,9 @@ Norma es una **aplicación de línea de comandos y servidor MCP por stdio, sin e
 
 ```mermaid
 flowchart LR
-    H[Persona: dev / negocio] -->|"MCP vía su cliente LLM: init, review, approve, reject, propose, check"| MCP[norma mcp]
+    H[Persona: dev / negocio] -->|"MCP vía su cliente LLM (chat de gestión): norma_init_project, norma_review_proposal, norma_approve_proposal, norma_reject_proposal..."| MCP[norma mcp]
     H -.->|"CLI opcional: init, review, approve, reject, check"| CLI[norma CLI]
-    A[Agentes de código: OpenCode, Claude Code, Codex, DeepSeek Harness] -->|"MCP stdio: context, search, get, propose_change, list_proposals"| MCP
+    A[Agentes de código: OpenCode, Claude Code, Codex, DeepSeek Harness] -->|"MCP stdio: context, search, get, norma_propose_change, norma_list_proposals"| MCP
     CLI --> CORE[Núcleo Norma]
     MCP --> CORE
     CORE --> FS[(Archivos del workspace: norma/ + AGENTS.md)]
@@ -31,7 +31,7 @@ flowchart LR
 - **No hay red en runtime:** ni telemetría, ni cuentas, ni API remota.
 - Git y CI están fuera del camino crítico de consulta: si no hay red, Norma sigue funcionando.
 - **MCP es la interfaz principal de gestión:** el servidor expone la gestión completa (consulta, propuestas, revisión, aprobación, rechazo, verificación e inicialización) para que la persona opere desde el LLM de su cliente. La aprobación por MCP exige instrucción y confirmación explícita de la persona tras ver la propuesta.
-- **Perfiles de permisos:** `norma mcp` (por defecto, todas las herramientas), `--no-approve` (oculta aprobar, rechazar e inicializar) y `--read-only` (solo lectura). Para agentes de código autónomos se recomienda `--no-approve` o `--read-only`; el agente no aprueba por iniciativa propia.
+- **Perfiles de permisos:** `norma mcp` (por defecto, perfil completo: 10 herramientas de workspace; `norma_init_project` solo se muestra sin workspace), `--no-approve` (8, oculta aprobar, rechazar e inicializar) y `--read-only` (7, solo lectura). Los agentes de código autónomos DEBEN configurarse con `--no-approve` o `--read-only`; el perfil completo se reserva al chat de gestión de la persona porque la aprobación es débil (`confirm: true` no prueba identidad y la persona confirma en su chat).
 
 ## 3. Vista de componentes
 
@@ -85,9 +85,9 @@ flowchart TB
 |---|---|---|
 | `main.ts` | Único punto de composición que cablea el proceso CLI con el servidor MCP | Solo importa `src/cli/process.ts` y `src/mcp.ts`; sin lógica ni textos. |
 | `cli/process.ts` y `src/cli/` | Parseo de argumentos, ayuda, salida humana/JSON, códigos de salida, resolución de locale, lectura de `--body-file`/stdin | Sin lógica de negocio; delega en el núcleo; textos desde `src/i18n/` (`es`/`en-US`); sin `node:fs` directo; `mcp` delega en `launchMcp` inyectado. |
-| `mcp.ts` | Servidor MCP por stdio con 11 herramientas, perfiles de permisos y descripciones localizadas | Registra herramientas según perfil (`full`, `--no-approve`, `--read-only`), traduce errores a `isError`, nunca escribe logs en stdout y usa catálogos `es`/`en-US`. |
+| `mcp.ts` | Servidor MCP por stdio con 11 herramientas (10 visibles con workspace; `norma_init_project` solo sin workspace), perfiles de permisos, esquemas estrictos, anotaciones y descripciones localizadas | Registra herramientas según perfil y orden determinista, exige `review_token` y `confirm: true` en decisiones, traduce errores a `isError` accionable, nunca escribe logs en stdout y usa catálogos `es`/`en-US`. |
 | `i18n/` | Catálogos tipados y resolución de locale | `types.ts`, `es.ts`, `en-US.ts`, `index.ts` y módulos `*-errors.ts`/`*-cli*.ts` de apoyo; empaquetados en el bundle, sin E/S en runtime. |
-| `config/workspace` | Detectar la raíz del workspace (`norma/config.json` subiendo directorios), resolver rutas, `init` | `--root`, `NORMA_ROOT` o `cwd`; el workspace puede ser un repo o una carpeta madre con varios repos; si no hay proyecto, el servidor MCP arranca en modo sin inicializar y solo permite `init_project`. |
+| `config/workspace` | Detectar la raíz del workspace (`norma/config.json` subiendo directorios), resolver rutas, `init` | `--root`, `NORMA_ROOT` o `cwd`; el workspace puede ser un repo o una carpeta madre con varios repos; si no hay proyecto, el servidor MCP arranca en modo sin inicializar y solo muestra `norma_init_project` en el perfil completo. |
 | `frontmatter` | Parsear y serializar Markdown con frontmatter YAML | Tolerante a CRLF/BOM; salida normalizada con LF. |
 | `store` | Cargar y validar reglas y propuestas; escrituras atómicas | Lectura completa del directorio en cada operación. |
 | `search` | Indexación y puntuación léxica | Normaliza acentos, plural simple y palabras vacías; sin estado persistido. |
@@ -129,7 +129,7 @@ sequenceDiagram
     participant MCP as norma mcp
     participant FS as Repositorio
     U->>LLM: "Inicializa Norma en este proyecto"
-    LLM->>MCP: init_project
+    LLM->>MCP: norma_init_project
     MCP->>FS: crea norma/{config.json, rules/, proposals/, ledger.jsonl, README.md}
     MCP->>FS: crea o añade bloque Norma en AGENTS.md (idempotente)
     MCP-->>LLM: rutas creadas + siguientes pasos
@@ -137,8 +137,8 @@ sequenceDiagram
 ```
 
 - No crea reglas de ejemplo: `check` queda en verde desde el inicio.
-- Reejecutar `init`/`init_project` no duplica el bloque de `AGENTS.md` (marcadores `<!-- norma:start -->` / `<!-- norma:end -->`) y no sobrescribe archivos existentes.
-- Opción `--no-agents` (CLI) o `agents: false` (`init_project`) para no tocar `AGENTS.md`.
+- Reejecutar `init`/`norma_init_project` no duplica el bloque de `AGENTS.md` (marcadores `<!-- norma:start -->` / `<!-- norma:end -->`) y no sobrescribe archivos existentes.
+- Opción `--no-agents` (CLI) o `agents: false` (`norma_init_project`) para no tocar `AGENTS.md`.
 
 ### 5.2 Consulta (lectura)
 
@@ -148,7 +148,7 @@ sequenceDiagram
     participant MCP as norma mcp
     participant Core as Núcleo
     participant FS as norma/
-    A->>MCP: tools/call context {task}
+    A->>MCP: tools/call norma_context {task}
     MCP->>Core: cargar reglas + buscar
     Core->>FS: lee norma/rules/*.md
     Core-->>MCP: reglas activas relevantes
@@ -157,7 +157,7 @@ sequenceDiagram
 
 - Cada llamada recarga los archivos: el agente ve inmediatamente una aprobación hecha por la persona.
 - Si no hay coincidencias, la respuesta indica explícitamente que no hay regla y que **no se debe inventar**.
-- `search` y `get` devuelven datos estructurados en texto JSON dentro del resultado MCP.
+- `norma_search_rules` y `norma_get_rule` devuelven datos estructurados en texto JSON dentro del resultado MCP.
 
 ### 5.3 Propuesta (escritura limitada)
 
@@ -167,7 +167,7 @@ sequenceDiagram
     participant MCP as norma mcp / CLI
     participant Core as proposals
     participant FS as norma/proposals
-    A->>MCP: propose_change {kind, rule_id, title, body, ...}
+    A->>MCP: norma_propose_change {kind, rule_id, title, body, ...}
     MCP->>Core: validar y crear propuesta
     Core->>FS: escribe P-0001.md (status: pending)
     Core-->>A: proposal_id + "requiere aprobación humana"
@@ -190,35 +190,35 @@ sequenceDiagram
     participant Core as proposals + ledger
     participant FS as Repositorio
     U->>LLM: "Revisa las propuestas pendientes"
-    LLM->>MCP: review_proposal P-0001
-    MCP-->>LLM: ficha + diff (update) o cuerpo propuesto
+    LLM->>MCP: norma_review_proposal P-0001
+    MCP-->>LLM: ficha + diff (update) o cuerpo propuesto + review_token
     LLM-->>U: muestra resumen y diff; pide confirmación
     alt aprueba
         U->>LLM: "Aprueba P-0001 como <Nombre>"
-        LLM->>MCP: approve_proposal {proposal_id, approved_by, confirm:true}
-        MCP->>Core: verificar propuesta pendiente + verificar ledger
+        LLM->>MCP: norma_approve_proposal {proposal_id, approved_by, review_token, confirm:true}
+        MCP->>Core: verificar propuesta pendiente + token + ledger (bajo bloqueo)
         Core->>FS: escribe norma/rules/<ID>.md (atómico)
         Core->>FS: anexa entrada approve a ledger.jsonl
         Core->>FS: actualiza P-0001.md a approved
         MCP-->>LLM: regla vN + seq del ledger
     else rechaza
         U->>LLM: "Rechaza P-0001: <motivo>"
-        LLM->>MCP: reject_proposal {proposal_id, rejected_by, reason, confirm:true}
-        MCP->>Core: verificar propuesta pendiente + verificar ledger
+        LLM->>MCP: norma_reject_proposal {proposal_id, rejected_by, review_token, reason, confirm:true}
+        MCP->>Core: verificar propuesta pendiente + token + ledger (bajo bloqueo)
         Core->>FS: anexa entrada reject a ledger.jsonl
         Core->>FS: actualiza P-0001.md a rejected
         MCP-->>LLM: propuesta rechazada
     end
 ```
 
-- **Camino principal:** todo ocurre en la conversación con el LLM; la persona no escribe comandos. El LLM debe mostrar primero la propuesta y el diff y obtener confirmación explícita antes de llamar a `approve_proposal` o `reject_proposal` con `confirm: true`.
+- **Camino principal:** todo ocurre en la conversación con el LLM; la persona no escribe comandos. El LLM debe revisar con `norma_review_proposal`, mostrar la propuesta y el diff, obtener confirmación explícita y solo entonces llamar a `norma_approve_proposal` o `norma_reject_proposal` con `confirm: true`, el `review_token` vigente y el nombre indicado. Si falta la revisión o cambia la propuesta o la regla, el servidor responde `revision_requerida` sin escribir.
 - **Camino alternativo equivalente por CLI:** `norma review P-0001`, `norma approve P-0001 --by "Nombre"`, `norma reject P-0001 --by "Nombre" --reason "..."`. Comparte el mismo núcleo.
-- **Confirmación reforzada:** cuando el cliente MCP lo soporte, el servidor podrá usar *elicitation* para pedir la confirmación directamente en la interfaz del cliente; si no, se apoya en la instrucción de la herramienta, `confirm: true` y la política del agente. Los perfiles `--no-approve`/`--read-only` eliminan las herramientas de decisión en sesiones autónomas.
+- **Confirmación reforzada:** el gate del servidor es `review_token` (revisión previa ligada a propuesta y versión) más `confirm: true`; `confirm: true` no es prueba criptográfica de identidad. La elicitación MCP se evaluó sobre el SDK 1.32.3, que expone `elicitInput`, pero los clientes de prueba no anuncian esa capacidad y no se implementó en esta versión; queda como endurecimiento futuro. Los perfiles `--no-approve`/`--read-only` eliminan las herramientas de decisión en sesiones autónomas.
 - Orden de escritura al aprobar: **(1)** regla, **(2)** ledger, **(3)** estado de la propuesta. Si el proceso muere a mitad, `check` detecta la inconsistencia (ver documento 03, sección 4.4, y documento 05, respuesta ante incidentes).
 
 ### 5.5 Verificación
 
-`norma check` (o la herramienta MCP `check`) es de solo lectura. Recorre configuración, reglas, propuestas y ledger, y devuelve errores/avisos con código estable. Es la herramienta para CI, para el LLM y para la Definición de Hecho. Códigos en el documento 04.
+`norma check` (o la herramienta MCP `norma_check`) es de solo lectura. Recorre configuración, reglas, propuestas y ledger, y devuelve errores/avisos con código estable. Es la herramienta para CI, para el LLM y para la Definición de Hecho. Códigos en el documento 04.
 
 ### 5.6 Modelo de workspace: proyecto único y multi-repo
 
@@ -252,7 +252,7 @@ sequenceDiagram
 
 | Escenario | Dónde se inicializa | Memoria activa | Versionado de la memoria |
 |---|---|---|---|
-| Proyecto único `/work/app` | En `/work/app` (CLI `init` o chat/MCP `init_project`) | La de `/work/app` para todo el repo | Dentro del repo del proyecto |
+| Proyecto único `/work/app` | En `/work/app` (CLI `init` o chat/MCP `norma_init_project`) | La de `/work/app` para todo el repo | Dentro del repo del proyecto |
 | Multi-repo `/work/acme` con `api/`, `web/`, `workers/` | En `/work/acme` (carpeta madre) | La de `/work/acme` para todos los repos hijos | Opcional: hacer de `acme/norma/` su propio repositorio Git (los repos hijos siguen independientes) |
 | Muchos repos no relacionados en una carpeta común | No inicializar en una carpeta global que mezcla productos (mezclaría dominios); agrupar por producto/cliente o inicializar por repo | Un workspace por grupo | Según el caso anterior |
 
@@ -260,10 +260,10 @@ sequenceDiagram
 
 - **Un canon, un ledger, un flujo de aprobación por workspace.** Una regla de facturación aprobada en `acme/` aplica a `api`, `web` y `workers` sin duplicarla.
 - **Reglas específicas de un repo** se distinguen dentro del mismo canon con `scope` (p. ej. `scope: [api]`) o `tags`; en v0.1 no hace falta una memoria por repo.
-- **MCP:** el servidor trabaja sobre el workspace activo. Configurar `["norma", "mcp"]` en el cliente abierto en la carpeta madre, o añadir `--root /ruta/al/workspace` si el cliente lanza el servidor desde otra carpeta. `init_project` inicializa en la raíz de la sesión (cwd/`--root`), así que para multi-repo se pide desde la carpeta madre o con `--root` apuntando a ella.
+- **MCP:** el servidor trabaja sobre el workspace activo. Los agentes de código se configuran con `["norma", "mcp", "--no-approve"]` o `--read-only`; el perfil completo `["norma", "mcp"]` solo se usa en el chat de gestión de la persona abierto en la carpeta madre. Añadir `--root /ruta/al/workspace` si el cliente lanza el servidor desde otra carpeta. `norma_init_project` inicializa en la raíz de la sesión (cwd/`--root`), así que para multi-repo se pide desde la carpeta madre o con `--root` apuntando a ella.
 - **Memorias no relacionadas:** cada workspace es independiente. Para gestionar dos productos distintos desde un mismo cliente pueden configurarse dos entradas MCP con `--root` distinto (p. ej. `norma-acme` y `norma-beta`); un mismo servidor no mezcla workspaces.
 - **`AGENTS.md`:** `init` lo escribe en la raíz del workspace. En multi-repo, los agentes que corren dentro de un repo hijo reciben el protocolo por las instrucciones y descripciones de las herramientas MCP; opcionalmente puede añadirse a cada repo hijo un bloque breve en su `AGENTS.md` que apunte al MCP/CLI de Norma. Copiar el bloque completo es seguro porque no depende de rutas relativas.
-- **Git:** `norma init`/`init_project` nunca ejecutan `git init`. En multi-repo, versionar `acme/norma/` como repo propio da historial y respaldo sin acoplar los repos de código.
+- **Git:** `norma init`/`norma_init_project` nunca ejecutan `git init`. En multi-repo, versionar `acme/norma/` como repo propio da historial y respaldo sin acoplar los repos de código.
 - **Fuera de v0.1 (evolución futura):** capas de memoria (workspace base + overlay por repo con `scope` de escritura y resolución de IDs entre capas) si aparece la necesidad real de dueños o ciclos de aprobación separados por repo. No se incluye ahora para no añadir ambigüedad ni fricción al modelo simple.
 
 ## 6. Despliegue y empaquetado
@@ -382,11 +382,11 @@ norma-mem/
 | Riesgo | Impacto | Respuesta |
 |---|---|---|
 | Agentes ignoran el protocolo | Vuelven a inventar reglas | Bloque `AGENTS.md` breve + herramientas MCP con descripciones explícitas + benchmark de acatamiento (documento 08). |
-| Búsqueda léxica insuficiente | Contexto irrelevante o vacío | Benchmark de 40 consultas; ajuste de pesos; fallback siempre disponible (`search`, `get`, preguntar al usuario). |
+| Búsqueda léxica insuficiente | Contexto irrelevante o vacío | Benchmark de 40 consultas; ajuste de pesos; fallback siempre disponible (`norma_search_rules`, `norma_get_rule`, preguntar al usuario). |
 | Deriva entre regla y ledger | Falsa confianza | `check` obligatorio en CI y antes de cerrar tareas; errores con remedio claro. |
 | Firma Windows depende de terceros | Retraso del `.exe` firmado | Linux/WSL primero; `.exe` en CI; prerelease Windows sin firmar claramente etiquetado. |
 | Complejidad del flujo | Fricción para el usuario | La persona pide en lenguaje natural a su LLM; las herramientas devuelven diff claro, pasos siguientes y valores por defecto razonables; CLI equivalente si se prefiere. |
-| El LLM aprueba sin confirmación real | Cambio no deseado en el canon | Instrucciones explícitas en `review_proposal`/`approve_proposal`/`reject_proposal`; `confirm: true` obligatorio; perfiles restringidos para agentes; ledger y Git para detectar y revertir; *elicitation* opcional. |
+| El LLM aprueba sin confirmación real | Cambio no deseado en el canon | Instrucciones explícitas en `norma_review_proposal`/`norma_approve_proposal`/`norma_reject_proposal`; `review_token` ligado a propuesta y versión; `confirm: true` obligatorio; perfiles restringidos para agentes; ledger y Git para detectar y revertir; elicitación no implementada en esta versión. |
 | Reescritura del ledger | Pérdida de trazabilidad | Git conserva historial; commits firmados/PR protegido recomendados; límite documentado. |
 
 ## 11. Enlaces

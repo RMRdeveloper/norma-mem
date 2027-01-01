@@ -41,7 +41,7 @@ Este documento define **cómo se escribe Norma**: capas, patrones tácticos, reg
 |---|---|---|
 | `src/main.ts` (punto de composición) | solo `src/cli/process.ts` y `src/mcp.ts` para cablear el arranque de ambos adaptadores | cualquier otra capa, `node:fs`, lógica o textos |
 | `src/cli/process.ts`, `src/cli/*`, `src/mcp.ts`, `src/mcp/*` | cualquier módulo de `src/core/`; `src/i18n/`; `node:path`/`process` del adaptador | entre sí (`cli` ↔ `mcp`), `node:fs` directo; la CLI recibe `launchMcp` inyectado por `src/main.ts` |
-| Dominio puro (`types`, `result`, `validation`, `ids`, `layout`, `messages`, `locale`, `reasons`, `author`, `relations`, `rule-document`, `rule-build`, `proposal-document`, `proposal-format`, `proposal-language`, `proposals-types`, `rules`, `text`, `stopwords`, `diff`, `diff-format`, `search`, `frontmatter`, `ledger`, `check-report`, `check-rules`, `check-proposals`, `check-ledger`, `check-relations`, `check-approvals`, `check-decisions`, `check-pending`, `cli-contract`, `mcp-contract` y sus módulos de apoyo) | `types.ts`, `result.ts`, `node:crypto`, `yaml`, `zod` | `node:fs`, `node:path` para E/S, `store.ts`, `config.ts`, `deps.ts`, `cli.ts`, `mcp.ts`, `i18n/` |
+| Dominio puro (`types`, `result`, `validation`, `ids`, `layout`, `messages`, `locale`, `reasons`, `author`, `relations`, `rule-document`, `rule-build`, `proposal-document`, `proposal-format`, `proposal-language`, `proposal-review-token`, `proposals-types`, `rules`, `text`, `stopwords`, `diff`, `diff-format`, `search`, `frontmatter`, `ledger`, `check-report`, `check-rules`, `check-proposals`, `check-ledger`, `check-relations`, `check-approvals`, `check-decisions`, `check-pending`, `cli-contract`, `mcp-contract` y sus módulos de apoyo) | `types.ts`, `result.ts`, `node:crypto`, `yaml`, `zod` | `node:fs`, `node:path` para E/S, `store.ts`, `config.ts`, `deps.ts`, `cli.ts`, `mcp.ts`, `i18n/` |
 | Aplicación (`proposals`, `check`, `context`, `init`, `queries` y sus módulos de apoyo con E/S) | dominio + `store.ts` + `config.ts` + `deps.ts`; `context.ts` recibe `ContextMessages` y `init.ts` recibe `templatesFor` como puertos implementados por los catálogos | `cli.ts`, `mcp.ts`, `node:fs` directo, `i18n/` |
 | Infraestructura (`store`, `config`, `deps`) | `node:fs`, `node:path`, `node:crypto`, dominio | `cli.ts`, `mcp.ts`, aplicación, `i18n/` |
 | `src/i18n/` | `types.ts`, `result.ts`, `check-report.ts`, `locale.ts`, `messages.ts`, `reasons.ts`, `mcp-contract.ts` (núcleo puro) y `zod` | `node:fs`, `store.ts`, `config.ts`, `deps.ts`, `cli.ts`, `mcp.ts` |
@@ -137,7 +137,7 @@ export const defaultDeps: Deps = { /* implementación real */ };
 |---|---|---|
 | Flags/argv bien formados (CLI) | Parser de `src/cli/` | Es política de transporte; error de uso → exit 2. |
 | Esquema de entrada de herramienta (MCP) | `zod` en `mcp.ts` | Validación de protocolo; el SDK devuelve error de herramienta. |
-| `confirm === true` en `approve_proposal`/`reject_proposal` | `mcp.ts` antes de llamar al caso de uso | Es una salvaguarda del protocolo MCP; la CLI no tiene `confirm`. |
+| `confirm === true` y `review_token` ligado a propuesta y versión en `norma_approve_proposal`/`norma_reject_proposal` | Esquema Zod + adaptador MCP; el núcleo reverifica el token bajo el bloqueo de decisión | `confirm` es una salvaguarda de protocolo; el token impide decidir sin revisar esa versión y la CLI conserva su flujo humano directo. |
 | `by`/`approved_by`/`rejected_by` no vacío, límites, reglas de `kind`, relaciones, conflictos, estado `pending` | Casos de uso / dominio | Es invariante de negocio y debe cumplirse por cualquier puerta. |
 | Verificación del ledger antes de decidir | Caso de uso (`approve`/`reject`) | Integridad del canon, no del transporte. |
 
@@ -149,7 +149,7 @@ La estructura prevista del repositorio se detalla en el documento 02. Responsabi
 |---|---|---|---|
 | `src/main.ts` | Composición | Único punto de composición: cablea `src/cli/process.ts` con `src/mcp.ts` mediante `runCliProcess`; sin lógica ni textos | No |
 | `src/cli/process.ts` y `src/cli/` | Adaptador | Entrada del proceso, parseo de argv, ayuda, lectura de `stdin`/`--body-file`, validación de uso, casos de cada comando (`mcp` delega en `launchMcp` inyectado), salida humana/JSON, códigos de salida y locale; `views.ts` mapea reglas y propuestas a JSON/vistas | Sí (stdio; `readExternalTextFile` en `store.ts` para `--body-file`) |
-| `src/mcp.ts` | Adaptador | Servidor stdio, registro de herramientas por perfil, `zod`, `confirm: true`, mapeo a `isError` | Sí (stdio) |
+| `src/mcp.ts` | Adaptador | Servidor stdio, registro de herramientas por perfil y orden determinista, `zod` estricto, anotaciones, `review_token` + `confirm: true`, mapeo a `isError` accionable | Sí (stdio) |
 | `core/types.ts` | Dominio | Tipos, IDs branded, vocabularios (`RelationType`, `IssueCode`, `ErrorCode`), límites, constantes | No |
 | `core/cli-contract.ts` | Dominio | Constantes puras del contrato CLI (`CLI_OPTIONS`, `CLI_COMMAND_NAMES`, `USAGE_REASONS` y tipos asociados), reexportadas por `core/types.ts` | No |
 | `core/result.ts` | Dominio | `Result`, `ok`, `err`, `NormaError` y helpers | No |
@@ -182,19 +182,19 @@ La estructura prevista del repositorio se detalla en el documento 02. Responsabi
 | `core/author.ts` | Dominio | Resolución del autor por defecto (`NORMA_AUTHOR`, `USER`, `USERNAME`, `"desconocido"`) | No |
 | `core/rule-build.ts` | Dominio | Construcción pura de la regla resultante de una propuesta aprobada (`buildRuleFromProposal`) y detección de cambios reales (`hasEffectiveChanges`) | No |
 | `core/init.ts` | Aplicación | Caso de uso compartido `initProject`: resuelve el locale, inicializa de forma idempotente o actualiza solo `config.locale` si se solicita; recibe `templatesFor` como puerto | A través de `config.ts` |
-| `core/proposals.ts` | Aplicación | Fachada pública de gobernanza; reexporta `createProposal`, `listProposals`, `reviewProposal`, `approveProposal`, `rejectProposal`, tipos y `resolveAuthor`; la lógica se reparte en `proposal-create.ts`, `proposal-review.ts`, `proposal-approve.ts`, `proposal-reject.ts`, `proposal-shared.ts` y `proposals-types.ts` | A través de `store` |
+| `core/proposals.ts` | Aplicación | Fachada pública de gobernanza; reexporta `createProposal`, `listProposals`, `reviewProposal`, `approveProposal`, `rejectProposal`, `computeReviewToken`, tipos y `resolveAuthor`; la lógica se reparte en `proposal-create.ts`, `proposal-review.ts`, `proposal-approve.ts`, `proposal-reject.ts`, `proposal-shared.ts`, `proposal-review-token.ts` (puro) y `proposals-types.ts` | A través de `store` |
 | `core/proposal-review.ts` | Aplicación | Listado y revisión de propuestas (`listProposals`, `reviewProposal`) y `listAllProposals` para recorrer todas las páginas de un filtro; `proposals.ts` lo reexporta | A través de `store` |
 | `core/check.ts` | Aplicación | Validación integral y estadísticas (`runCheck` → `CheckReport` con issues de `code` + params + `file`/`line`); delega en `check-report.ts`, `check-rules.ts`, `check-proposals.ts`, `check-ledger.ts`, `check-relations.ts`, `check-approvals.ts`, `check-decisions.ts` y `check-pending.ts` | A través de `store`/`config` |
 | `core/proposal-language.ts` | Dominio | Detección determinista de avisos no bloqueantes de lenguaje técnico en propuestas (`detectProposalLanguageWarnings`) usada por el adaptador MCP para `language_warnings` | No |
-| `src/i18n/` | Presentación/transversal | Catálogos `es`/`en-US` (`*-errors.ts` y `*-cli{,-format,-help,-render,-review}.ts` como apoyo), `Messages` con `errors`, `issues`, `issueLevels`, `cli` (ayuda y salida de comandos), plantillas y descripciones MCP; `getMessages`, `formatError`, `formatIssueMessage`, `formatIssue` | No (solo módulos TypeScript empaquetados) |
+| `src/i18n/` | Presentación/transversal | Catálogos `es`/`en-US` (`*-errors.ts`, `*-error-details.ts` y `*-cli{,-format,-help,-render,-review}.ts` como apoyo), `Messages` con `errors`, `issues`, `issueLevels`, `cli` (ayuda y salida de comandos), plantillas y descripciones MCP de herramientas y parámetros; `getMessages`, `formatError`, `formatIssueMessage`, `formatIssue` | No (solo módulos TypeScript empaquetados) |
 
 **Nota:** las fronteras exactas entre `rules.ts`, `store.ts` y `frontmatter.ts` pueden ajustarse al implementar, siempre que se respeten las reglas de dependencia y las responsabilidades (nada de `fs` fuera de `config.ts`/`store.ts`, nada de lógica de negocio en adaptadores).
 
-## 5. Flujo de una operación (ejemplo: `approve_proposal`)
+## 5. Flujo de una operación (ejemplo: `norma_approve_proposal`)
 
 ```text
-Persona → LLM → MCP tools/call approve_proposal
-  1. mcp.ts: zod valida forma; exige confirm === true; obtiene startDir y resuelve workspace (sin caché)
+Persona → LLM → MCP tools/call norma_approve_proposal
+  1. mcp.ts: zod valida forma; exige confirm === true y review_token; obtiene startDir y resuelve workspace (sin caché)
   2. mcp.ts: llama a approveProposal(ws, { proposalId, by: approved_by, note }, deps)
   3. proposals.ts:
        a. store.loadSnapshot(ws)         → reglas, propuestas, ledger
@@ -236,7 +236,7 @@ Persona → LLM → MCP tools/call approve_proposal
 | Claves de catálogo i18n | camelCase en inglés | `errors.ruleNotFound`, `cli.versionLine` |
 | Campos persistidos (YAML/JSON) | snake_case en inglés | `rule_id`, `relation.target`, `approved_by` |
 | Comandos CLI | minúsculas; flags kebab-case | `norma propose --clear-relations` |
-| Herramientas MCP | snake_case | `approve_proposal`, `list_rules` |
+| Herramientas MCP | snake_case | `norma_approve_proposal`, `norma_list_rules` |
 | Mensajes de usuario | en `es` y `en-US` vía catálogo, accionables; nunca literales sueltos | `messages.errors.ruleNotFound({ id })` |
 | Identificadores, pruebas y archivos de código | inglés (el código no se escribe en español) | `resolveLocale`, `formatError`, `check reports a broken relation` |
 
@@ -273,7 +273,9 @@ Persona → LLM → MCP tools/call approve_proposal
 | Entrada inválida para herramienta | `zod` en el SDK/adaptador | — | Error de herramienta del SDK |
 | Error esperado de negocio | `Result.err(NormaError)` con `code` + `params` | `formatError(locale, error)` → `Error [codigo]: mensaje` por stderr, exit `1` | `formatError(locale, error)` → `{ isError: true, content: [...] }` |
 | `check` con problemas de contenido | `CheckReport` con issues `{ code, params }` (dato, no error de herramienta) | `formatIssue(locale, issue)`; salida humana o JSON; exit `1` si `errors.length > 0` | Resultado normal con JSON localizado en el texto legible (`ok: false` dentro del JSON); claves y códigos estables |
-| `confirm !== true` en MCP | `mcp.ts` | — | `isError` con `confirmacion_requerida` |
+| `confirm !== true` en MCP | Esquema Zod + `mcp.ts` | — | `isError` con `confirmacion_requerida` |
+| `review_token` ausente o que no coincide con propuesta/regla actuales | Esquema Zod + núcleo bajo bloqueo | — | `isError` accionable con `revision_requerida` |
+| Error de esquema o caso de uso en MCP | `mcp/errors.ts` | — | `isError` accionable con campo, herramienta y ejemplo JSON, sin trazas |
 | Fallo inesperado de E/S o bug | Excepción capturada en el borde superior | `Error [interno]` por stderr, exit `1`; stack solo con `NORMA_DEBUG=1` | `isError` con `interno`; detalle por stderr si `NORMA_DEBUG=1` |
 
 - El mapeo de errores vive en **una función por adaptador** (`toCliError`, `toMcpError`), no repartido por cada handler.
@@ -291,7 +293,7 @@ Persona → LLM → MCP tools/call approve_proposal
 | **Evaluación de lenguaje de negocio** | F12: 24 tareas ES/en-US; fidelidad semántica, jerga técnica innecesaria, retención de términos necesarios y falsos positivos de avisos | `benchmarks/v0.1/` + rúbricas y manifiestos según documento 13 §5.5 |
 | **Evidencia de release** | F12: gates duros, manifiestos completos, trazas saneadas y go/no-go firmado | `benchmarks/runs/<run-id>/` y `docs/validacion-v0.1.md` (documento 13) |
 | **Contrato CLI** | Comandos, flags, exit codes, salida humana/`--json`, errores | Spawn del bundle `node dist/norma.cjs`; smoke tests también contra el binario SEA |
-| **Contrato MCP** | `tools/list` por perfil, ciclo completo, `confirm: true`, `init_project` sin reinicio, `--root`, mapeo de errores | Cliente MCP oficial del SDK por stdio contra `norma mcp` |
+| **Contrato MCP** | `tools/list` por perfil y orden determinista, visibilidad de `norma_init_project`, esquemas estrictos y descripciones por propiedad, anotaciones, `review_token` obligatorio y ligado a versión, `confirm: true`, errores accionables, `--root`, mapeo de errores | Cliente MCP oficial del SDK por stdio contra `norma mcp` |
 | **Integridad inducida** | Regla alterada, ledger manipulado, relación rota, propuesta obsoleta | Fixtures + mutaciones directas de archivos; `check` debe detectar cada caso |
 | **i18n / contrato bilingüe** | Paridad `Messages`, precedencia de locale, CLI y MCP en `es` y `en-US`, claves/códigos idénticos, plantillas y hashes invariantes | Pruebas en tabla por locale; typecheck como guardia de paridad; `--lang` inválido y `config.locale` inválido |
 | **Binarios** | Arranque sin Node en el PATH, `--version`, flujo mínimo en carpeta temporal en ambos idiomas | CI Linux y Windows sobre los artefactos SEA |

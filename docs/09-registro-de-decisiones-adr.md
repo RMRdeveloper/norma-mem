@@ -97,14 +97,14 @@ Estados usados:
 
 **Contexto:** los agentes pueden alucinar o cambiar reglas sin autorización; se necesita un punto de control humano claro, pero también una experiencia sin fricción para la persona que gestiona la memoria desde su LLM.
 
-**Decisión:** los agentes y las personas crean propuestas en `norma/proposals/` (vía MCP `propose_change` o CLI `propose`). Las reglas canónicas solo cambian con una **aprobación humana explícita**, que se ejecuta por CLI (`norma approve <id> --by "<nombre>"`) o por MCP (`approve_proposal` con `approved_by` y `confirm: true`) tras mostrar el resumen y el diff y obtener confirmación de la persona. `reject`/`reject_proposal` hacen lo análogo. No existe herramienta MCP para editar reglas ni el ledger directamente; la edición directa de archivos por un agente está prohibida por protocolo.
+**Decisión:** los agentes y las personas crean propuestas en `norma/proposals/` (vía MCP `norma_propose_change` o CLI `propose`). Las reglas canónicas solo cambian con una **aprobación humana explícita**, que se ejecuta por CLI (`norma approve <id> --by "<nombre>"`) o por MCP (`norma_approve_proposal` con `approved_by`, `review_token` vigente y `confirm: true`) tras mostrar el resumen y el diff y obtener confirmación de la persona. `reject`/`norma_reject_proposal` hacen lo análogo con el mismo token. El `review_token` liga la decisión a la propuesta y a la versión actual de la regla y deja de valer si cambian. No existe herramienta MCP para editar reglas ni el ledger directamente; la edición directa de archivos por un agente está prohibida por protocolo.
 
 **Consecuencias:**
 
 - Flujo en dos pasos: proponer (agente o persona) y decidir (persona, por MCP o CLI).
 - El agente no necesita permisos de escritura sobre `rules/` ni `ledger.jsonl` en el uso normal.
 - La separación proponer/decidir deja de ser una barrera técnica en MCP cuando el perfil es completo: pasa a ser protocolo (revisión + confirmación), perfiles (`--no-approve`/`--read-only`), política y auditoría (ledger + Git). Límite documentado en el documento 05.
-- La aprobación por MCP exige `confirm: true`; sin él, el servidor rechaza la operación.
+- La aprobación por MCP exige `review_token` vigente y `confirm: true`; sin ellos, el servidor rechaza la operación sin escribir (`revision_requerida` o `confirmacion_requerida`).
 - Interfaces gráficas propias quedan fuera de v0.1; la UI es el chat del cliente LLM.
 
 ---
@@ -194,7 +194,7 @@ Estados usados:
 
 **Contexto:** los agentes solo respetarán la memoria si el protocolo es breve, visible y fácil de seguir; `AGENTS.md` es el punto de entrada común para OpenCode, Claude Code, Codex y DeepSeek Harness.
 
-**Decisión:** `norma init` / `init_project` insertan un bloque idempotente en `AGENTS.md` con la "Regla 0": consultar `context` antes de planificar, buscar o preguntar si falta una regla, incluir "Contexto de negocio consultado" en el plan, proponer en lugar de editar el canon, no aprobar ni rechazar por iniciativa propia (solo tras petición y confirmación explícita de la persona, mostrando antes la propuesta y el diff) y verificar con `check`. La Definición de Hecho exige citar reglas o declarar que no había.
+**Decisión:** `norma init` / `norma_init_project` insertan un bloque idempotente en `AGENTS.md` con la "Regla 0": consultar `norma_context` antes de planificar, buscar con `norma_search_rules`/`norma_get_rule` o preguntar si falta una regla, incluir "Contexto de negocio consultado" en el plan, proponer en lugar de editar el canon, no aprobar ni rechazar por iniciativa propia (solo tras petición y confirmación explícita de la persona, mostrando antes la propuesta y el diff con `norma_review_proposal`, y usando `review_token` vigente y `confirm: true`) y verificar con `norma_check`. La Definición de Hecho exige citar reglas o declarar que no había.
 
 **Consecuencias:** funciona con MCP (camino principal) o con la CLI como alternativa; el bloque debe seguir siendo corto para no diluirse; los hooks (pre-commit, CI) son opcionales. Detalle en el documento 04.
 
@@ -220,21 +220,21 @@ Estados usados:
 
 **Decisión:**
 
-- **MCP es la interfaz principal de gestión** con 11 herramientas: `init_project`, `context`, `search`, `get`, `list_rules`, `list_proposals`, `review_proposal`, `propose_change`, `approve_proposal`, `reject_proposal`, `check`.
+- **MCP es la interfaz principal de gestión** con 11 herramientas: `norma_init_project`, `norma_context`, `norma_search_rules`, `norma_get_rule`, `norma_list_rules`, `norma_propose_change`, `norma_review_proposal`, `norma_list_proposals`, `norma_approve_proposal`, `norma_reject_proposal`, `norma_check`. En un workspace inicializado el perfil completo expone 10 en orden determinista; `norma_init_project` solo se muestra sin workspace y se oculta después.
 - **La persona conversa y decide; el LLM ejecuta.** El ciclo completo (inicializar, consultar, proponer, revisar con diff, aprobar, rechazar, verificar) se puede hacer sin escribir un solo comando CLI.
-- **Confirmación explícita antes de decidir:** el LLM debe llamar a `review_proposal`, mostrar resumen y diff, pedir confirmación y solo entonces invocar `approve_proposal`/`reject_proposal` con `confirm: true`, el nombre indicado por la persona y nota/motivo. Nunca aprueba por iniciativa propia.
-- **Perfiles:** `norma mcp` (completo, 11 herramientas; chat de gestión de la persona), `--no-approve` (8; agentes que proponen) y `--read-only` (7; solo lectura). La restricción es efectiva si la sesión no tiene también el servidor completo.
-- **Sin callejones sin salida:** el servidor arranca aunque no exista proyecto; `init_project` lo crea y, en la misma sesión y sin reiniciar el cliente, se habilitan las demás herramientas.
+- **Confirmación explícita antes de decidir:** el LLM debe llamar a `norma_review_proposal`, mostrar resumen y diff, pedir confirmación y solo entonces invocar `norma_approve_proposal`/`norma_reject_proposal` con `confirm: true`, el `review_token` vigente devuelto por la revisión, el nombre indicado por la persona y nota/motivo. Si falta el token o cambia la propuesta o la regla, el servidor responde `revision_requerida` sin escribir. Nunca aprueba por iniciativa propia. `confirm: true` es una salvaguarda de protocolo y no prueba criptográfica de identidad.
+- **Perfiles:** `norma mcp` (completo; 10 herramientas en workspace o solo `norma_init_project` sin workspace; exclusivo del chat de gestión de la persona), `--no-approve` (8; agentes de código que proponen) y `--read-only` (7; solo lectura). Los agentes de código DEBEN usar `--no-approve` o `--read-only` porque la aprobación es débil (`confirm: true` no prueba identidad; la persona confirma en su chat). La restricción es efectiva si la sesión no tiene también el servidor completo.
+- **Sin callejones sin salida:** el servidor arranca aunque no exista proyecto; `norma_init_project` lo crea y, en la misma sesión y sin reiniciar el cliente, se habilitan las demás herramientas.
 - **CLI equivalente y opcional:** mantiene el mismo contrato y núcleo para scripts, CI o quien prefiera terminal; no es obligatoria en el uso diario.
 - **Fluidez como requisito de producto:** errores accionables, `next_steps`, resumen y diff claros, una sola confirmación por decisión, operaciones locales rápidas y tono claro en el idioma activo (`es` o `en-US`; documento 11). Se valida con la prueba de fluidez MCP-first en ambos idiomas (documento 08, sección 2.5).
-- **Sin edición directa del canon por MCP:** las únicas escrituras al canon y al ledger son las herramientas de decisión (y `init_project` para la estructura inicial); `propose_change` solo escribe en `proposals/`.
+- **Sin edición directa del canon por MCP:** las únicas escrituras al canon y al ledger son las herramientas de decisión con `review_token` vigente y `confirm: true` (y `norma_init_project` para la estructura inicial); `norma_propose_change` solo escribe en `proposals/`.
 
 **Consecuencias:**
 
 - La adopción depende de que el puente sea fluido; se mide (0 comandos CLI, < 3 min a la primera regla aprobada, ≥ 90 % tareas sin ayuda, 1 confirmación por decisión, comodidad ≥ 4/5).
-- La superficie MCP crece de 5 a 11 herramientas y debe probarse con el cliente oficial (incluidos perfiles, `init_project` sin reinicio y `confirm: true`).
+- La superficie MCP crece de 5 a 11 herramientas (10 visibles en workspace; `norma_init_project` solo sin workspace) y debe probarse con el cliente oficial (incluidos perfiles, orden, `norma_init_project` sin reinicio, `review_token` y `confirm: true`).
 - El modelo de seguridad de aprobación deja de apoyarse en la ausencia de la herramienta: se apoya en la confirmación explícita, los perfiles restringidos, las instrucciones contractuales de las herramientas, el ledger y Git. Para control fuerte se recomienda PR/rama protegida o CLI en escenarios sensibles.
-- *Elicitation* de MCP (confirmación en la UI del cliente) es un endurecimiento opcional deseable cuando el cliente lo soporte; no bloquea el MVP.
+- *Elicitation* de MCP (confirmación en la UI del cliente) es un endurecimiento opcional deseable cuando el cliente lo soporte; no bloquea el MVP. En la alineación v0.1.1 se evaluó el SDK 1.32.3 (expone `elicitInput`), pero los clientes de prueba no la anuncian y no se implementó; el gate es `review_token` + `confirm: true` + instrucciones.
 - La CLI permanece completamente especificada y probada (paridad funcional y automatización).
 
 **Referencias:** [04 — Contratos de CLI y MCP](04-contratos-cli-y-mcp.md) (secciones 2.12, 3 y 6), [05 — Gobernanza y seguridad](05-gobernanza-y-seguridad.md), [08 — Roadmap y validación](08-roadmap-y-validacion.md) (sección 2.5).
@@ -252,7 +252,7 @@ Estados usados:
 - La **unidad de memoria es el workspace**: cualquier carpeta que contiene `norma/config.json`. Puede ser (a) un proyecto único (raíz de un repo o subcarpeta de trabajo) o (b) una carpeta madre que agrupa varios repos.
 - **Resolución automática:** desde `--root`, `NORMA_ROOT` o `cwd` se sube por el árbol de directorios hasta el primer `norma/config.json`; ese es el workspace activo. Cualquier subcarpeta y cualquier repo hijo lo hereda sin inicialización adicional. Si hay memorias anidadas, gana la más cercana.
 - **Un workspace = un canon, un conjunto de propuestas, un ledger y un flujo de aprobación.** No se duplican reglas por repo. Las reglas específicas de un repo se distinguen con `scope`/`tags` dentro del mismo canon.
-- **Multi-repo:** `norma init`/`init_project` se ejecutan en la carpeta madre. Los repos hijos siguen siendo repositorios Git independientes. Si se quiere versionar la memoria compartida, `acme/norma/` puede ser su propio repositorio Git; `init` nunca ejecuta `git init`.
+- **Multi-repo:** `norma init`/`norma_init_project` se ejecutan en la carpeta madre. Los repos hijos siguen siendo repositorios Git independientes. Si se quiere versionar la memoria compartida, `acme/norma/` puede ser su propio repositorio Git; `init` nunca ejecuta `git init`.
 - **Aislamiento:** un servidor MCP/CLI opera sobre un solo workspace activo. Productos no relacionados usan workspaces separados (no inicializar en una carpeta global que mezcla productos); para gestionar varios workspaces desde un mismo cliente se configuran entradas MCP separadas con `--root`.
 - **Capas por repo (overlay) fuera de v0.1:** si más adelante se necesita que un repo tenga reglas propias con ciclo de aprobación separado, se diseñarán capas workspace + repo con resolución determinista de IDs y `scope` de escritura. No se incluyen ahora para mantener el modelo simple y fluido.
 
@@ -261,7 +261,7 @@ Estados usados:
 - El mismo modelo y las mismas 11 herramientas MCP sirven para proyecto único y multi-repo; no hay que elegir entre productos o conceptos distintos.
 - La memoria compartida de un multi-repo no viaja dentro de los repos hijos: si se clona un repo aislado fuera de la carpeta madre, no verá el `norma/` del workspace. Para memoria que deba viajar con un repo, usar el patrón de proyecto único o versionar/clonar `norma/` junto a los repos.
 - El `AGENTS.md` se crea en la raíz del workspace; en multi-repo, los agentes en repos hijos reciben el protocolo por MCP y opcionalmente se copia el bloque en el `AGENTS.md` de cada repo.
-- `init`/`init_project` deben orientar sobre dónde inicializan (raíz de la sesión) para evitar crear memoria en un repo hijo cuando se pretendía un workspace multi-repo o en una carpeta global con productos no relacionados.
+- `init`/`norma_init_project` deben orientar sobre dónde inicializan (raíz de la sesión) para evitar crear memoria en un repo hijo cuando se pretendía un workspace multi-repo o en una carpeta global con productos no relacionados.
 - Se añaden pruebas de aceptación específicas: resolución desde repo hijo, `--root`, aislamiento entre workspaces y prueba de fluidez en variante multi-repo (documento 08).
 
 **Referencias:** [02 — Arquitectura](02-arquitectura-de-sistema.md) (sección 5.6), [03 — Modelo de datos](03-modelo-de-datos-y-formatos.md) (sección 1), [04 — Contratos de CLI y MCP](04-contratos-cli-y-mcp.md) (sección 5.7), [08 — Roadmap y validación](08-roadmap-y-validacion.md).
@@ -280,7 +280,7 @@ Estados usados:
 - Vocabulario cerrado v0.1 de seis tipos: `depends_on`, `exception_to`, `supersedes`, `refines`, `part_of`, `related_to`. Las cinco primeras son dirigidas; `related_to` es semánticamente simétrica y se almacena una sola vez.
 - `target` debe ser un ID de regla existente del workspace; prohibidas autorreferencias, duplicados y tipos fuera del vocabulario. Las vistas inversas se calculan al consultar, no se duplican.
 - `tags` y `scope` siguen siendo la agrupación laxa (clustering/etiquetado); `relations` es la fuente canónica de aristas. El cuerpo Markdown no se parsea para construir el grafo.
-- Las propuestas (`propose_change`/`propose`) aceptan `relations`; en `update`, omitir conserva las actuales y `[]` las elimina. `deprecate` conserva las relaciones. `check` valida y reporta `relacion_invalida`, `relacion_rota`, `relacion_autoreferencia`, `relacion_duplicada` y el aviso `relacion_con_deprecada`.
+- Las propuestas (`norma_propose_change`/`propose`) aceptan `relations`; en `update`, omitir conserva las actuales y `[]` las elimina. `deprecate` conserva las relaciones. `check` valida y reporta `relacion_invalida`, `relacion_rota`, `relacion_autoreferencia`, `relacion_duplicada` y el aviso `relacion_con_deprecada`.
 - **Fuera de v0.1:** consulta de grafo, recorrido de vecinos, visualización, emparejador semántico. El formato queda listo para un comando/herramienta `graph`/`neighbors` de solo lectura y para agrupar por `tags`/`scope`.
 - Los documentos de negocio usan el mismo esquema que las reglas; un futuro `doc_type` opcional (política, procedimiento, glosario) no afecta a `relations`.
 
@@ -335,7 +335,7 @@ Estados usados:
 **Decisión:**
 
 - Idiomas soportados en v0.1: `es` y `en-US`; locale por defecto `es`. Los catálogos son módulos TypeScript tipados (`src/i18n/{types,es,en-US,index}.ts`) empaquetados en el binario; sin librería externa.
-- Precedencia del locale: `--lang` > `NORMA_LANG` > `config.locale` > `es`. `norma/config.json` admite `locale` opcional; `init --lang` lo guarda; `init_project locale?` por MCP; `--lang` también en `norma mcp`.
+- Precedencia del locale: `--lang` > `NORMA_LANG` > `config.locale` > `es`. `norma/config.json` admite `locale` opcional; `init --lang` lo guarda; `norma_init_project locale?` por MCP en el perfil completo (visible solo sin workspace y se oculta después); `--lang` también en `norma mcp`.
 - **Se localiza:** ayuda/mensajes/errores de CLI; instrucciones, títulos, descripciones y mensajes de MCP; plantillas `AGENTS.md` y `norma/README.md`; textos fijos del Markdown de `context`; README, guía de usuario y notas de release (ES y en-US); campo `message` legible de salidas JSON.
 - **No se localiza (contrato estable):** comandos, flags, nombres de herramientas, claves JSON/frontmatter, valores de enum, tipos de relación, códigos de error/issue, campos y valores del ledger, IDs, hashes, timestamps y el cuerpo de reglas/propuestas/snippets.
 - **Contenido de negocio independiente del idioma:** las reglas se escriben en el idioma del autor y no se traducen; el locale nunca altera reglas, propuestas, ledger ni hashes. La búsqueda léxica soporta consultas y documentos en ES y en-US (stopwords y plurales de ambos).
@@ -347,7 +347,7 @@ Estados usados:
 
 - Un catálogo nuevo (futuro `pt`, `es-419`, `fr`) solo requiere implementar `Messages`, sin cambiar el formato de datos ni la lógica.
 - Los adaptadores y renderizadores crecen en texto indirecto (catálogos), pero se elimina el riesgo de mensajes sin traducir o duplicados.
-- Los clientes MCP ven descripciones en el locale activo; si cambia tras `init_project`, se notifica `notifications/tools/list_changed` cuando el cliente lo soporta.
+- Los clientes MCP ven descripciones en el locale activo; si cambia tras `norma_init_project`, se notifica `notifications/tools/list_changed` cuando el cliente lo soporta.
 - `--json` y MCP siguen siendo estables para scripts y agentes: claves y códigos no dependen del idioma.
 
 **Referencias:** [11 — Internacionalización (ES y en-US)](11-internacionalizacion.md), [04 — Contratos de CLI y MCP](04-contratos-cli-y-mcp.md), [10 — Patrones de diseño de código](10-patrones-diseno-codigo.md) (sección 6.4).
@@ -440,7 +440,7 @@ Estados usados:
 **Decisión:**
 
 - **Arnés oficial:** los bloques con agentes, modelos o usuario (documento 13 §5.3–5.6) se ejecutan en DeepSeek Harness (DSH); los bloques deterministas (§5.1–5.2) siguen siendo script sobre el binario real sin modelo.
-- **MCP de Norma:** el servidor `norma mcp [--root …] [--lang …] [--no-approve | --read-only]` se conecta a DSH mediante un overlay `--patch` con `@deepseek-ai/dsh-mcp-client`; el overlay y su SHA-256 forman parte del manifiesto. En fluidez y tareas de usuario el perfil no expone shell/fs que permitan tocar el workspace; en tareas de agente se usa `norma mcp --no-approve` o `--read-only` según corresponda.
+- **MCP de Norma:** el servidor `norma mcp [--root …] [--lang …] [--no-approve | --read-only]` se conecta a DSH mediante un overlay `--patch` con `@deepseek-ai/dsh-mcp-client`; el overlay y su SHA-256 forman parte del manifiesto. El perfil completo solo se usa en el chat de gestión de la persona (o del usuario simulado en fluidez); en tareas de agente se usa `norma mcp --no-approve` o `--read-only` según corresponda. En fluidez y tareas de usuario el perfil no expone shell/fs que permitan tocar el workspace.
 - **Usuario simulado:** en fluidez (ES, en-US y multi-repo) y en las interacciones de usuario de las evaluaciones MCP y de lenguaje, el evaluador sigue el guion congelado y actúa como usuario en DSH (pide, revisa, confirma, rechaza, pregunta) sin CLI ni edición directa de Norma. Los resultados se etiquetan como **usuario simulado**; la comodidad es un proxy declarado y no se presentan como estudio de usabilidad con personas reales. Una sesión con persona real es complementaria y no bloquea F12.
 - **Modelos:** los modelos débiles de pesos abiertos y los del equipo se configuran como modelos de DSH (ruta OpenAI-compatible para los locales si el hardware lo permite); se mantienen el mínimo de dos familias si es posible, los objetivos operativos y los gates duros de ADR-021 y del documento 08. Si un modelo no puede servir herramientas en DSH, se documenta la limitación y no se sustituye en silencio.
 - **Evidencia:** se archivan trazas de DSH (`events.jsonl` de `--json` y log de sesión persistido si está disponible), `session_id`, versión de DSH, perfil, `patch_sha256`, argumentos del servidor MCP y locale en el manifiesto; las trazas se sanean. La proyección `--json` no es sin pérdida (cadenas capadas a 8 KiB) y se complementa con el log de sesión.

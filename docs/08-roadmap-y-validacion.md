@@ -75,7 +75,7 @@ Las consultas y resultados se guardan en el repositorio para repetir el benchmar
 
 Se ejecuta en **DeepSeek Harness (DSH)** conectado por MCP a Norma (documento 13 §5.0), con el evaluador actuando como **usuario simulado** según un guion congelado, **sin escribir comandos en una terminal ni tocar archivos de Norma**: las operaciones van por `mcp__norma__*` y la traza se audita. Tareas a completar solo conversando, revisando y confirmando:
 
-1. Inicializar la memoria en un proyecto vacío (`init_project`).
+1. Inicializar la memoria en un proyecto vacío (`norma_init_project`).
 2. Consultar reglas existentes ("¿qué tenemos sobre facturación?").
 3. Crear una regla nueva (propuesta + revisión + aprobación).
 4. Actualizar una regla existente y ver el diff antes de decidir.
@@ -133,20 +133,20 @@ Los avisos de lenguaje son **no bloqueantes** (`REG-PROP-001`); la evaluación m
 
 ### 3.1 Funcionales
 
-- [ ] `norma init` y `init_project` crean la estructura y el bloque en `AGENTS.md`; son idempotentes; `--no-agents`/`agents: false` funcionan.
-- [ ] El servidor MCP arranca sin proyecto, expone solo `init_project` y, tras inicializar, habilita el resto de herramientas en la misma sesión sin reiniciar el cliente.
-- [ ] `propose` y `propose_change` crean propuestas `P-XXXX` para `create`, `update` y `deprecate`, sin tocar el canon.
-- [ ] `review` / `review_proposal` listan pendientes y muestran ficha y diff en `update`.
-- [ ] `approve --by` y `approve_proposal` aplican la regla, incrementan versión, anexan ledger y marcan la propuesta; sin `--by` (CLI) falla con código 2; sin `confirm: true` (MCP) falla con `confirmacion_requerida` y no escribe nada.
-- [ ] `reject --by --reason` y `reject_proposal` rechazan y registran, sin tocar reglas.
-- [ ] `search`, `context`, `get`, `list_rules`, `list_proposals` y `check` funcionan con el cliente MCP oficial; `propose_change` no aplica cambios.
+- [ ] `norma init` y `norma_init_project` crean la estructura y el bloque en `AGENTS.md`; son idempotentes; `--no-agents`/`agents: false` funcionan.
+- [ ] El servidor MCP arranca sin proyecto, expone solo `norma_init_project` y, tras inicializar, habilita el resto de herramientas en la misma sesión sin reiniciar el cliente.
+- [ ] `propose` y `norma_propose_change` crean propuestas `P-XXXX` para `create`, `update` y `deprecate`, sin tocar el canon.
+- [ ] `review` / `norma_review_proposal` listan pendientes y muestran ficha y diff en `update`.
+- [ ] `approve --by` y `norma_approve_proposal` aplican la regla, incrementan versión, anexan ledger y marcan la propuesta; sin `--by` (CLI) falla con código 2; sin `confirm: true` (MCP) falla con `confirmacion_requerida` y no escribe nada.
+- [ ] `reject --by --reason` y `norma_reject_proposal` rechazan y registran, sin tocar reglas.
+- [ ] `search`, `context`, `get`, `norma_list_rules`, `norma_list_proposals` y `check` funcionan con el cliente MCP oficial; `norma_propose_change` no aplica cambios.
 - [ ] Los perfiles `--no-approve` y `--read-only` no exponen herramientas de decisión en `tools/list` ni permiten invocarlas.
 - [ ] `show`, `list` y `check` de la CLI funcionan según el contrato; `--json` devuelve JSON válido.
 - [ ] El ciclo completo de gestión (inicializar → crear → revisar → aprobar/rechazar → verificar) se completa **solo por MCP** con un cliente LLM real, sin que la persona escriba comandos.
 - [ ] **Proyecto único:** `norma/` en la raíz de un repo funciona para el repo y sus subcarpetas.
 - [ ] **Multi-repo:** un workspace inicializado en una carpeta madre con varios repos es usado por todos los repos hijos sin inicialización adicional; el servidor lanzado dentro de un repo hijo resuelve el workspace subiendo directorios; reglas, propuestas, aprobaciones y ledger son únicos y compartidos; `--root` permite apuntar a la carpeta madre desde fuera.
 - [ ] **Aislamiento:** dos workspaces no relacionados (p. ej. dos productos distintos) no comparten reglas ni ledger; cada servidor MCP/CLI opera sobre un solo workspace activo.
-- [ ] **Relaciones y agrupación:** `relations` se propone por CLI (`--relation`/`--clear-relations`) y MCP (`relations`), se conserva o reemplaza correctamente en `update`, se expone en `show`/`get` y se valida: `check` detecta `relacion_invalida`, `relacion_rota`, `relacion_autoreferencia`, `relacion_duplicada` y avisa `relacion_con_deprecada`; `propose_change` rechaza relaciones inválidas con `isError`.
+- [ ] **Relaciones y agrupación:** `relations` se propone por CLI (`--relation`/`--clear-relations`) y MCP (`relations`), se conserva o reemplaza correctamente en `update`, se expone en `show`/`get` y se valida: `check` detecta `relacion_invalida`, `relacion_rota`, `relacion_autoreferencia`, `relacion_duplicada` y avisa `relacion_con_deprecada`; `norma_propose_change` rechaza relaciones inválidas con `isError`.
 - [ ] **Multi-idioma (es/en-US):** catálogos tipados en paridad (el typecheck falla si falta una clave); `--lang`/`NORMA_LANG`/`config.locale`/`es` se resuelven con la precedencia del documento 11; CLI y MCP responden en ambos idiomas con las mismas claves JSON, nombres de herramientas, esquemas y códigos; las plantillas `init --lang es` y `init --lang en-US` se generan en el idioma correcto; cambiar el locale no modifica reglas, propuestas, ledger ni hashes; `--lang` inválido produce error de uso.
 - [ ] `check` detecta todos los casos de la sección 2.4.
 
@@ -192,8 +192,8 @@ El backlog priorizado, el orden de construcción y las puertas de cada fase vive
 | 6 | ¿Se aceptan los límites de tamaño y el esquema de campos propuestos en el documento 03? | Sí, revisarlos antes de implementar | Ajustes de validación |
 | 7 | ¿Se acepta el diseño del ledger con hash encadenado (sin firma con clave) y `--by`/`approved_by` declarativo? | Sí para v0.1, con las limitaciones documentadas | Endurecimiento adicional si se requiere |
 | 8 | ¿Se confirma TypeScript 7.x como versión de referencia? | Sí; validar `tsc` y tipos al iniciar la implementación | Ajuste de dependencias |
-| 9 | ¿Se acepta el perfil MCP completo por defecto (incluye aprobar/rechazar con `confirm: true`) y los perfiles `--no-approve`/`--read-only` para agentes autónomos? | Sí: es la vía para gestionar todo desde el LLM sin CLI; asumir que la confirmación por MCP es de protocolo, no criptográfica, y usar perfiles restringidos donde se exija separación fuerte | Si se exige barrera técnica estricta entre proponer y aprobar, la aprobación por MCP no debe habilitarse en la misma sesión del agente o debe volver a CLI/PR |
-| 10 | ¿Se implementa *elicitation* de MCP para confirmación en la UI cuando el cliente lo soporte? | Deseable como endurecimiento opcional; no bloquea el MVP | Si no está, la confirmación queda en el chat con `confirm: true` |
+| 9 | ¿Se acepta el perfil MCP completo por defecto (incluye aprobar/rechazar con `review_token` vigente y `confirm: true`) y los perfiles `--no-approve`/`--read-only` para agentes autónomos? | Sí: es la vía para gestionar todo desde el LLM sin CLI; el perfil completo solo se usa en el chat de gestión de la persona y los agentes de código usan perfiles restringidos. La confirmación por MCP es de protocolo, no criptográfica; el `review_token` liga la decisión a la versión revisada pero no prueba la identidad de la persona | Si se exige barrera técnica estricta entre proponer y aprobar, la aprobación por MCP no debe habilitarse en la misma sesión del agente o debe volver a CLI/PR |
+| 10 | ¿Se implementa *elicitation* de MCP para confirmación en la UI cuando el cliente lo soporte? | Deseable como endurecimiento opcional; no bloquea el MVP. Se evaluó en v0.1.1: el SDK 1.32.3 expone `elicitInput`, pero los clientes de prueba no la anuncian y no se implementó | Si no está, la confirmación queda en el chat con `review_token` + `confirm: true` |
 | 11 | ¿Se confirma el **workspace** como unidad de memoria (un solo `norma/` en la carpeta madre para varios repos; capas por repo fuera de v0.1)? | Sí: cubre proyecto único y multi-repo con el mismo modelo y sin duplicar reglas | Si se necesita una memoria propia por repo desde el día 1, habría que añadir capas/overlay y `scope` de escritura antes del MVP |
 | 12 | ¿Se acepta el vocabulario inicial de `relations` (`depends_on`, `exception_to`, `supersedes`, `refines`, `part_of`, `related_to`) y que el grafo/recorrido de vecinos quede fuera de v0.1? | Sí: seis tipos cubren los casos comunes; el frontmatter ya guarda las aristas para un grafo futuro | Añadir o cambiar tipos antes de implementar es barato; después implica cambiar `schema_version` |
 | 13 | ¿Se acepta que "ES" = español (neutro) y "US" = `en-US`, con `es` por defecto, y que el idioma del contenido de las reglas sea independiente del idioma de la interfaz? | Sí: catálogos tipados `es`/`en-US`; la búsqueda soporta ambos idiomas sin traducir reglas | Ajustes de catálogos, configuración y benchmark |
@@ -211,8 +211,8 @@ El backlog priorizado, el orden de construcción y las puertas de cada fase vive
 | Deriva o falta de traducciones entre `es` y `en-US` | Media | Medio | Catálogos tipados con interfaz `Messages` (el typecheck falla si falta una clave), pruebas de paridad en CI, revisión humana de `en-US` antes del release (no ejecutada en F9; puerta cubierta por decisión del dueño el 2027-01-01, riesgo aceptado) |
 | Agentes no siguen el protocolo | Media | Alto | Bloque breve, herramientas explícitas, plantilla de plan, medir con 10 tareas por agente, iterar descripciones |
 | Complejidad del ledger genera fricción | Baja–media | Medio | Errores claros con remedio; `check --json`; documentación de recuperación |
-| El LLM aprueba sin confirmación real | Media | Alto | Instrucciones contractuales en las herramientas + `confirm: true` obligatorio; perfiles `--no-approve`/`--read-only` para agentes; PR/rama protegida o CLI cuando se exija control fuerte; auditoría en ledger y Git; *elicitation* opcional |
-| El puente MCP no se siente fluido y el usuario proactivo abandona | Media | Alto | Prueba de fluidez MCP-first (sección 2.5); confirmación en una sola pregunta; errores accionables; `init_project` sin reinicio; `next_steps`; conversación de ejemplo en README |
+| El LLM aprueba sin confirmación real | Media | Alto | Instrucciones contractuales en las herramientas + `review_token` ligado a propuesta y versión + `confirm: true` obligatorio; perfiles `--no-approve`/`--read-only` para agentes (el completo solo en el chat de gestión de la persona); PR/rama protegida o CLI cuando se exija control fuerte; auditoría en ledger y Git; elicitación evaluada pero no implementada |
+| El puente MCP no se siente fluido y el usuario proactivo abandona | Media | Alto | Prueba de fluidez MCP-first (sección 2.5); confirmación en una sola pregunta; errores accionables; `norma_init_project` sin reinicio; `next_steps`; conversación de ejemplo en README |
 | Reglas de productos no relacionados se mezclan en un workspace global | Media | Medio | No inicializar en una carpeta global que mezcla productos distintos; un workspace por producto/cliente; `--root` explícito por servidor; documentación clara en `init`/README |
 | Node SEA cambia en versiones futuras | Baja | Medio | Node fijado (26.15.1) en CI y scripts; pruebas de actualización |
 | Falta de tiempo del mantenedor | Media | Alto | Alcance MVP acotado; documentación completa; licencia permisiva para continuidad |

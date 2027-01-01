@@ -18,7 +18,7 @@ Consecuencias:
 **Norma es la memoria de reglas de negocio del proyecto, en archivos que humanos y agentes pueden leer, con un flujo explícito de propuesta y aprobación humana.**
 
 1. **Se gestiona desde el LLM, sin CLI obligatoria:** la persona pide a su cliente LLM (vía MCP) consultar, proponer, revisar, aprobar, rechazar o verificar; el LLM ejecuta las herramientas y muestra los resultados. La CLI es una alternativa para scripts, CI o uso manual.
-2. **Consultar es trivial:** la herramienta MCP `context` (o `norma context "<tarea>"`) devuelve las reglas vigentes relevantes con su ID y versión.
+2. **Consultar es trivial:** la herramienta MCP `norma_context` (o `norma context "<tarea>"`) devuelve las reglas vigentes relevantes con su ID y versión.
 3. **Actualizar es seguro:** el agente crea una propuesta; nunca edita el canon. El LLM muestra la propuesta y el diff a la persona, pide confirmación explícita y solo entonces puede aplicar la aprobación o el rechazo. El agente no aprueba por iniciativa propia.
 4. **La verdad es el repositorio:** Markdown + Git, sin base de datos ni servicio que mantener.
 5. **Es gratis de verdad:** Apache-2.0, sin funciones de pago, sin nube obligatoria y con ruta de firma de artefactos a coste USD 0.
@@ -51,24 +51,24 @@ Consecuencias:
 | Rol | Necesidad | Interacción principal |
 |---|---|---|
 | **Desarrollador/a con agentes** (usuario principal) | Que el agente aplique reglas de negocio sin reexplicarlas; gestionar la memoria sin salir del chat de su LLM; trabajar igual con un repo o con una carpeta de varios repos; empezar en minutos en WSL. | Configura el MCP de su cliente LLM; pide revisar, aprobar, rechazar o proponer cambios; usa la CLI solo si quiere automatizar. |
-| **Responsable de negocio / dominio** | Dejar reglas claras y revisar cambios propuestos por agentes. | Conversa con su LLM: ve el diff en `review_proposal` y confirma la aprobación o el rechazo; también puede leer Markdown o usar la CLI. |
-| **Agente de código** | Obtener contexto breve y fiable; registrar huecos o cambios sin romper el canon. | Herramientas MCP de lectura y `propose_change`; en sesiones autónomas, servidor arrancado con `--no-approve` o `--read-only`. |
+| **Responsable de negocio / dominio** | Dejar reglas claras y revisar cambios propuestos por agentes. | Conversa con su LLM: ve el diff en `norma_review_proposal` y confirma la aprobación o el rechazo; también puede leer Markdown o usar la CLI. |
+| **Agente de código** | Obtener contexto breve y fiable; registrar huecos o cambios sin romper el canon. | Herramientas MCP de lectura y `norma_propose_change`; en sesiones autónomas, servidor arrancado con `--no-approve` o `--read-only`. |
 | **Mantenedor del proyecto OSS** | Publicar releases gratuitos, firmados y verificables. | CI de GitHub Actions, Sigstore, SignPath. |
 
 ## 5. Alcance del MVP (v0.1)
 
 ### 5.1 Incluido
 
-- **Inicialización** de un workspace (un proyecto único o una carpeta con varios repos) con estructura `norma/`, configuración mínima y bloque de protocolo en `AGENTS.md`, por CLI (`norma init`) o por MCP (`init_project`).
+- **Inicialización** de un workspace (un proyecto único o una carpeta con varios repos) con estructura `norma/`, configuración mínima y bloque de protocolo en `AGENTS.md`, por CLI (`norma init`) o por MCP (`norma_init_project`).
 - **Resolución automática del workspace:** desde cualquier subcarpeta (incluidos los repos hijos) se usa el `norma/config.json` más cercano subiendo por el árbol de directorios; un workspace multi-repo comparte canon, propuestas y ledger entre todos sus repos.
 - **Reglas canónicas** en Markdown con frontmatter validado (id, título, estado, versión, responsable, etiquetas, ámbito, relaciones tipadas opcionales, fechas, aprobador). La agrupación (`tags`/`scope`) y las relaciones (`relations`) permiten construir un grafo futuro sin cambiar el formato; en v0.1 solo se almacenan, validan y exponen (sin consultas de grafo).
 - **Búsqueda léxica** en memoria (sin índice persistido, sin vectores) con normalización de acentos, plural y palabras vacías.
 - **Contexto por tarea** en Markdown compacto, con IDs y versiones.
 - **Propuestas** de tres tipos: crear, actualizar y deprecar reglas; con autor, justificación y cuerpo propuesto.
-- **Revisión humana** con vista de detalle y diff para actualizaciones, por CLI (`review`) o MCP (`review_proposal`).
+- **Revisión humana** con vista de detalle y diff para actualizaciones, por CLI (`review`) o MCP (`norma_review_proposal`).
 - **Aprobación y rechazo** con identidad declarada (`--by` en CLI; `approved_by`/`rejected_by` en MCP), ejecutables por CLI o por MCP tras confirmación explícita de la persona en la conversación con su LLM.
 - **Libro de aprobaciones** JSONL encadenado por hash SHA-256.
-- **Verificación** (`check` / `check` MCP) de esquemas, referencias, cadena del ledger y deriva de reglas.
+- **Verificación** (`norma check` / `norma_check` MCP) de esquemas, referencias, cadena del ledger y deriva de reglas.
 - **Dos puertas al mismo núcleo:** MCP por stdio como interfaz principal de gestión para la persona y sus LLM; CLI equivalente para scripts, CI y uso manual. Perfiles MCP `--no-approve` y `--read-only` para agentes autónomos.
 - **Multi-idioma ES/en-US:** interfaz CLI, herramientas y descripciones MCP, instrucciones del servidor, plantillas generadas (`AGENTS.md`, `norma/README.md`) y documentación de usuario en español (`es`, por defecto) e inglés US (`en-US`); catálogos tipados sin librerías externas ni red (documento 11).
 - **Empaquetado y entrega:** binario Linux x64 para WSL/Linux (uso local sin firmar); `.exe` Windows x64 en CI; release Linux con Sigstore + `SHA256SUMS`; Windows con SignPath Foundation cuando se apruebe la solicitud.
@@ -132,17 +132,17 @@ Los valores son metas de diseño, no resultados medidos, salvo donde se indique 
 
 ## 8. Criterios de aceptación del MVP (resumen)
 
-1. Un proyecto nuevo se inicializa y queda listo en un paso, por CLI (`norma init`) o por MCP (`init_project`).
+1. Un proyecto nuevo se inicializa y queda listo en un paso, por CLI (`norma init`) o por MCP (`norma_init_project`).
 2. Se puede crear una propuesta por CLI y por MCP; no altera `norma/rules/`.
-3. Una persona la revisa con diff y la confirma en la conversación con su LLM (que invoca `approve_proposal`) o por CLI (`approve --by`); la regla pasa a v1 activa. El flujo completo de gestión puede hacerse solo por MCP.
-4. `context` devuelve la regla para la tarea relacionada y `search` la encuentra con variaciones de idioma (acentos, plural, orden).
+3. Una persona la revisa con diff y la confirma en la conversación con su LLM (que invoca `norma_approve_proposal`) o por CLI (`approve --by`); la regla pasa a v1 activa. El flujo completo de gestión puede hacerse solo por MCP.
+4. `norma_context` devuelve la regla para la tarea relacionada y `norma_search_rules` la encuentra con variaciones de idioma (acentos, plural, orden).
 5. Una actualización aprobada incrementa la versión y conserva el historial en Git y en el ledger.
 6. Un rechazo no cambia la regla y queda registrado.
-7. `check` detecta: esquema inválido, IDs duplicados, regla editada fuera de flujo, regla sin aprobación, propuesta pendiente obsoleta y ledger manipulado.
+7. `norma_check` (o `norma check`) detecta: esquema inválido, IDs duplicados, regla editada fuera de flujo, regla sin aprobación, propuesta pendiente obsoleta y ledger manipulado.
 8. Los comandos CLI y las 11 herramientas MCP definidos en el documento 04 funcionan tanto con el bundle Node como con el binario SEA Linux y Windows; el ciclo completo de gestión es posible solo por MCP.
 9. El release Linux publica binario, `SHA256SUMS` y firma Sigstore verificable; el `.exe` se publica firmado cuando SignPath lo apruebe.
 10. Un workspace multi-repo (carpeta madre con varios repos) funciona con un solo `norma/`: se inicializa en la carpeta madre, cualquier repo hijo lo resuelve subiendo directorios y todos comparten reglas, propuestas, ledger y aprobaciones; un repo único sigue funcionando igual.
-11. Las reglas pueden agruparse por `tags`/`scope` y relacionarse con `relations` tipadas; `check` detecta relaciones rotas, autorreferencias y duplicados; el formato queda listo para un grafo futuro.
+11. Las reglas pueden agruparse por `tags`/`scope` y relacionarse con `relations` tipadas; `norma_check` detecta relaciones rotas, autorreferencias y duplicados; el formato queda listo para un grafo futuro.
 12. La interfaz (CLI completa, 11 herramientas MCP y plantillas) funciona en `es` y `en-US` con claves, códigos y hashes idénticos; cambiar el idioma no altera reglas, propuestas ni ledger.
 13. La documentación de usuario (README y guía) existe en español y en inglés US; el flujo se puede seguir sin leer el código. La documentación de arquitectura puede permanecer en español en v0.1.
 14. El **RoadMap oficial** ([documento 12](12-roadmap-implementacion.md)) se sigue por fases con sus puertas de salida.

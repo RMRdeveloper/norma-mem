@@ -41,10 +41,10 @@ Los nombres exactos pueden ajustarse al implementar F12, pero deben mantenerse l
         serverName: norma
         transport: stdio
         command: norma
-        args: ["mcp", "--root", "/ruta/al/workspace", "--lang", "es"]
+        args: ["mcp", "--no-approve", "--root", "/ruta/al/workspace", "--lang", "es"]
 ```
 
-- **Aislamiento:** en fluidez y tareas de usuario el perfil de DSH expone solo las herramientas MCP necesarias y la conversación (sin shell/fs que toquen el workspace); las llamadas se auditan como `mcp__norma__*`. En tareas de agente se usa `norma mcp --no-approve` o `--read-only` según corresponda.
+- **Aislamiento:** en fluidez y tareas de usuario el perfil de DSH expone solo las herramientas MCP necesarias y la conversación (sin shell/fs que toquen el workspace); las llamadas se auditan como `mcp__norma__*`. En tareas de agente se usa `norma mcp --no-approve` o `--read-only` según corresponda; el perfil completo `norma mcp` solo corresponde al chat de gestión de la persona (o del usuario simulado en fluidez) porque la aprobación es débil (`confirm: true` no prueba identidad y la persona confirma en su chat). El overlay anterior es ilustrativo y no existe aún un archivo de overlay versionado en este repositorio; se creará y validará en F12 (pendiente).
 - **Trazas:** por tarea y repetición se guardan `events.jsonl` (proyección `--json`), salida final, `stderr`, `session_id` y log de sesión si está disponible; el manifiesto registra `dsh_version`, `dsh_profile`, `patch_sha256`, `session_ids`, `mcp_server_args` y `locale`.
 - **Usuario simulado:** la fluidez y las confirmaciones de las evaluaciones las ejecuta el evaluador actuando como usuario según guion congelado, en DSH y sin CLI; el resultado se etiqueta como simulado (ver docs/13 §5.6 y §8).
 

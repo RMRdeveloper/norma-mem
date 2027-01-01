@@ -69,7 +69,7 @@ norma check
 
 Aprobar `P-0010` actualiza `REG-PRE-001` a v2; aprobar `P-0012` depreca `REG-PRE-002` y la conserva en el historial; rechazar `P-0011` no crea `REG-FAC-003`. Cada decisión añade una entrada al ledger. La propuesta rechazada `P-0009` de la historia ya ilustra un rechazo sobre `REG-PRE-001` sin modificar la regla.
 
-También puedes abrir tu cliente LLM en `/tmp/norma-demo` con el servidor MCP `norma mcp` y pedir, por ejemplo: «Muéstrame las propuestas pendientes», «Revisa `P-0010` y muéstrame el diff» o «Verifica la memoria». El flujo por chat y la referencia de la CLI están en la [guía de usuario (ES)](../../docs/usuario/guia.es.md) y en la [user guide (en-US)](../../docs/usuario/guia.en-US.md).
+También puedes abrir tu chat de gestión en `/tmp/norma-demo` con el servidor MCP `norma mcp --root /tmp/norma-demo` y pedir, por ejemplo: «Muéstrame las propuestas pendientes», «Revisa `P-0010` y muéstrame el diff» o «Verifica la memoria». Para un agente de código que solo consulta, revisa o verifica usa `norma mcp --read-only --root /tmp/norma-demo` (o `--no-approve` si además debe crear propuestas); el perfil completo se reserva al chat de gestión de la persona. El flujo por chat y la referencia de la CLI están en la [guía de usuario (ES)](../../docs/usuario/guia.es.md) y en la [user guide (en-US)](../../docs/usuario/guia.en-US.md).
 
 ## Reglas de convivencia
 

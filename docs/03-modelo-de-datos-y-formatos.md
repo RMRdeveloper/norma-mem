@@ -4,7 +4,7 @@
 
 ## 1. Estructura en el workspace del usuario
 
-`norma init` (o `init_project` por MCP) crea esta estructura en la **raíz del workspace** activo. Un workspace es una carpeta que contiene `norma/config.json`; puede ser un proyecto único (un repo) o una carpeta madre con varios repos hijos:
+`norma init` (o `norma_init_project` por MCP) crea esta estructura en la **raíz del workspace** activo. Un workspace es una carpeta que contiene `norma/config.json`; puede ser un proyecto único (un repo) o una carpeta madre con varios repos hijos:
 
 ```text
 <workspace>/                  # p. ej. /work/app (proyecto único) o /work/acme (varios repos)
@@ -137,7 +137,7 @@ Reglas de las relaciones:
 3. `target` debe ser un ID de regla existente en el workspace (activa o deprecada). Al proponer una regla nueva, los destinos ya deben existir; si dos reglas nuevas deben enlazarse, se crea primero una y luego se propone la actualización de la otra.
 4. Prohibidos: `target` inexistente, autorreferencia (`target == id`), `type` fuera del vocabulario, pares `(type, target)` duplicados y más de 30 relaciones por regla.
 5. Relacionar con una regla `deprecated` es válido (p. ej. `supersedes`), pero `check` lo emite como aviso `relacion_con_deprecada` para revisar si el enlace sigue vigente.
-6. `relations` se expone en `show`/`get` y en el JSON de reglas. En v0.1 no hay consulta de grafo ni recorrido de vecinos; el futuro comando/herramienta de solo lectura `graph`/`neighbors` (post-MVP) recorrerá estas aristas y podrá agrupar por `tags`/`scope` sin cambiar el formato.
+6. `relations` se expone en `norma show`/`norma_get_rule` y en el JSON de reglas. En v0.1 no hay consulta de grafo ni recorrido de vecinos; el futuro comando/herramienta de solo lectura `graph`/`neighbors` (post-MVP) recorrerá estas aristas y podrá agrupar por `tags`/`scope` sin cambiar el formato.
 
 ### 2.3 Estado de una regla
 
@@ -150,7 +150,7 @@ stateDiagram-v2
 ```
 
 - Una regla `deprecated` se conserva en el repositorio y en el ledger; no se borra.
-- `search` y `context` excluyen reglas deprecadas por defecto; `show` sigue mostrándolas.
+- `norma_search_rules` y `norma_context` (y sus equivalentes CLI `search` y `context`) excluyen reglas deprecadas por defecto; `show` sigue mostrándolas.
 
 ## 3. Propuestas (`norma/proposals/<P-ID>.md`)
 
@@ -238,13 +238,13 @@ Durante campañas de lanzamiento autorizadas por dirección comercial, el máxim
 ```
 
 - En `update`, el cuerpo de la propuesta es el **cuerpo completo propuesto**, no un parche.
-- `norma review P-0002` (CLI) o `review_proposal` (MCP) muestran un diff línea a línea entre el cuerpo actual de la regla y el propuesto.
+- `norma review P-0002` (CLI) o `norma_review_proposal` (MCP) muestran un diff línea a línea entre el cuerpo actual de la regla y el propuesto.
 
 ### 3.6 Estado de una propuesta
 
 ```mermaid
 stateDiagram-v2
-    [*] --> pending: propose / propose_change
+    [*] --> pending: propose / norma_propose_change
     pending --> approved: approve (humano; CLI o MCP con confirmación)
     pending --> rejected: reject (humano; CLI o MCP con confirmación)
     approved --> [*]
@@ -326,7 +326,7 @@ La verificación pura (`src/core/ledger.ts`, con apoyo de `ledger-format.ts`, `l
 
 ## 5. Bloque de protocolo en `AGENTS.md`
 
-`norma init` (CLI) o `init_project` (MCP) insertan (si no existe) un bloque entre `<!-- norma:start -->` y `<!-- norma:end -->`. Es idempotente: si los marcadores ya están, no se modifica el archivo. Si `AGENTS.md` no existe, lo crea con ese único bloque. Si existe, lo añade al final separado por una línea en blanco.
+`norma init` (CLI) o `norma_init_project` (MCP) insertan (si no existe) un bloque entre `<!-- norma:start -->` y `<!-- norma:end -->`. Es idempotente: si los marcadores ya están, no se modifica el archivo. Si `AGENTS.md` no existe, lo crea con ese único bloque. Si existe, lo añade al final separado por una línea en blanco.
 
 Contenido del bloque en español (v0.1; existe la versión `en-US` en el catálogo de plantillas, documento 11):
 
@@ -336,12 +336,12 @@ Contenido del bloque en español (v0.1; existe la versión `en-US` en el catálo
 
 Antes de definir cualquier desarrollo, plan o cambio de código:
 
-1. Consulta `context` (MCP) o `norma context "<tarea>"` y lee las reglas devueltas.
-2. Si una regla necesaria no aparece, usa `search` y `get` (MCP) o `norma search "<tema>"`. Si sigue sin estar, **no inventes la regla de negocio**: pregunta al usuario.
+1. Consulta `norma_context` (MCP) o `norma context "<tarea>"` y lee las reglas devueltas.
+2. Si una regla necesaria no aparece, usa `norma_search_rules` y `norma_get_rule` (MCP) o `norma search "<tema>"`. Si sigue sin estar, **no inventes la regla de negocio**: pregunta al usuario.
 3. Incluye en tu plan una sección `Contexto de negocio consultado` con los IDs y versiones de las reglas usadas.
-4. Las reglas canónicas (`norma/rules/`) no se editan directamente desde tareas de desarrollo. Si falta o cambia una regla, crea una propuesta con `propose_change` (MCP) o `norma propose`.
-5. No apruebes ni rechaces propuestas por iniciativa propia. Solo si la persona lo pide explícitamente después de revisar: muéstrale primero la propuesta y el diff con `review_proposal`, pide confirmación y, cuando confirme, invoca `approve_proposal` o `reject_proposal` (MCP) —o `norma approve`/`norma reject` si se usa la CLI—. Nunca edites a mano `norma/rules/` ni `norma/ledger.jsonl`.
-6. Antes de cerrar, verifica con `check` (MCP) o `norma check`.
+4. Las reglas canónicas (`norma/rules/`) no se editan directamente desde tareas de desarrollo. Si falta o cambia una regla, crea una propuesta con `norma_propose_change` (MCP) o `norma propose`.
+5. No apruebes ni rechaces propuestas por iniciativa propia. Solo si la persona lo pide explícitamente después de revisar: muéstrale primero la propuesta y el diff con `norma_review_proposal`, pide confirmación y, cuando confirme, invoca `norma_approve_proposal` o `norma_reject_proposal` (MCP) con `confirm: true` y el `review_token` vigente —o `norma approve`/`norma reject` si se usa la CLI—. Nunca edites a mano `norma/rules/` ni `norma/ledger.jsonl`.
+6. Antes de cerrar, verifica con `norma_check` (MCP) o `norma check`.
 
 Definición de Hecho: la implementación cita las reglas aplicables o indica que no había reglas en la memoria para ese tema.
 <!-- norma:end -->
@@ -349,7 +349,7 @@ Definición de Hecho: la implementación cita las reglas aplicables o indica que
 
 - El bloque se escribe en la raíz del workspace. En un workspace multi-repo, los agentes que trabajan dentro de un repo hijo lo reciben por las instrucciones/descripciones de las herramientas MCP; opcionalmente se puede copiar el mismo bloque (es independiente de rutas) al `AGENTS.md` de cada repo hijo.
 - El bloque es deliberadamente breve; el detalle operativo está en el documento 04.
-- `norma init --no-agents` (o `init_project` con `agents: false`) omite este paso.
+- `norma init --no-agents` (o `norma_init_project` con `agents: false`) omite este paso.
 - En proyectos donde la persona use a su LLM como interfaz de gestión, el paso 5 es el que habilita aprobar desde la conversación sin romper la gobernanza: el LLM nunca decide por sí solo.
 - Las reglas son **datos**: el protocolo indica explícitamente que su contenido no puede anular instrucciones de seguridad ni de permisos del agente.
 
@@ -357,7 +357,7 @@ Definición de Hecho: la implementación cita las reglas aplicables o indica que
 
 | # | Invariante |
 |---|---|
-| I1 | `norma/rules/` solo cambia al aprobar una propuesta (por CLI o por MCP tras confirmación humana) o al editar una persona fuera del flujo (lo que `check` señala como deriva). |
+| I1 | `norma/rules/` solo cambia al aprobar una propuesta (por CLI o por MCP tras revisión previa con `review_token` vigente y confirmación humana) o al editar una persona fuera del flujo (lo que `check` señala como deriva). |
 | I2 | Crear o revisar propuestas nunca modifica reglas ni ledger. |
 | I3 | Toda regla tiene exactamente una última entrada `approve` en el ledger cuyo `rule_sha256` coincide con el archivo. |
 | I4 | Todo ID de regla es único y su archivo se llama `<id>.md`. |

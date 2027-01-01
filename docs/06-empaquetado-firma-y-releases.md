@@ -58,7 +58,7 @@ Configuración prevista (`sea-config.json`, generada por `scripts/build-sea.mjs`
 
 - `scripts/build-sea.mjs`: ejecuta `npm run bundle`, genera `.cache/sea-config.json` con `useCodeCache: true`, `useSnapshot: false` y `disableExperimentalSEAWarning: true`, y ejecuta `node --build-sea=.cache/sea-config.json`. Exige Node 26 o superior y arquitectura x64; elige `dist/norma-linux-x64` en Linux y `dist/norma-win-x64.exe` en Windows; imprime los tiempos de bundle/SEA y el tamaño resultante. Con Node 24 sale con código 1 y un mensaje que indica usar `./scripts/build.sh` o instalar Node 26.15.1.
 - `scripts/build.sh` (WSL/Linux x64): si falta el Node 26.15.1 en `.cache/`, lo descarga desde `nodejs.org/dist/v26.15.1` y verifica su SHA-256 contra `SHASUMS256.txt`; ejecuta `npm ci` si no existe `node_modules`; invoca `scripts/build-sea.mjs` con ese Node. En Windows local, con Node 26.15.1 en el `PATH`, se construye con `npm ci` y `npm run build:sea`.
-- `scripts/smoke-sea.mjs <ruta-al-binario>`: smoke multiplataforma de los binarios. Crea workspaces temporales y ejecuta el flujo mínimo por CLI y por MCP (JSON-RPC por stdio): `--version`, `--help` localizado, `init`, propuesta, `review`, aprobación, `search`, `show`, `context` y `check --json`; por MCP: `initialize`, `tools/list` antes y después de `init_project` (11 herramientas), `propose_change`, `review_proposal`, `approve_proposal` con `confirm: true`, `search`, `context` y `check`. Se ejecuta en `es` y `en-US` con el proceso hijo recibiendo un `PATH` que apunta a un directorio vacío y sin variables `NORMA_*`/`NODE_*`; el propio smoke verifica que `node` no se resuelve en ese entorno.
+- `scripts/smoke-sea.mjs <ruta-al-binario>`: smoke multiplataforma de los binarios. Crea workspaces temporales y ejecuta el flujo mínimo por CLI y por MCP (JSON-RPC por stdio): `--version`, `--help` localizado, `init`, propuesta, `review`, aprobación, `search`, `show`, `context` y `check --json`; por MCP: `initialize`, `tools/list` antes de `norma_init_project` (solo `norma_init_project`) y después (10 herramientas de workspace en orden determinista), `norma_propose_change`, `norma_review_proposal`, `norma_approve_proposal` con el `review_token` devuelto y `confirm: true`, `norma_search_rules`, `norma_context` y `norma_check`. Se ejecuta en `es` y `en-US` con el proceso hijo recibiendo un `PATH` que apunta a un directorio vacío y sin variables `NORMA_*`/`NODE_*`; el propio smoke verifica que `node` no se resuelve en ese entorno.
 
 ### 2.3 Tiempos y tamaños medidos (prototipo, no producto)
 
@@ -93,7 +93,7 @@ Medición propia del **2027-01-01** en WSL2 (Ubuntu 24.04 x64) con Node **26.15.
 
 - El bundle de producto crece a ~0,88 MiB frente a 0,8 MiB del prototipo. El binario Windows coincide con el orden de magnitud del prototipo (~97 MiB). El ELF Linux es mayor (~148 MiB) porque el `node` 26.15.1 Linux usado como base pesa 153 670 584 bytes (146,6 MiB), frente a 100 523 336 bytes (95,9 MiB) del `node.exe`; el SEA añade ~1–1,5 MiB de bundle/caché. La medición del prototipo de la sección 2.3 se hizo en Windows x64.
 - `node --build-sea` tardó ~5 s en Linux (mediana 5,05 s; 5,47–5,66 s en compilaciones limpias) y ~1,5 s en Windows (mediana 1,49 s), por encima de los 0,32 s del prototipo; sigue siendo mucho menor que el flujo `postject` (~12 s) y no afecta al tiempo de arranque en runtime. El tamaño del ELF Linux varió unas decenas de bytes entre compilaciones (155 095 608–155 095 672 bytes, por la caché de código) y el del `.exe` se mantuvo en 102 080 840 bytes; el SHA-256 de ambos binarios varió entre compilaciones aunque el bundle fuera idéntico. Cada release deberá publicar el hash del artefacto realmente construido; no se asume reproducibilidad bit a bit del SEA.
-- Smoke de binarios (`node scripts/smoke-sea.mjs <binario>`): verde para `dist/norma-linux-x64`, para `~/.local/bin/norma` (instalado en WSL) y para `dist/norma-win-x64.exe` ejecutado de forma nativa en Windows, en `es` y `en-US`, sin Node en el `PATH`. En WSL se ejecutó además el flujo manual con `PATH=~/.local/bin:/usr/bin:/bin`: `node: not found`, `init` → `propose` → `review` → `approve` → `search` → `check` con `ok: true` y `ledger_entries: 1`, y sesión MCP por stdio con 11 herramientas y respuestas correctas.
+- Smoke de binarios (`node scripts/smoke-sea.mjs <binario>`): verde para `dist/norma-linux-x64`, para `~/.local/bin/norma` (instalado en WSL) y para `dist/norma-win-x64.exe` ejecutado de forma nativa en Windows, en `es` y `en-US`, sin Node en el `PATH`. En WSL se ejecutó además el flujo manual con `PATH=~/.local/bin:/usr/bin:/bin`: `node: not found`, `init` → `propose` → `review` → `approve` → `search` → `check` con `ok: true` y `ledger_entries: 1`, y sesión MCP por stdio con las herramientas del perfil y respuestas correctas (evidencia histórica de v0.1.0; el smoke actual valida además el contrato `norma_*` y `review_token`).
 
 ## 3. Estrategia de firma y costes
 
@@ -292,20 +292,19 @@ Objetivo: pasar de cero a gestionar la memoria en minutos, sin firmar nada, sin 
    - Descargar `norma-linux-x64` desde la release y `chmod +x`.
    - O compilar: `./scripts/build.sh` (descarga Node 26.15.1 Linux en `.cache/` si hace falta, verifica su SHA-256 contra `SHASUMS256.txt`, ejecuta `npm ci` si no hay `node_modules`, `npm run bundle` y `node --build-sea` con `.cache/sea-config.json`). Funciona en Ubuntu 24.04 x64 y muestra los tiempos y el tamaño del binario.
 2. **Instalarlo en el PATH del usuario** (recomendado): `install -Dm755 dist/norma-linux-x64 ~/.local/bin/norma`. Verificar que `~/.local/bin` esté en `PATH`.
-3. **Conectar el MCP en el cliente LLM:** añadir el servidor `norma` con `command: "norma", args: ["mcp"]` (perfil completo) en la carpeta del workspace (documento 04, sección 5.5). En OpenCode, Claude Code o Codex es una entrada de configuración; no hay que repetirla. Si el cliente no lanza el servidor dentro del workspace, añadir `--root /ruta/al/workspace`.
-4. **Para agentes de código autónomos:** configurar una entrada restringida con `--no-approve` o `--read-only` en lugar del perfil completo.
+3. **Conectar el MCP en el cliente LLM:** para agentes de código usar `command: "norma", args: ["mcp", "--no-approve"]` o `--read-only` en la carpeta del workspace (documento 04, sección 5.5). El perfil completo `args: ["mcp"]` se reserva al chat de gestión de la persona. En OpenCode, Claude Code o Codex es una entrada de configuración; no hay que repetirla. Si el cliente no lanza el servidor dentro del workspace, añadir `--root /ruta/al/workspace`.
 
 **Uso diario (solo conversación, cero CLI):**
 
 | La persona dice en el chat | El LLM invoca | Resultado |
 |---|---|---|
-| "Prepara la memoria de negocio de este proyecto" | `init_project` | Crea `norma/` y el bloque en `AGENTS.md` sin reiniciar el cliente |
-| "Crea una regla: los descuentos manuales no superan el 15 %…" | `propose_change` | Propuesta `P-0001` pendiente, sin tocar el canon |
-| "Muéstrame la propuesta y el diff" | `list_proposals` → `review_proposal` | Resumen y diff en el chat |
-| "Apruébala como <mi nombre>" | `approve_proposal` con `confirm: true` | Regla v1 activa + entrada en el ledger |
-| "Recházala porque falta dirección" | `reject_proposal` con `confirm: true` | Propuesta rechazada + registro en el ledger |
-| "Verifica la memoria" | `check` | Informe de integridad |
-| "¿Qué reglas tenemos sobre facturación?" | `search` / `get` | Reglas con ID y versión |
+| "Prepara la memoria de negocio de este proyecto" | `norma_init_project` | Crea `norma/` y el bloque en `AGENTS.md` sin reiniciar el cliente |
+| "Crea una regla: los descuentos manuales no superan el 15 %…" | `norma_propose_change` | Propuesta `P-0001` pendiente, sin tocar el canon |
+| "Muéstrame la propuesta y el diff" | `norma_list_proposals` → `norma_review_proposal` | Resumen y diff en el chat |
+| "Apruébala como <mi nombre>" | `norma_approve_proposal` con `confirm: true` y el `review_token` vigente | Regla v1 activa + entrada en el ledger |
+| "Recházala porque falta dirección" | `norma_reject_proposal` con `confirm: true` y el `review_token` vigente | Propuesta rechazada + registro en el ledger |
+| "Verifica la memoria" | `norma_check` | Informe de integridad |
+| "¿Qué reglas tenemos sobre facturación?" | `norma_search_rules` / `norma_get_rule` | Reglas con ID y versión |
 
 - **Varios repos en una carpeta:** abre el cliente LLM (o configura `--root`) en la carpeta madre que agrupa los repos y pide inicializar la memoria; un solo `acme/norma/` cubre todos los repos hijos, sin inicializar cada repo. Si quieres versionar la memoria compartida, `acme/norma/` puede ser su propio repositorio Git. No inicialices en una carpeta global con repos de productos no relacionados.
 - **Alternativa opcional por CLI** (misma semántica, para scripts, CI o quien prefiera terminal): `norma init`, `norma propose`, `norma review P-0001`, `norma approve P-0001 --by "Tu Nombre"`, `norma check`.

@@ -11,11 +11,11 @@ Este directorio guarda la memoria de reglas de negocio del workspace (un proyect
 
 ## Flujo de trabajo
 
-1. Consulta las reglas con `context` o `search` (MCP) / `norma context` o `norma search` (CLI) antes de planificar o programar.
-2. Si falta una regla, no la inventes: pregunta a la persona o crea una propuesta con `propose_change` / `norma propose`.
-3. Revisa la propuesta y su diff con `review_proposal` / `norma review` y muéstrala a la persona.
-4. Solo una persona puede aprobar o rechazar: `approve_proposal` / `reject_proposal` con confirmación explícita, o `norma approve` / `norma reject`.
-5. Verifica la integridad de la memoria con `check` / `norma check`.
+1. Consulta las reglas con `norma_context` o `norma_search_rules` (MCP) / `norma context` o `norma search` (CLI) antes de planificar o programar.
+2. Si falta una regla, no la inventes: pregunta a la persona o crea una propuesta con `norma_propose_change` / `norma propose`.
+3. Revisa la propuesta y su diff con `norma_review_proposal` / `norma review` y muéstrala a la persona.
+4. Solo una persona puede aprobar o rechazar: `norma_approve_proposal` / `norma_reject_proposal` con `confirm: true`, el `review_token` vigente y confirmación explícita, o `norma approve` / `norma reject`.
+5. Verifica la integridad de la memoria con `norma_check` / `norma check`.
 
 Redacta reglas y propuestas en lenguaje de negocio; usa términos técnicos solo si son imprescindibles para entender o aplicar la regla.
 
