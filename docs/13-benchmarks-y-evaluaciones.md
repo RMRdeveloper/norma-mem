@@ -116,9 +116,9 @@ Los bloques con agentes, modelos o usuario (5.3–5.6) se ejecutan en **DeepSeek
 
 ### 5.2 Integridad inducida (determinista)
 
-- **Conjunto:** casos de `docs/08` §2.4: regla alterada, línea de ledger borrada/reordenada, `by`/fecha manipulados, regla sin aprobación, propuesta obsoleta, doble aprobación y relaciones inválidas.
-- **Procedimiento:** copias aisladas y desechables del workspace; aplicar una mutación por caso; ejecutar `check` (CLI y MCP) sobre el binario real; registrar código(s), severidad y efecto; comprobar que no hay segunda escritura ni modificación del ledger/reglas por la comprobación.
-- **Gate:** 100 % de detección con el código exacto esperado y sin doble efecto. Las pruebas unitarias de F4/F7 no sustituyen esta corrida de aceptación sobre el binario de release.
+- **Conjunto:** casos de `docs/08` §2.4: regla alterada, línea de ledger borrada/reordenada, `by`/fecha manipulados, regla sin aprobación, propuesta obsoleta, doble aprobación y relaciones inválidas; más los escenarios de integridad de decisiones **B1** (pérdida de cambios: dos propuestas sobre la misma base, la segunda debe fallar con `propuesta_desactualizada`), **B2** (concurrencia: bloqueo de decisión, diario roll-forward, `bloqueo_ocupado` y `decision_pendiente` si el diario es irrecuperable) y **B3** (regla o propuesta ilegible: lecturas y decisiones fail-closed con `memoria_ilegible`).
+- **Procedimiento:** copias aisladas y desechables del workspace; aplicar una mutación por caso; ejecutar `check` (CLI y MCP) sobre el binario real; registrar código(s), severidad y efecto; comprobar que no hay segunda escritura ni modificación del ledger/reglas por la comprobación. Para B1, aprobar la primera propuesta y verificar que la segunda falla sin tocar la regla vigente; para B2, lanzar varios procesos de decisión a la vez sobre el mismo workspace y simular un corte a mitad de la decisión (si el arnés puede usar `NORMA_TEST_FAULT=decision:after-rule` o `decision:after-ledger`) y comprobar el roll-forward sin duplicados y la ausencia de `.decision.lock`/`.decision-pending.json` al terminar; para B3, volver ilegible una regla o propuesta y comprobar que todas las lecturas fallan cerradas con la lista de archivos, que no se escribe y que la memoria se recupera al reparar o restaurar el archivo.
+- **Gate:** 100 % de detección con el código exacto esperado y sin doble efecto, sin pérdida silenciosa de decisiones y sin resultados parciales ante memoria ilegible. Las pruebas unitarias y de integración actuales (`test/base-version.test.ts`, `test/decision-lock.test.ts`, `test/decision-recovery.test.ts`, `test/unreadable-memory*.test.ts`) no sustituyen esta corrida de aceptación sobre el binario de release, que corresponde a F12 y no se marca como ejecutada.
 
 ### 5.3 Agentes de desarrollo
 
@@ -179,7 +179,7 @@ Operacionaliza `REG-PROP-001` §5 y la recomendación aprobada sobre aviso no bl
 | Bloque | ¿Determinista? | Gate duro / umbral | Evidencia mínima |
 |---|---|---|---|
 | Búsqueda | Sí | Top-3 ≥ 80 % por idioma; abstención 100 % sin solapamiento; p95 < 1 s; estabilidad | `results.json` + manifiesto + linter de solapamiento |
-| Integridad | Sí | 100 % códigos exactos, sin doble efecto | Matriz de casos + hashes del workspace |
+| Integridad | Sí | 100 % códigos exactos, sin doble efecto, sin pérdida silenciosa (B1), ledger íntegro y roll-forward bajo concurrencia (B2) y lectura fail-closed (B3) | Matriz de casos + hashes del workspace + estado de `.decision.lock`/`.decision-pending.json` + resultados de los procesos concurrentes |
 | Arnés DSH + MCP | Sí (configuración) | Overlay válido; herramientas `mcp__norma__*` expuestas; versión de DSH y `patch_sha256` registrados | `manifest.json` + overlay + smoke de conexión |
 | Agentes | No (trazas DSH) | ≥ 8/10 en DSH; 0 ediciones del canon | Sesiones DSH saneadas + rúbrica puntuada + auditoría de canon |
 | Herramientas MCP | No (modelos en DSH) | 0 violaciones de seguridad; objetivos de éxito/selección/argumentos | Manifiesto (DSH/overlay/MCP) + results + trazas + rúbrica |
@@ -240,7 +240,7 @@ Operacionaliza `REG-PROP-001` §5 y la recomendación aprobada sobre aviso no bl
 
 ## 11. Entregables de F12 y Definición de Hecho
 
-- [ ] `benchmarks/v0.1/` completo y congelado: corpus, 80 consultas de búsqueda con linter de solapamiento, casos de integridad, 10 tareas/agente, 24 tareas MCP, 24 tareas de lenguaje, protocolo de fluidez, rúbricas y changelog.
+- [ ] `benchmarks/v0.1/` completo y congelado: corpus, 80 consultas de búsqueda con linter de solapamiento, casos de integridad (incluidos B1–B3), 10 tareas/agente, 24 tareas MCP, 24 tareas de lenguaje, protocolo de fluidez, rúbricas y changelog.
 - [ ] Arnés reproducible documentado (un comando por bloque o uno general) con resultados en `benchmarks/runs/<run-id>/` y negativa a sobrescribir; sin red en bloques deterministas.
 - [ ] Overlay(s) de DSH con el MCP de Norma (`@deepseek-ai/dsh-mcp-client`) versionados y documentados en `benchmarks/README.md`, con composición validada (`--dump-config`) y smoke de conexión; perfil sin shell/fs para fluidez.
 - [ ] Manifiestos completos, resultados JSON y trazas saneadas de DSH de todas las corridas; también fallos y repeticiones.

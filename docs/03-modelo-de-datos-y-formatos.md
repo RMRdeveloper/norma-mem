@@ -1,6 +1,6 @@
 # 03 — Modelo de datos y formatos
 
-**Versión:** 0.1 · **Fecha:** 2027-01-01 · **Estado:** especificación vigente; formatos, validación y serialización de reglas/propuestas implementados en F2 (2027-01-01); construcción, hash encadenado y verificación pura del ledger implementados en F3 (2027-01-01); casos de uso de gobernanza y `check` integral implementados en F4 (2027-01-01); comandos CLI sobre esos formatos implementados en F5 (2027-01-01), con salida humana/JSON localizada.
+**Versión:** 0.1 · **Fecha:** 2027-01-01 · **Estado:** especificación vigente; formatos, validación y serialización de reglas/propuestas implementados en F2 (2027-01-01); construcción, hash encadenado y verificación pura del ledger implementados en F3 (2027-01-01); casos de uso de gobernanza y `check` integral implementados en F4 (2027-01-01); comandos CLI sobre esos formatos implementados en F5 (2027-01-01), con salida humana/JSON localizada; en v0.1.1 se añaden a las propuestas `update`/`deprecate` los campos base `base_version`/`base_sha256`, el bloqueo de decisión con diario roll-forward y las lecturas fail-closed (`memoria_ilegible`).
 
 ## 1. Estructura en el workspace del usuario
 
@@ -161,7 +161,7 @@ Intentos de cambio creados por agentes o personas. **Nunca modifican reglas ni l
 - Formato `P-` seguido de número con al menos 4 dígitos: `P-0001`, `P-0002`, …
 - Los IDs de propuesta son únicos dentro del workspace (no hace falta prefijo por repo).
 - Al crear una propuesta se toma el mayor número existente en `proposals/` y se suma 1.
-- Limitación conocida: dos procesos creando propuestas en el mismo instante podrían colisionar; en v0.1 el uso es local y secuencial. Si el archivo destino existe, la creación falla con error explícito.
+- Limitación conocida: la creación de propuestas no toma el bloqueo de decisión; dos procesos creando propuestas en el mismo instante podrían colisionar en el número de propuesta. El archivo se crea con exclusión (`wx`): si el destino ya existe, la creación falla con `conflicto_id` sin sobrescribirlo. Las decisiones sí se serializan (ver 4.5).
 
 ### 3.2 Esquema
 
@@ -180,6 +180,8 @@ Intentos de cambio creados por agentes o personas. **Nunca modifican reglas ni l
 | `relations` | lista de `{type, target}` | no | Enlaces tipados propuestos (ver 2.2.1). En `update`, si se omite se conservan los actuales; `relations: []` los elimina. En `create`, ausente = ninguno. |
 | `source` | string | no | Si se omite en `update`, se conserva la actual. |
 | `rationale` | string | no | Por qué se propone el cambio (máximo 2000 caracteres). |
+| `base_version` | entero ≥ 1 | `update`/`deprecate` al crear; opcional al leer | Versión de la regla sobre la que se creó la propuesta. `create` no lo lleva. Debe formar pareja con `base_sha256`; una propuesta `update`/`deprecate` sin ambos campos (archivo anterior a v0.1.1) se rechaza al aprobar con `propuesta_desactualizada`. |
+| `base_sha256` | hex de 64 en minúsculas | `update`/`deprecate` al crear; opcional al leer | SHA-256 de los bytes exactos de la regla base (mismo cálculo que `rule_sha256` del ledger). Al aprobar se compara con la versión y el hash actuales; si no coinciden, la decisión falla con `propuesta_desactualizada` sin escribir. |
 | `decided_by` | string | tras decisión | Identidad declarada de quien aprobó o rechazó. |
 | `decided_at` | timestamp ISO 8601 UTC | tras decisión | Momento de la decisión. |
 | `decision_note` | string | no | Nota de aprobación o motivo de rechazo (máximo 2000 caracteres). |
@@ -239,6 +241,7 @@ Durante campañas de lanzamiento autorizadas por dirección comercial, el máxim
 
 - En `update`, el cuerpo de la propuesta es el **cuerpo completo propuesto**, no un parche.
 - `norma review P-0002` (CLI) o `norma_review_proposal` (MCP) muestran un diff línea a línea entre el cuerpo actual de la regla y el propuesto.
+- Las propuestas `update`/`deprecate` creadas por Norma incluyen además `base_version` y `base_sha256` de la regla sobre la que se crearon; los ejemplos anteriores los omiten por brevedad. Al aprobar se revalidan bajo el bloqueo de decisión y, si la regla cambió, la propuesta se rechaza con `propuesta_desactualizada` sin sobrescribir el cambio ya aprobado.
 
 ### 3.6 Estado de una propuesta
 
@@ -324,6 +327,12 @@ Antes de anexar una entrada nueva, `approve`/`reject` verifican la cadena existe
 
 La verificación pura (`src/core/ledger.ts`, con apoyo de `ledger-format.ts`, `ledger-validate.ts` y `ledger-verify.ts`) ignora líneas vacías, numera las líneas físicas desde 1 y reporta cada fallo con su código de issue: `ledger_json` para JSON inválido o una línea que no es un objeto; `ledger_campos` para campos obligatorios ausentes, campos sobrantes (incluidos `rule_version`/`rule_sha256` en un `reject` o presentes de forma inválida en un `approve`), valores de campo no válidos o `by`/`note` vacíos; `ledger_secuencia` para `seq` no consecutivo desde 1; `ledger_encadenamiento` para `prev_hash` que no coincide con el hash anterior o el génesis; y `ledger_hash` para un hash recalculado distinto del almacenado. Los issues llevan `line` y parámetros (`field`, `reason`, `seq`, `expected`, `actual` según el caso). Tras una línea que no se puede parsear, la verificación evita cascadas: la siguiente línea parseable se resincroniza sin reportar `ledger_secuencia`/`ledger_encadenamiento` por la anterior, aunque siempre se comprueba su propio `hash`. `verifyLedger` convierte cualquier issue en `NormaError` con código `ledger_invalido` para bloquear escrituras; `check` (F4) consume el reporte detallado (`verifyLedgerLines`) y añade las comprobaciones cruzadas descritas en la sección 7.
 
+### 4.5 Bloqueo de decisión y diario roll-forward
+
+`approve`/`reject` (CLI y MCP) adquieren un bloqueo de archivo exclusivo en `norma/.decision.lock` antes de leer o escribir. Si otro proceso mantiene el bloqueo, esperan hasta el timeout (10 s por defecto) y fallan con `bloqueo_ocupado` sin escribir nada; un bloqueo de un proceso que ya no existe se considera obsoleto y se retira. El bloqueo serializa decisiones dentro de un mismo workspace local; no coordina ramas ni clones distintos.
+
+Bajo el bloqueo se revalidan la propuesta pendiente, el `review_token` (cuando viene de MCP), la base `base_version`/`base_sha256` y el ledger. Antes de aplicar cambios se escribe el diario `norma/.decision-pending.json` (`schema_version: 1`, la regla si aplica, la línea de ledger y la propuesta decidida); después se escribe la regla de forma atómica (si aplica), se anexa la línea al ledger, se actualiza la propuesta y se elimina el diario. Si el proceso muere a mitad, la siguiente decisión o `norma check` reaplica el diario de forma idempotente (roll-forward: no duplica la línea de ledger ni la entrada) y lo elimina; si el diario no se puede recuperar, `check` reporta `decision_pendiente`. Ambos archivos son transitorios: no deben versionarse y no quedan restos tras una decisión completa.
+
 ## 5. Bloque de protocolo en `AGENTS.md`
 
 `norma init` (CLI) o `norma_init_project` (MCP) insertan (si no existe) un bloque entre `<!-- norma:start -->` y `<!-- norma:end -->`. Es idempotente: si los marcadores ya están, no se modifica el archivo. Si `AGENTS.md` no existe, lo crea con ese único bloque. Si existe, lo añade al final separado por una línea en blanco.
@@ -396,10 +405,13 @@ Definición de Hecho: la implementación cita las reglas aplicables o indica que
 | `ledger_encadenamiento` | error | `prev_hash` no coincide con el hash anterior (o génesis). |
 | `ledger_hash` | error | El hash recalculado no coincide con el almacenado. |
 | `ledger_campos` | error | Faltan campos obligatorios o sobran en `approve`/`reject`. |
+| `decision_pendiente` | error | No se pudo recuperar una decisión interrumpida desde `.decision-pending.json` (diario inválido o bloqueo no disponible); no se aplicaron más cambios. |
 
 `check --json` devuelve `{ "ok": boolean, "errors": [...], "warnings": [...], "stats": { rules, active, deprecated, proposals, pending, ledger_entries } }`.
 
-**Implementación F4 de `check`:** `runCheck(paths)` es de solo lectura y devuelve `CheckReport` con `{ ok, errors, warnings, stats }`; cada issue es `{ code, severity, params, file?, line? }` y los adaptadores lo renderizan con `formatIssue`/`formatIssueMessage`. Se comprueban la configuración, los archivos de reglas y propuestas (esquema, `id`/nombre de archivo, duplicados y campos desconocidos), las relaciones de reglas y propuestas pendientes (incluido el aviso por destino deprecado), la verificación del ledger, la deriva de reglas frente a su última aprobación, las decisiones y las propuestas pendientes obsoletas o duplicadas. Además de los casos de la tabla, `decision_sin_propuesta` cubre entradas duplicadas para una misma propuesta (`reason: "duplicate"`), entradas cuyo tipo/regla no coincide con la propuesta (`content_mismatch`) y entradas cuyo estado no coincide (`status_mismatch`). `stats.rules` y `stats.proposals` cuentan archivos `.md` presentes (incluidos los inválidos), `active`/`deprecated`/`pending` cuentan entradas válidas parseables y `ledger_entries` cuenta líneas del ledger parseables; los valores exactos de éxito están cubiertos por pruebas.
+**Implementación F4 de `check`:** `runCheck(paths)` es de solo lectura en condiciones normales y devuelve `CheckReport` con `{ ok, errors, warnings, stats }`; cada issue es `{ code, severity, params, file?, line? }` y los adaptadores lo renderizan con `formatIssue`/`formatIssueMessage`. Se comprueban la configuración, los archivos de reglas y propuestas (esquema, `id`/nombre de archivo, duplicados y campos desconocidos), las relaciones de reglas y propuestas pendientes (incluido el aviso por destino deprecado), la verificación del ledger, la deriva de reglas frente a su última aprobación, las decisiones y las propuestas pendientes obsoletas o duplicadas. Además de los casos de la tabla, `decision_sin_propuesta` cubre entradas duplicadas para una misma propuesta (`reason: "duplicate"`), entradas cuyo tipo/regla no coincide con la propuesta (`content_mismatch`) y entradas cuyo estado no coincide (`status_mismatch`). `stats.rules` y `stats.proposals` cuentan archivos `.md` presentes (incluidos los inválidos), `active`/`deprecated`/`pending` cuentan entradas válidas parseables y `ledger_entries` cuenta líneas del ledger parseables; los valores exactos de éxito están cubiertos por pruebas.
+
+**Recuperación previa (v0.1.1):** antes de verificar, `check` intenta recuperar un diario `.decision-pending.json` pendiente (ver 4.5). Si no existe, `check` es de solo lectura; si existe y se puede recuperar, completa la decisión interrumpida y elimina el diario; si no se puede recuperar, añade el issue `decision_pendiente` y no aplica más cambios.
 
 ## 8. Límites y decisiones abiertas del modelo
 
@@ -409,4 +421,6 @@ Definición de Hecho: la implementación cita las reglas aplicables o indica que
 - **Idioma de campos:** claves en inglés (`snake_case`) para estabilidad del formato; los mensajes de interfaz se localizan en `es` y `en-US` (documento 11); el contenido de reglas y propuestas queda en el idioma del autor.
 - **Relaciones:** `relations` es opcional y se guarda en el frontmatter; en v0.1 solo se almacena, valida y expone (no hay recorrido de grafo). El vocabulario de seis tipos (`depends_on`, `exception_to`, `supersedes`, `refines`, `part_of`, `related_to`) es cerrado en v0.1; ampliarlo es un cambio de `schema_version`.
 - **Documentos de negocio:** todos son fichas de regla con el mismo esquema; si más adelante se necesita distinguir tipos de documento (política, procedimiento, glosario), se añadirá un campo opcional `doc_type` sin afectar a `relations`.
+- **Concurrencia y ramas:** un solo escritor de decisiones por workspace; el ledger es una cadena única y dos ramas que aprueban en paralelo colisionan en IDs de propuesta y `seq`. El bloqueo `.decision.lock` y el diario `.decision-pending.json` de v0.1.1 serializan y recuperan decisiones dentro de un mismo workspace local, pero no entre ramas ni clones. El procedimiento de recuperación (abortar el merge, conservar la rama integrada y rehacer la decisión de la otra rama como propuesta nueva sobre la rama actualizada) está documentado en README y guía. El ledger apto para ramas (p. ej. un archivo por decisión) y los IDs no secuenciales quedan para v0.2 con ADR.
+- **Lecturas fail-closed:** si una regla o propuesta no se puede leer o parsear, las lecturas (`search`, `context`, `list`, `show`, listados y revisión de propuestas) y las decisiones devuelven `memoria_ilegible` con el número y la lista de archivos afectados; no se devuelven resultados parciales ni se escribe nada. `check` informa de esos archivos como `regla_invalida`/`propuesta_invalida`; tras corregir o restaurar el archivo, las operaciones vuelven a funcionar.
 - **Abierto:** confirmar si `list` forma parte del contrato CLI v0.1 (propuesto como extra útil), si el vocabulario de relaciones es suficiente y si los límites de tamaño indicados son adecuados.

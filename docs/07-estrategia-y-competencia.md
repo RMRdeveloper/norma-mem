@@ -1,6 +1,6 @@
 # 07 — Estrategia y competencia
 
-**Versión:** 0.1 · **Fecha:** 2027-01-01 · **Estado:** síntesis del barrido competitivo del 2026-12-31; no implementado.
+**Versión:** 0.1 · **Fecha:** 2027-01-01 · **Estado:** síntesis del barrido competitivo del 2026-12-31, con ampliación verificada el 2027-01-01 de dos herramientas adyacentes; no implementado.
 
 > Fuente principal: [Barrido competitivo completo (71 fuentes primarias abiertas al 2026-12-31)](../referencia/barrido-competitivo-memoria-logica-negocio-2026-12-31.md), elaborado por Prospect Researcher. Este documento resume conclusiones; el informe es la referencia para precios, licencias y citas.
 
@@ -26,8 +26,12 @@
 | **Basic Memory** | Memoria local para agentes con sincronización opcional en nube | AGPL; local gratis, nube desde $19/mes | Local-first y Markdown; comunidad | Memoria personal/conocimiento general, no gobernanza de reglas de negocio; nube de pago y AGPL |
 | **Engram** | Memoria para agentes en un binario Go | MIT | Binario único y ligero, gratis | Almacén SQLite de memorias, sin flujo de aprobación humana ni canon Markdown revisable por negocio |
 | **Serena** | Toolkit de programación para agentes con memorias Markdown | GPL | Ecosistema de herramientas de código; memorias en Markdown | Enfoque de herramientas de coding, no de reglas de negocio ni gobernanza con ledger |
+| **horizon-ledger** (`TTAWDTT/horizon-ledger`) | Ledger local-first y Git-native de **decisiones de ingeniería** (ADRs) en Markdown + frontmatter, con alternativas, evidencia, enlaces, CLI, servidor MCP, dashboard local y gates de política en CI | MIT, gratis | Markdown + Git + MCP; evidencia y gates; su MCP es **read-only por defecto** (`horizon mcp --write` para capturar decisiones) | Resuelve decisiones de ingeniería («por qué»), no el ciclo de vida de reglas de negocio; proyecto muy incipiente (creado y último push 2026-09-26; 0★/0 forks y release `v0.31.0` del 2026-09-26 al 2027-01-01) y sin actividad posterior |
+| **Axiom Meridian** (`abeljumanuel/axiom-meridian-project`; PyPI `axiom-meridian` 0.1.0) | Servidor MCP de conocimiento institucional **técnico**: reglas de codificación `RN-*` y lecciones `LL-*` en bloques Markdown atómicos con jerarquía de alcance (proyecto→framework→lenguaje→global), índice SQLite y búsqueda semántica opcional | Apache-2.0, gratis; Python ≥3.11 (extra `rag` ~900 MB) | Alcance jerárquico; propuestas con `approve_proposal`; niveles `read`/`analyze` (por defecto)/`write`; auditoría de PR | Dominio técnico (estándares de código y lecciones), no reglas de negocio; pila más pesada (SQLite + embeddings opcionales); proyecto incipiente y académico (creado 2026-09-23, último push 2026-11-09, release GitHub `v0.1.0` del 2026-10-15 y PyPI `axiom-meridian` 0.1.0 del 2026-10-15; 0★/0 forks al 2027-01-01) |
 
 > Nota de desambiguación: **TwinMind** (TwinForge/Webjump) es el competidor conceptual; `twinmind.com` es un producto distinto de notas de reuniones y no debe mezclarse en el análisis.
+
+> **Ampliación 2027-01-01:** se añaden `horizon-ledger` y `Axiom Meridian`, dos herramientas adyacentes verificadas por Research Desk en fuentes primarias. Estrellas, forks, último push y releases son la foto de la API de GitHub/PyPI al 2027-01-01. No son equivalentes a Norma: la primera gobierna decisiones de ingeniería y la segunda reglas técnicas y lecciones; se incluyen también como fuente de patrones (MCP read-only por defecto; búsqueda semántica opcional). Fuentes primarias consultadas el 2027-01-01: [horizon-ledger](https://github.com/TTAWDTT/horizon-ledger) (README y API de GitHub), [Axiom Meridian](https://github.com/abeljumanuel/axiom-meridian-project) (README y API) y [PyPI `axiom-meridian`](https://pypi.org/project/axiom-meridian/).
 
 ## 3. Posicionamiento
 
@@ -54,6 +58,8 @@
 | Proyectos que quieren reglas de negocio versionadas junto al código | Quien busca un motor de ejecución de reglas o un workflow BPM |
 | Desarrolladores individuales que quieren empezar en minutos y sin coste | Quien necesita búsqueda semántica/embeddings o sincronización en la nube |
 | Equipos que valoran licencia permisiva y datos en su propio repo | Quien exige soporte comercial con SLA |
+
+**Cuándo basta AGENTS.md + PR:** equipo pequeño, un solo repo, rama protegida y CI existentes, agentes que obedecen `AGENTS.md`, sin necesidad de gestionar reglas desde el chat ni de consulta bilingüe/MCP. **Norma añade valor** con varios agentes o repos, contexto verificable con ID y versión, propuesta→decisión desde el chat, versionado/relaciones/deprecación y ES/en-US. Hasta que exista ledger apto para ramas (v0.2), el uso en equipo que decide en ramas paralelas está limitado a un solo escritor por workspace (ver política en README/guía).
 
 ## 4. Estrategia de producto y adopción
 
@@ -88,6 +94,7 @@
 | Riesgo | Señal a vigilar | Respuesta |
 |---|---|---|
 | Un competidor añade reglas de negocio y gobernanza | lat.md, TwinMind, Lore o Basic Memory anuncian flujo de aprobación de reglas | Velocidad de ejecución, foco, Apache-2.0 y local-first sin BD; comunidad y documentación clara |
+| Herramientas adyacentes de decisiones/reglas con MCP ganan tracción | `horizon-ledger` o `Axiom Meridian` publican nuevas releases, tracción o flujos de aprobación para reglas de negocio | Foco en reglas de negocio, gobernanza local-first, P0 de integridad corregidos y evidencia de F12; no competir por semántica ni por ejecución de reglas |
 | "Memoria" se percibe como categoría saturada | Mensajes de que "ya hay muchas herramientas de memoria" | Posicionamiento nítido: gobernanza de reglas de negocio, no memoria genérica; demostrar con benchmark |
 | AGPL o SaaS ofrecen más funciones | Comparativas con Lore, Basic Memory nube | No competir por funciones empresariales; competir por simplicidad, coste $0 y control de datos |
 | Windows sin firmar frena la adopción | Avisos de SmartScreen | Linux/WSL primero; SignPath Foundation; transparencia en releases |

@@ -9,7 +9,7 @@ Norma es una **aplicación de línea de comandos y servidor MCP por stdio, sin e
 - **Lenguaje:** TypeScript (modo estricto).
 - **Distribución:** un bundle CJS generado con esbuild y convertido en binario único con Node 26 LTS `--build-sea`.
 - **Almacén:** `norma/rules/*.md`, `norma/proposals/*.md`, `norma/ledger.jsonl`, `norma/config.json`, más el bloque de protocolo en `AGENTS.md`.
-- **Concurrencia:** escritura secuencial; aprobaciones humanas una a una; sin bloqueos de sistema.
+- **Concurrencia:** decisiones serializadas por workspace con bloqueo de archivo (`.decision.lock`) y diario roll-forward (`.decision-pending.json`); no coordina ramas ni clones distintos (un solo escritor de decisiones por workspace entre ramas).
 
 ## 2. Vista de contexto
 
@@ -177,8 +177,8 @@ sequenceDiagram
 Validaciones al proponer:
 
 - `create`: `rule_id` con formato válido, inexistente en reglas y sin otra propuesta pendiente de creación con el mismo id; título, owner y cuerpo obligatorios.
-- `update`: la regla existe y está activa; cuerpo obligatorio; campos omitidos conservan el valor actual; título por defecto el actual.
-- `deprecate`: la regla existe y está activa; cuerpo opcional (motivo).
+- `update`: la regla existe y está activa; cuerpo obligatorio; campos omitidos conservan el valor actual; título por defecto el actual; la propuesta guarda `base_version` y `base_sha256` de la regla base.
+- `deprecate`: la regla existe y está activa; cuerpo opcional (motivo); la propuesta guarda `base_version` y `base_sha256` de la regla base.
 
 ### 5.4 Revisión, aprobación y rechazo
 
@@ -214,11 +214,14 @@ sequenceDiagram
 - **Camino principal:** todo ocurre en la conversación con el LLM; la persona no escribe comandos. El LLM debe revisar con `norma_review_proposal`, mostrar la propuesta y el diff, obtener confirmación explícita y solo entonces llamar a `norma_approve_proposal` o `norma_reject_proposal` con `confirm: true`, el `review_token` vigente y el nombre indicado. Si falta la revisión o cambia la propuesta o la regla, el servidor responde `revision_requerida` sin escribir.
 - **Camino alternativo equivalente por CLI:** `norma review P-0001`, `norma approve P-0001 --by "Nombre"`, `norma reject P-0001 --by "Nombre" --reason "..."`. Comparte el mismo núcleo.
 - **Confirmación reforzada:** el gate del servidor es `review_token` (revisión previa ligada a propuesta y versión) más `confirm: true`; `confirm: true` no es prueba criptográfica de identidad. La elicitación MCP se evaluó sobre el SDK 1.32.3, que expone `elicitInput`, pero los clientes de prueba no anuncian esa capacidad y no se implementó en esta versión; queda como endurecimiento futuro. Los perfiles `--no-approve`/`--read-only` eliminan las herramientas de decisión en sesiones autónomas.
-- Orden de escritura al aprobar: **(1)** regla, **(2)** ledger, **(3)** estado de la propuesta. Si el proceso muere a mitad, `check` detecta la inconsistencia (ver documento 03, sección 4.4, y documento 05, respuesta ante incidentes).
+- **Serialización y recuperación (v0.1.1):** `approve`/`reject` adquieren el bloqueo de decisión; si otro proceso lo mantiene, responden `bloqueo_ocupado` sin escribir. Bajo el bloqueo cargan la instantánea, revalidan `review_token`, base (`base_version`/`base_sha256`) y ledger, escriben el diario `.decision-pending.json` y aplican regla → ledger → propuesta → borrado del diario. Si el proceso muere a mitad, la siguiente decisión o `norma check` recupera el diario por roll-forward de forma idempotente; si no puede recuperarlo, `check` emite `decision_pendiente`. El bloqueo solo serializa procesos dentro del mismo workspace; entre ramas rige la política single-writer.
+- **Base de la propuesta:** las propuestas `update`/`deprecate` guardan `base_version` y `base_sha256`; si la regla cambió antes de aprobar (o una propuesta antigua no trae base), la decisión falla con `propuesta_desactualizada` sin sobrescribir el cambio aprobado.
+- **Lecturas fail-closed:** si una regla o propuesta no se puede leer o parsear, `search`/`context`/`list`/`show` y las decisiones fallan con `memoria_ilegible` listando los archivos afectados; no se devuelven resultados parciales.
+- Orden de escritura al aprobar: **(1)** diario `.decision-pending.json` (regla, línea de ledger y propuesta decidida), **(2)** regla, **(3)** ledger, **(4)** estado de la propuesta y borrado del diario. Si el proceso muere a mitad, la siguiente decisión o `check` reaplica el diario (roll-forward; ver documento 03, sección 4.5, y documento 05, respuesta ante incidentes).
 
 ### 5.5 Verificación
 
-`norma check` (o la herramienta MCP `norma_check`) es de solo lectura. Recorre configuración, reglas, propuestas y ledger, y devuelve errores/avisos con código estable. Es la herramienta para CI, para el LLM y para la Definición de Hecho. Códigos en el documento 04.
+`norma check` (o la herramienta MCP `norma_check`) es de solo lectura en condiciones normales; si existe un diario `.decision-pending.json` de una decisión interrumpida, intenta recuperarlo (roll-forward) antes de verificar. Recorre configuración, reglas, propuestas y ledger, y devuelve errores/avisos con código estable. Es la herramienta para CI, para el LLM y para la Definición de Hecho. Códigos en los documentos 03 y 04.
 
 ### 5.6 Modelo de workspace: proyecto único y multi-repo
 
@@ -367,8 +370,10 @@ norma-mem/
 | Límite | v0.1 | Mitigación futura (no MVP) |
 |---|---|---|
 | Volumen de reglas | Pensado para decenas–cientos; cada invocación lee todos los `.md` y construye índice en memoria. | Índice persistido opcional, partición por ámbito. |
-| Concurrencia | Sin bloqueos entre procesos; aprobaciones humanas secuenciales; última escritura gana en casos raros. | Bloqueo de archivo o comando único de decisión. |
-| Búsqueda | Léxica; no entiende sinónimos ni semántica. | Sinónimos por regla, sinónimos configurables; embeddings solo como extensión opcional futura. |
+| Concurrencia | Decisiones serializadas dentro de un workspace con bloqueo de archivo `.decision.lock` y diario `.decision-pending.json` (roll-forward en la siguiente decisión o en `check`; `bloqueo_ocupado` si el lock sigue tomado). Entre ramas o clones no hay coordinación: un solo escritor de decisiones por workspace, con procedimiento de merge/recuperación documentado en README y guía. | Ledger apto para ramas (p. ej. un archivo por decisión) e IDs no secuenciales, con ADR, en v0.2. |
+| Propuestas sobre versión antigua | `update`/`deprecate` guardan `base_version`/`base_sha256`; la aprobación falla con `propuesta_desactualizada` si la regla cambió o si una propuesta antigua no trae base, sin perder un cambio aprobado en silencio. | Sin cambios: la base liga la propuesta a la versión revisada. |
+| Archivos ilegibles | Si una regla o propuesta no se puede leer o parsear, las lecturas y decisiones fallan cerradas con `memoria_ilegible` (lista de archivos) en lugar de omitirla; `check` informa del archivo inválido. | Reparar o restaurar el archivo desde Git y verificar con `check`. |
+| Búsqueda | Léxica; no entiende sinónimos ni semántica; `tags` actúa como puente de sinónimos declarado por el autor. | Sinónimos por regla, sinónimos configurables; embeddings solo como extensión opcional futura. |
 | Relaciones y grafo | `relations` (frontmatter) y `tags`/`scope` se almacenan, validan y exponen; no hay consultas de grafo ni recorrido de vecinos. | Comando/herramienta de solo lectura `graph`/`neighbors` sobre las mismas aristas; agrupación por `tags`/`scope`; sin cambio de formato. |
 | Identidad del aprobador | `--by` / `approved_by` es declarativo, no autenticado. | Verificación con firmas Git/PR protegido, o autenticación local. |
 | Confirmación humana vía LLM | El servidor MCP no puede demostrar por sí solo que la persona confirmó; depende de que el LLM siga la instrucción de mostrar el diff y pedir confirmación. | *Elicitation* de MCP cuando el cliente lo soporte; perfiles `--no-approve`/`--read-only` para agentes autónomos; aprobación por CLI o PR protegido cuando se exija separación estricta. |

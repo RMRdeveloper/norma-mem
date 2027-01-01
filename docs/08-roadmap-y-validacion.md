@@ -70,6 +70,11 @@ Las consultas y resultados se guardan en el repositorio para repetir el benchmar
 - Crear regla sin aprobación → `regla_sin_aprobacion`.
 - Propuesta pendiente que apunta a regla inexistente o ya creada → `propuesta_pendiente_obsoleta`.
 - Aprobar dos veces la misma propuesta → `propuesta_no_pendiente` y sin segundo efecto.
+- **B1 — pérdida de cambios:** crear dos propuestas `update`/`deprecate` sobre la misma versión de una regla; al aprobar la primera y luego la segunda, la segunda debe fallar con `propuesta_desactualizada` sin sobrescribir la versión ya aprobada y `check` debe seguir en verde.
+- **B2 — concurrencia:** lanzar varias aprobaciones/rechazos a la vez en el mismo workspace y comprobar que el bloqueo de decisión las serializa: `seq` consecutivos, cadena íntegra, una sola decisión por propuesta y sin escrituras parciales; un bloqueo ocupado responde `bloqueo_ocupado` sin escribir. Si se simula una caída a mitad de la decisión, el diario `.decision-pending.json` debe recuperarse por roll-forward en la siguiente decisión o en `check`, sin duplicar entradas; un diario irrecuperable debe reportarse como `decision_pendiente`.
+- **B3 — regla o propuesta ilegible:** con una regla o propuesta corrupta o ilegible, `search`/`context`/`list`/`show` y las decisiones deben fallar cerradas con `memoria_ilegible` indicando los archivos afectados, sin devolver resultados parciales; `check` debe reportar `regla_invalida`/`propuesta_invalida`; tras reparar el archivo, las lecturas y decisiones deben volver a funcionar.
+
+Estos escenarios están cubiertos por pruebas automatizadas del núcleo y de los adaptadores (`test/base-version.test.ts`, `test/decision-lock.test.ts`, `test/decision-recovery.test.ts`, `test/unreadable-memory.test.ts`, `test/unreadable-memory-mcp.test.ts`), pero su medición de aceptación sobre el binario de release en F12 está pendiente y no se marca como ejecutada.
 
 ### 2.5 Prueba de fluidez MCP-first (usuario simulado en DSH)
 

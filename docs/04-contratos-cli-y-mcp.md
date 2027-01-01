@@ -489,7 +489,7 @@ Esquema de entrada (`z.strictObject`, todas las propiedades descritas en ambos i
 
 ### 3.11 `norma_check`
 
-- Descripción resumida: verifica la integridad de la memoria (configuración, esquemas, relaciones, ledger y deriva) y devuelve `ok`, `errors`, `warnings` y `stats`. Úsala cuando la persona pida verificar, antes de cerrar una tarea de gestión o si sospechas archivos editados o ledger inconsistente; no la uses para leer/buscar reglas ni para decidir propuestas. Es de solo lectura, no recibe argumentos y `ok: false` es un resultado normal, no un error.
+- Descripción resumida: verifica la integridad de la memoria (configuración, esquemas, relaciones, ledger y deriva) y devuelve `ok`, `errors`, `warnings` y `stats`. Úsala cuando la persona pida verificar, antes de cerrar una tarea de gestión o si sospechas archivos editados o ledger inconsistente; no la uses para leer/buscar reglas ni para decidir propuestas. Es de solo lectura en condiciones normales (si existe un diario `.decision-pending.json` de una decisión interrumpida, intenta recuperarlo por roll-forward antes de verificar), no recibe argumentos y `ok: false` es un resultado normal, no un error.
 - Entrada: ninguna. JSON Schema exacto: `{"type":"object","properties":{},"additionalProperties":false}`.
 - Salida: el mismo JSON que `norma check --json`. Un `ok: false` es un resultado válido de la herramienta (no `isError`); el LLM debe resumir los errores y proponer el siguiente paso sin editar archivos a mano.
 - `norma_approve_proposal` y `norma_reject_proposal` verifican token, base y ledger antes de escribir, pero no todas las comprobaciones cruzadas; ejecutar `norma_check` después de un flujo de gestión permite detectar cualquier inconsistencia restante.

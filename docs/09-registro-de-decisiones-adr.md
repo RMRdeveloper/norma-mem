@@ -485,6 +485,34 @@ Estados usados:
 
 ---
 
+## ADR-024 — Integridad de decisiones y contrato MCP en v0.1.1
+
+**Estado:** Aceptada (dueño, 2027-01-01: «procedan», según dictamen de Software Architect).
+
+**Contexto:** la release pública `v0.1.0` quedó expuesta a fallos de integridad reproducidos por la revisión externa y la verificación de Research Desk (2027-01-01): dos propuestas `update` sobre la misma base podían perder en silencio un cambio ya aprobado; aprobaciones simultáneas corrompían el ledger; una regla o propuesta ilegible desaparecía de `search`/`context`/`list`/`show`; dos ramas que deciden en paralelo chocan en IDs de propuesta y `seq`; y la búsqueda léxica no cubre sinónimos. Además, `REG-MCP-001` exigía alinear el contrato MCP (nombres `norma_*`, esquemas estrictos, compuerta de revisión y errores accionables). M3 sigue pendiente de verificación del usuario.
+
+**Decisión:**
+
+- **Base de la propuesta:** las propuestas `update` y `deprecate` guardan `base_version` y `base_sha256` de la regla sobre la que se crean (`create` no los lleva). La aprobación revalida ambos bajo el bloqueo de decisión y rechaza con `propuesta_desactualizada` si la regla cambió o si una propuesta antigua no trae la pareja de campos, sin sobrescribir el cambio ya aprobado.
+- **Bloqueo y diario:** `approve` y `reject` (CLI y MCP) serializan decisiones dentro de un mismo workspace con un bloqueo de archivo exclusivo en `norma/.decision.lock`; si otro proceso lo mantiene, responden `bloqueo_ocupado` sin escribir. Antes de aplicar cambios escriben el diario `norma/.decision-pending.json` (regla si aplica, línea de ledger y propuesta decidida) y luego aplican regla → ledger → propuesta → borrado del diario. Si el proceso muere a mitad, la siguiente decisión o `norma check` reaplica el diario de forma idempotente (roll-forward); si no se puede recuperar, `check` reporta el issue `decision_pendiente`. Ambos archivos son transitorios y no se versionan.
+- **Lecturas fail-closed:** si una regla o propuesta no se puede leer o parsear, las lecturas y decisiones fallan cerradas con `memoria_ilegible` y la lista de archivos afectados, sin devolver resultados parciales ni escribir; `check` sigue informando `regla_invalida`/`propuesta_invalida`. Reparar o restaurar el archivo y volver a ejecutar `check` restablece la operación.
+- **Compuerta MCP alineada con `REG-MCP-001`:** nombres `norma_*` estables, 11 herramientas y perfiles `full`/`--no-approve`/`--read-only` sin cambiar el perfil por defecto; esquemas estrictos y descripciones localizadas; `norma_get_rule` usa `rule_id`; `norma_approve_proposal` y `norma_reject_proposal` exigen `confirm: true` literal y el `review_token` devuelto por `norma_review_proposal` ligado a la propuesta y a la versión/hash actuales de la regla, y responden `revision_requerida` si falta o caduca; errores accionables en `es`/`en-US`. El renombrado de herramientas es incompatible para clientes MCP que usaban los nombres anteriores y exige actualizar su configuración.
+- **Sin cambios de perfil, IDs ni ledger:** se mantiene el perfil MCP completo por defecto, los formatos e IDs (`P-XXXX`, `seq` consecutivo), el ledger y `schema_version`; solo se añaden campos opcionales de base a las propuestas `update`/`deprecate`. El ledger apto para ramas (p. ej. un archivo por decisión) y los IDs no secuenciales se difieren a v0.2 con ADR. Entre ramas rige la política single-writer por workspace: el lock serializa decisiones dentro de un mismo workspace, no entre ramas; ante conflicto se aborta el merge, se conserva la rama integrada y se rehace la decisión de la otra rama como propuesta nueva sobre la rama actualizada.
+- **Alcance documental y versionado:** se documentan posicionamiento y límites (Norma como capa de gobernanza/contexto sobre Git; no autentica identidad, no ejecuta ni verifica código, sin RBAC/SSO ni búsqueda semántica; `check` valida la memoria; `tags` como puente de sinónimos; alcance de F12 con escenarios B1–B3), se registra el estado real en el documento 12, se añade este ADR y se prepara `v0.1.1` en local con Changesets y notas bilingües. No se hace push, tag, release ni publicación en esta tarea.
+- **Límites que no se declaran resueltos:** `REG-MCP-001` queda alineada en contrato, pero su evaluación con modelos débiles (§7) sigue pendiente en F12; M3 sigue pendiente de verificación del usuario; F11 y F12 siguen pendientes; `v0.1.1` es trabajo local y la última release publicada sigue siendo `v0.1.0`.
+
+**Consecuencias:**
+
+- Las decisiones concurrentes dentro de un workspace se serializan y una caída a mitad se recupera sin duplicar entradas; las propuestas `update`/`deprecate` antiguas sin campos base se rechazan con `propuesta_desactualizada` y deben recrearse sobre la versión vigente.
+- Un conflicto entre ramas se resuelve rehaciendo una decisión como propuesta nueva sobre la rama actualizada, no editando el ledger a mano; el ledger apto para ramas queda para v0.2.
+- Los clientes MCP deben actualizar nombres de herramientas a `norma_*`, usar `rule_id` en `norma_get_rule` y obtener el `review_token` con `norma_review_proposal` antes de aprobar o rechazar; los errores nuevos son códigos estables en ambos idiomas.
+- `check` puede escribir al recuperar un diario pendiente (roll-forward) antes de validar; sin diario pendiente es de solo lectura. `.decision.lock` y `.decision-pending.json` no deben versionarse.
+- La aprobación sigue siendo una salvaguarda de protocolo no criptográfica, `check` no valida el código de la aplicación y la búsqueda sigue siendo léxica con `tags` como alias declarados.
+
+**Referencias:** [02 — Arquitectura](02-arquitectura-de-sistema.md) §9, [03 — Modelo de datos y formatos](03-modelo-de-datos-y-formatos.md) §4.5 y §8, [04 — Contratos de CLI y MCP](04-contratos-cli-y-mcp.md), [05 — Gobernanza y seguridad](05-gobernanza-y-seguridad.md) §9, [08 — Validación](08-roadmap-y-validacion.md) §2.4, [12 — RoadMap](12-roadmap-implementacion.md), [13 — Benchmarks](13-benchmarks-y-evaluaciones.md) §5.2, `REG-MCP-001`, ADR-008, ADR-021, ADR-022, ADR-023.
+
+---
+
 ## Resumen de estado
 
 | ADR | Decisión | Estado |
@@ -512,3 +540,4 @@ Estados usados:
 | 021 | Sistema oficial de benchmarks y evaluaciones (documento 13, evidencia reproducible, seis bloques, gates duros, F12 ampliada a 6 días) | Aceptada (usuario, 2027-01-01); umbrales operativos iniciales revisables en M5; enmendada parcialmente por ADR-022 |
 | 022 | Ejecución de benchmarks con DeepSeek Harness (DSH) + MCP de Norma y usuario simulado en fluidez | Aceptada (dueño, 2027-01-01) |
 | 023 | Versionado y changelog con Changesets (paquete privado, etiqueta local `vX.Y.Z`, notas bilingües por `release.yml`) | Aceptada (dueño, 2027-01-01) |
+| 024 | Integridad de decisiones y contrato MCP en v0.1.1 (`base_version`/`base_sha256`, lock + diario roll-forward, lecturas fail-closed, compuerta `review_token`, nombres `norma_*`) | Aceptada (dueño, 2027-01-01: «procedan», según dictamen de Software Architect) |
