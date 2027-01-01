@@ -1,12 +1,12 @@
 # Norma user guide (en-US)
 
-**Version:** 0.1.0 (technical alpha) · **Date:** 2027-01-01
+**Version:** 0.1.1 (technical alpha; local work) · **Date:** 2027-01-01
 
-[Guía de usuario en español (ES)](guia.es.md) · [Main README (ES)](../../README.md) · [README (en-US)](../../README.en-US.md) · [v0.1.0 release notes](../release-notes/v0.1.0.en-US.md)
+[Guía de usuario en español (ES)](guia.es.md) · [Main README (ES)](../../README.md) · [README (en-US)](../../README.en-US.md) · [v0.1.1 release notes (local source)](../release-notes/v0.1.1.en-US.md) · [v0.1.0 release notes](../release-notes/v0.1.0.en-US.md)
 
 Norma is a persistent business-logic memory for coding agents: a readable canon in Markdown and YAML, versioned in Git, that a person reviews and approves and that agents consult before planning or coding. This guide walks through installation on WSL, the first CLI flow, daily chat use through MCP, and artifact verification.
 
-> **Status:** `v0.1.0` is a technical alpha. Implementation F1–F9 is complete and milestone M2 (alpha usable through chat) was validated on 2027-01-01. The F9 gate was covered by an explicit owner decision (2027-01-01); human review of the `en-US` texts and an independent walkthrough of this guide were not executed. The [public release `v0.1.0`](https://github.com/RMRdeveloper/norma-mem/releases/tag/v0.1.0) (F10) is published: Linux/WSL signed with keyless Sigstore and Windows `.exe` unsigned, labeled `unsigned`; M3 (user verification) is pending. Windows signing through SignPath Foundation (F11) and benchmarks (F12) remain pending.
+> **Status:** `v0.1.1` is a technical alpha in local work (P0 integrity, MCP alignment, and documentation), not yet published; the last published release remains `v0.1.0`. Implementation F1–F9 is complete and milestone M2 (alpha usable through chat) was validated on 2027-01-01. The F9 gate was covered by an explicit owner decision (2027-01-01); human review of the `en-US` texts and an independent walkthrough of this guide were not executed. The [public release `v0.1.0`](https://github.com/RMRdeveloper/norma-mem/releases/tag/v0.1.0) (F10) is published: Linux/WSL signed with keyless Sigstore and Windows `.exe` unsigned, labeled `unsigned`; M3 (user verification) is pending. Windows signing through SignPath Foundation (F11) and benchmarks (F12) remain pending.
 
 ## Table of contents
 
@@ -36,6 +36,8 @@ Norma keeps a product's business rules — billing, returns, discounts, approval
 - **Two adapters over one core:** an MCP server over `stdio` (the primary way to manage memory from chat) and an equivalent CLI for scripts, CI, and diagnostics.
 
 Norma is **not** a database, a cloud service, its own LLM, or a vector store. It needs no account, network, Electron/Chromium, or operating cost. Search is local and lexical, with no embeddings and no automatic rule translation. In `v0.1` there are no graph queries: relations are validated and exposed in the data, but they are not traversed as neighbors.
+
+Norma does not replace PR review or authenticate identities: it is a governance and context layer on top of Git. If your team is small, works in a single repo with a protected branch, and agents already follow `AGENTS.md`, `AGENTS.md` plus PR-reviewed rules may be enough; Norma adds value when you need proposals, versions, a verifiable ledger, bilingual search/context with ID and version, or one canon shared across several repos. Norma does not execute rules or verify that application code complies (`check` validates memory), and it offers no RBAC/SSO or semantic search. See the [README](../../README.en-US.md).
 
 ## 2. Requirements and platforms
 
@@ -325,7 +327,7 @@ norma <command> [options]
 | `--lang <es\|en-US>` / `NORMA_LANG` | Interface language. Precedence: `--lang` > `NORMA_LANG` > `config.locale` > `es`. An invalid `NORMA_LANG` warns on `stderr` and falls back to the next source; an invalid `--lang` exits with code `2`. |
 | `--json` | On commands that support it, prints a single JSON document to `stdout`. |
 | `--help`, `help [command]` | General or command help in the active language; it does not require a workspace. |
-| `--version` | Prints `norma 0.1.0` (not translated). |
+| `--version` | Prints `norma 0.1.1` (not translated). |
 | `--` | Ends options; lets a query start with a hyphen. |
 | `NORMA_AUTHOR` | Default proposal author when `--author` is not passed; otherwise `USER`/`USERNAME`; otherwise `"desconocido"`. |
 
@@ -478,6 +480,7 @@ The demo [`examples/demo/`](../../examples/demo/README.en-US.md) is a good start
 - **What does not change with language:** commands, flags, tool names, JSON/frontmatter keys, enum values (`active`, `deprecated`, `pending`, `approved`, `rejected`, `create`, `update`, `deprecate`), relation types, error/issue codes, IDs, hashes, ISO timestamps, and ledger fields. Rules, proposals, and the ledger are not rewritten when the locale changes.
 - **Business content:** each rule is returned in its original language; Norma does not translate rules or keep parallel copies. You can mix Spanish and English rules in the same workspace, as the demo does.
 - **Search:** the shared lexical engine normalizes accents and case, uses Spanish and English stopwords, and applies plural reduction. It is not translation: an English query does not find a Spanish-only rule by synonym unless terms or tags overlap. To improve recall, use consistent `tags` and `scope` and query in the rule's language.
+- **Synonyms via `tags`:** to bridge synonyms without embeddings, add alternative words to `tags` (and their equivalent in the other language if you use it): for example `--tags descuentos,rebajas,promociones,discounts`. If a query finds nothing, the response reminds you not to invent rules and to ask the user or create a proposal.
 - **Changing a workspace's language:** edit `locale` in `norma/config.json`, use `--lang`/`NORMA_LANG` on the invocation, or in the full profile call `norma_init_project` with `locale` over MCP (it updates only `config.locale` and emits `notifications/tools/list_changed` if the client supports it; the tool is hidden from `tools/list` when a workspace already exists). `norma init --lang es` sets the language only when creating the workspace; it does not overwrite an existing `config.json`.
 - **Example:** `norma init --lang es` creates Spanish templates; `norma review P-0001 --lang es` shows the card in Spanish even if the proposal is written in English. An invalid `locale` in `config.json` produces `config_invalida`.
 
@@ -504,6 +507,7 @@ my-product/                  # workspace: one canon, proposals, and ledger
 - **Scope inside the workspace:** use `scope` and `tags` to distinguish areas or repos; for example `scope: [api]` or `scope: [store]`.
 - **Isolation:** unrelated products must use separate workspaces. Do not initialize in a global folder that mixes different domains. To manage two workspaces from one client, configure two MCP entries with different `--root` paths.
 - **Git:** `init` does not run `git init`. In a multi-repo workspace, `norma/` can be its own Git repository so memory is versioned and shared without coupling child repos. Do not hand-edit rules or the ledger: changes go through approved proposals.
+- **Decisions and branches:** a single decision writer per workspace. The `.decision.lock` lock serializes decisions within one local workspace, not across branches or clones; the merge and recovery procedure is in section 11.
 
 ## 11. Governance, integrity, and security
 
@@ -511,13 +515,17 @@ my-product/                  # workspace: one canon, proposals, and ledger
 - **Proposal kinds:** `create` creates a `v1` rule; `update` replaces the given body and metadata while preserving omitted fields and increments the version; `deprecate` marks the rule `deprecated` without deleting its content (it also increments the version).
 - **Ledger:** `norma/ledger.jsonl` holds one JSON entry per decision with `seq`, action, proposal, rule, version, `rule_sha256`, the `prev_hash`/`hash` chain (SHA-256), person, and note. `check` verifies the chain, files, and consistency across rules, proposals, and ledger.
 - **Drift:** hand-editing a rule outside an approved proposal causes drift and `check` detects it (`regla_alterada` or other codes). When an error appears, do not edit `ledger.jsonl` or force hashes: restore from Git or fix it with a proposal.
+- **What `check` validates:** memory integrity (schemas, relations, ledger, drift and proposal↔decision consistency). It does not execute rules or verify that application code complies; adherence is measured in benchmarks and through review and tests. If a `.decision-pending.json` journal exists, `check` tries to recover it by roll-forward before verifying.
+- **Decision integrity (v0.1.1):** `update`/`deprecate` proposals store `base_version` and `base_sha256`; if the rule changed before approval, the decision fails with `propuesta_desactualizada` without overwriting the already approved change. Decisions are serialized per workspace with the `norma/.decision.lock` lock and a `norma/.decision-pending.json` journal that completes (roll-forward) an interrupted decision on the next decision or on `norma check`; a busy lock returns `bloqueo_ocupado` without writing, and if the journal cannot be recovered `check` reports `decision_pendiente`. Both files are transient: do not version them.
+- **Fail-closed reads:** if a rule or proposal cannot be read or parsed, `search`/`context`/`list`/`show` and decisions fail with `memoria_ilegible` listing the affected files; no partial results are returned and nothing is written. Fix or restore the files and run `norma check` again.
+- **Team decisions and branches:** a single decision writer per workspace. The ledger is one chain; two branches approving in parallel conflict in `norma/ledger.jsonl` and proposals. The decision lock serializes decisions within one workspace, not across branches or clones. Do not hand-edit the ledger: if a merge conflicts, abort the merge, keep the branch already integrated, verify with `norma check`, and redo the other branch's decision as a new proposal (`propose` + `approve`) on the updated branch; it gets the next `seq` and the chain stays intact. Run `norma check` in CI on every PR.
 - **Language warnings:** `norma_propose_change` and `norma_review_proposal` may return non-blocking `language_warnings` when authored text contains high-confidence technical signals (code blocks, paths, URLs, identifiers, or implementation jargon). They do not rewrite the proposal or change hashes; they help the person decide whether the text should speak more about the business.
 - **Backups:** use Git to version the workspace. Do not store secrets or personal data in rules or proposals. MCP confirmation and the ledger are local integrity and governance safeguards, not cryptographic authentication against someone who controls the machine.
 - **Privacy and network:** no Norma operation makes network requests; everything runs locally.
 
 ## 12. Artifact and release verification
 
-**Current situation:** the [v0.1.0 release](https://github.com/RMRdeveloper/norma-mem/releases/tag/v0.1.0) is published (2027-01-01) by the `.github/workflows/release.yml` workflow (run 53174188464, green): it includes `norma-linux-x64` signed with keyless Sigstore, `norma-linux-x64.sigstore.json`, `norma-win-x64.exe` **unsigned and explicitly labeled `unsigned`**, `SHA256SUMS`, and `LICENSE`. F11 will add `.exe` signing through SignPath Foundation; M3 (user verification) is pending. Published release notes are in [Spanish](../release-notes/v0.1.0.es.md) and [US English](../release-notes/v0.1.0.en-US.md), and also as the release body on GitHub. The full signing, pipeline, and verification strategy is in [06 — Packaging, signing, and releases](../06-empaquetado-firma-y-releases.md) (sections 3.2, 3.3, and 4.3; in Spanish).
+**Current situation:** the [v0.1.0 release](https://github.com/RMRdeveloper/norma-mem/releases/tag/v0.1.0) is published (2027-01-01) by the `.github/workflows/release.yml` workflow (run 53174188464, green): it includes `norma-linux-x64` signed with keyless Sigstore, `norma-linux-x64.sigstore.json`, `norma-win-x64.exe` **unsigned and explicitly labeled `unsigned`**, `SHA256SUMS`, and `LICENSE`. F11 will add `.exe` signing through SignPath Foundation; M3 (user verification) is pending. Published release notes are in [Spanish](../release-notes/v0.1.0.es.md) and [US English](../release-notes/v0.1.0.en-US.md), and also as the release body on GitHub. The full signing, pipeline, and verification strategy is in [06 — Packaging, signing, and releases](../06-empaquetado-firma-y-releases.md) (sections 3.2, 3.3, and 4.3; in Spanish). The `v0.1.1` notes are prepared in the repository ([en-US](../release-notes/v0.1.1.en-US.md) · [ES](../release-notes/v0.1.1.es.md)); `v0.1.1` is local work not yet published and the last published release remains `v0.1.0`, to whose assets the verification commands in this section apply.
 
 To verify a binary you build locally:
 
@@ -561,8 +569,12 @@ On Windows, compare `certutil -hashfile norma-win-x64.exe SHA256` with `SHA256SU
 | `propuesta_no_pendiente` | The proposal was already approved or rejected; decisions are terminal. Create a new proposal. |
 | `confirmacion_requerida` over MCP | `confirm: true` is missing or the person did not confirm after seeing the summary and diff. Do not skip confirmation. |
 | `revision_requerida` over MCP | The `review_token` is missing or no longer matches because the proposal or the rule changed. Call `norma_review_proposal` with `{"proposal_id":"P-0001"}` first, show the summary and diff, and repeat with the returned token. |
+| `propuesta_desactualizada` | The rule changed since the proposal was created (`base_version`/`base_sha256` no longer match) or the old proposal has no base. Nothing was applied: review the current rule with `norma show` or `norma_get_rule`, create a new proposal with `norma propose` or `norma_propose_change` on the current version, and decide that one. |
+| `bloqueo_ocupado` | Another process holds `norma/.decision.lock` in the same workspace. Nothing was written: wait for the other decision to finish and retry the same approval or rejection; a lock from a dead process is removed when stale. |
+| `memoria_ilegible` | Some rules or proposals cannot be read or parsed; reads and decisions fail closed so they do not return partial results. Run `norma check` to see the files, fix or restore them from Git, and retry. |
+| `decision_pendiente` in `check` | A `.decision-pending.json` journal could not be recovered (invalid journal or lock unavailable). No further changes were applied: inspect `norma/.decision-pending.json` and `norma/.decision.lock`, restore from Git if needed, and run `norma check` again; do not hand-edit the ledger. |
 | `relacion_rota`, `relacion_autoreferencia`, `relacion_duplicada`, `relacion_invalida` | The target does not exist, you point to the rule itself, the type/target pair is repeated, or the type is not in the section 8 list. Fix the proposal. |
-| `check` reports `regla_alterada`, `ledger_invalido`, or another error | Do not hand-edit files. Inspect the code and file reported by `check`, restore from Git if drift was accidental, or create a proposal to formalize the change. |
+| `check` reports `regla_alterada`, `ledger_invalido`, or another error | Do not hand-edit files. Inspect the code and file reported by `check`, restore from Git if drift was accidental, or create a proposal to formalize the change. If it is a merge conflict in the ledger or proposals, abort the merge, keep the branch already integrated, and redo the other branch's decision as a new proposal on the updated branch (section 11). |
 | `config_invalida` | `norma/config.json` has an unsupported `schema_version` or `locale`. Use `1` and `es` or `en-US`. |
 | `search`/`context` do not return an existing rule | Search is lexical: try terms from the title, body, tags, or scope, check that the rule is active (`--include-deprecated` on `search` for deprecated rules), and make sure the query has lexical overlap. |
 | Warning for an invalid `NORMA_LANG` | It is ignored and the search continues with `config.locale` or `es`; use `es` or `en-US`. |
@@ -576,7 +588,7 @@ On 2027-01-01 the owner declared F9 covered. This document records explicitly th
 1. **Human review of the `en-US` texts:** a person fluent in US English would review `README.en-US.md`, `docs/usuario/guia.en-US.md`, `docs/release-notes/v0.1.0.en-US.md`, `examples/demo/README.en-US.md`, and the English messages shown during manual tests. Not executed.
 2. **Independent end-to-end walkthrough of the guide on WSL with the binary:** a person other than the author (or the user) would follow sections 3 through 6 and 12, confirm that the binary installs without Node, run the first-rule flow, try the demo, and verify the links. Not executed; this document only records automated checks and a temporary-copy test run.
 
-Official phase status, evidence, and pending items are in [12 — Implementation RoadMap](../12-roadmap-implementacion.md) (in Spanish). Coverage of the F9 gate is an explicit owner decision; the `v0.1.0` release is published (Linux signed with Sigstore; Windows `unsigned`), M3 remains pending user verification, and F11/F12 are still pending.
+Official phase status, evidence, and pending items are in [12 — Implementation RoadMap](../12-roadmap-implementacion.md) (in Spanish). Coverage of the F9 gate is an explicit owner decision; the `v0.1.0` release is published (Linux signed with Sigstore; Windows `unsigned`), `v0.1.1` is local work not yet published, M3 remains pending user verification, and F11/F12 are still pending.
 
 ## 15. More documentation and license
 
@@ -585,6 +597,7 @@ Official phase status, evidence, and pending items are in [12 — Implementation
 | [Main README (ES)](../../README.md) | Project overview in Spanish |
 | [README (en-US)](../../README.en-US.md) | Project overview in US English |
 | [Guía de usuario (ES)](guia.es.md) | Spanish user guide |
+| [v0.1.1 release notes (ES)](../release-notes/v0.1.1.es.md) · [en-US](../release-notes/v0.1.1.en-US.md) | Integrity and MCP contract changes, limitations, and verification (source in the repository; `v0.1.1` is local work, not yet published) |
 | [v0.1.0 release notes (ES)](../release-notes/v0.1.0.es.md) · [en-US](../release-notes/v0.1.0.en-US.md) | Highlights, artifacts, and verification (published in the `v0.1.0` release) |
 | [03 — Data model and formats](../03-modelo-de-datos-y-formatos.md) | Rules, proposals, relations, ledger, and limits (in Spanish) |
 | [04 — CLI and MCP contracts](../04-contratos-cli-y-mcp.md) | Commands, options, tools, profiles, and errors (in Spanish) |

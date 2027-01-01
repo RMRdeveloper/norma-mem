@@ -7,9 +7,9 @@
 [![Node.js >= 24](https://img.shields.io/badge/Node.js-%3E%3D24-339933)](package.json)
 [![MCP stdio](https://img.shields.io/badge/interfaz-MCP%20stdio-111827)](docs/04-contratos-cli-y-mcp.md)
 
-> **Estado: alpha técnica (`v0.1.0`).** El núcleo, la CLI, el servidor MCP, el soporte multi-repo y los binarios autocontenidos están implementados y revisados (F1–F8). El hito M2 (alpha usable por chat) quedó validado el 2027-01-01: el propietario delegó la demostración en Research Desk, que verificó CI remoto verde en `0347c05`, el binario Linux en WSL sin Node y el `.exe` en Windows sin Node, con smoke de CLI y MCP en `es` y `en-US`. La documentación bilingüe, las notas de release y la demo están completadas en F9; la puerta de F9 queda cubierta por decisión explícita del dueño (2027-01-01), sin que se haya ejecutado la revisión humana de los textos `en-US` ni el recorrido independiente de la guía. La release `v0.1.0` (F10) está publicada en [GitHub Releases](https://github.com/RMRdeveloper/norma-mem/releases/tag/v0.1.0): Linux/WSL firmado con Sigstore keyless y `.exe` Windows `unsigned`; M3 (verificación del usuario) está pendiente. La firma de Windows (F11) y los benchmarks (F12) siguen pendientes. No está listo para producción.
+> **Estado: alpha técnica (`v0.1.1` en trabajo local; última release publicada: `v0.1.0`).** El núcleo, la CLI, el servidor MCP, el soporte multi-repo y los binarios autocontenidos están implementados y revisados (F1–F8). El hito M2 (alpha usable por chat) quedó validado el 2027-01-01: el propietario delegó la demostración en Research Desk, que verificó CI remoto verde en `0347c05`, el binario Linux en WSL sin Node y el `.exe` en Windows sin Node, con smoke de CLI y MCP en `es` y `en-US`. La documentación bilingüe, las notas de release y la demo están completadas en F9; la puerta de F9 queda cubierta por decisión explícita del dueño (2027-01-01), sin que se haya ejecutado la revisión humana de los textos `en-US` ni el recorrido independiente de la guía. La release `v0.1.0` (F10) está publicada en [GitHub Releases](https://github.com/RMRdeveloper/norma-mem/releases/tag/v0.1.0): Linux/WSL firmado con Sigstore keyless y `.exe` Windows `unsigned`; M3 (verificación del usuario) está pendiente. La firma de Windows (F11) y los benchmarks (F12) siguen pendientes. `v0.1.1` reúne en local los arreglos P0 de integridad (base de propuesta, bloqueo de decisión con diario y lecturas fail-closed), la alineación del contrato MCP con `REG-MCP-001` y la documentación; todavía no se ha publicado ni etiquetado y M3 sigue pendiente de verificación del usuario. No está listo para producción.
 >
-> **Idioma:** esta portada está en español; [README.en-US.md](README.en-US.md) es la versión en inglés de EE. UU. Guías de usuario: [español](docs/usuario/guia.es.md) · [en-US](docs/usuario/guia.en-US.md). Notas de release: [v0.1.0 (ES)](docs/release-notes/v0.1.0.es.md) · [en-US](docs/release-notes/v0.1.0.en-US.md).
+> **Idioma:** esta portada está en español; [README.en-US.md](README.en-US.md) es la versión en inglés de EE. UU. Guías de usuario: [español](docs/usuario/guia.es.md) · [en-US](docs/usuario/guia.en-US.md). Notas de release: [v0.1.1 (ES)](docs/release-notes/v0.1.1.es.md) · [en-US](docs/release-notes/v0.1.1.en-US.md) (fuente local; `v0.1.1` aún sin publicar) · [v0.1.0 (ES)](docs/release-notes/v0.1.0.es.md) · [en-US](docs/release-notes/v0.1.0.en-US.md) (publicada).
 
 ## Tabla de contenidos
 
@@ -45,14 +45,30 @@ Principios de diseño:
 - **Determinista y ligero:** búsqueda léxica en memoria, sin embeddings, sin base de datos, sin LLM propio y sin Electron/Chromium.
 - **Bilingüe desde el diseño:** interfaz, mensajes y plantillas en `es` y `en-US`; la búsqueda entiende ambos idiomas sin traducir las reglas.
 
+### ¿Cuándo basta AGENTS.md + PR y cuándo aporta Norma?
+
+Norma es una capa de gobernanza y contexto sobre Git: complementa la revisión por PR, no la sustituye. **Si tu equipo es pequeño, trabaja en un solo repositorio, ya tiene rama protegida y CI, y los agentes obedecen `AGENTS.md`**, puede bastar con un `AGENTS.md` y una carpeta de reglas en Markdown revisada por PR: tenéis canon legible, `git diff`, historial y revisión humana sin instalar nada más.
+
+**Norma aporta valor cuando necesitas, además:**
+
+- un ciclo explícito de propuesta → revisión con diff → aprobación o rechazo registrado en un ledger encadenado y verificable con `norma check`;
+- versión por regla y relaciones tipadas (`depends_on`, `exception_to`, `supersedes`…);
+- búsqueda y contexto deterministas y bilingües (`es`/`en-US`) que devuelven las reglas con su ID y versión;
+- un workspace con varios repos compartiendo un canon;
+- gestionar la memoria desde el chat vía MCP (con la CLI como alternativa) y un bloque de protocolo listo para los agentes.
+
+**Lo que Norma no hace (v0.1):** no autentica la identidad de quien aprueba —la confirmación MCP y `--by`/`approved_by` son declaraciones; para control fuerte usa rama protegida, commits firmados y `norma check` en CI—, no ejecuta reglas ni verifica que el código las cumpla (`check` valida la memoria), no ofrece RBAC/SSO ni búsqueda semántica. Ver [07 — Estrategia y competencia](docs/07-estrategia-y-competencia.md).
+
 ## Qué incluye
 
-| Capacidad | Estado en `v0.1.0` |
+| Capacidad | Estado en `v0.1.1` |
 |---|---|
 | Canon en `norma/rules/*.md` con frontmatter YAML y versión por regla | Implementado |
 | Propuestas `create`, `update`, `deprecate` con diff antes de decidir | Implementado |
 | Libro de decisiones `norma/ledger.jsonl` con cadena de hashes SHA-256 | Implementado |
 | Verificación integral con `check`: esquemas, relaciones, ledger y deriva | Implementado |
+| Integridad de decisiones: base `base_version`/`base_sha256`, bloqueo `.decision.lock`, diario roll-forward y lecturas fail-closed (`memoria_ilegible`) | Implementado en `v0.1.1` (trabajo local) |
+| Contrato MCP alineado con `REG-MCP-001`: herramientas `norma_*`, esquemas estrictos, compuerta `review_token` y errores accionables | Implementado en `v0.1.1` (trabajo local); evaluación con modelos débiles pendiente en F12 |
 | Relaciones tipadas entre reglas: `depends_on`, `exception_to`, `supersedes`, `refines`, `part_of`, `related_to` | Implementado |
 | Búsqueda léxica bilingüe (`es` / `en-US`) y contexto listo para un plan | Implementado |
 | Workspace único o carpeta madre multi-repo con detección ascendente | Implementado |
@@ -62,7 +78,7 @@ Principios de diseño:
 | Binarios Node SEA para Linux x64 y Windows x64 | Implementado; publicados en `v0.1.0` (Linux firmado con Sigstore; Windows `unsigned`) |
 | CI en GitHub Actions con quality gate y smoke de binarios | Configurado |
 | README, guía de usuario y notas de release bilingües; workspace de ejemplo | Completado en F9; puerta cubierta por decisión del dueño (2027-01-01); revisión humana de `en-US` y recorrido independiente no ejecutados |
-| Release pública, firma y benchmark | F10 completada: [`v0.1.0` publicada](https://github.com/RMRdeveloper/norma-mem/releases/tag/v0.1.0) el 2027-01-01 (M3 pendiente de verificación del usuario); firma Windows (F11) y benchmark (F12) pendientes |
+| Release pública, firma y benchmark | F10 completada: [`v0.1.0` publicada](https://github.com/RMRdeveloper/norma-mem/releases/tag/v0.1.0) el 2027-01-01 (M3 pendiente de verificación del usuario); `v0.1.1` preparada en local y aún sin publicar; firma Windows (F11) y benchmark (F12) pendientes |
 
 ## Arquitectura en una vista
 
@@ -281,7 +297,7 @@ La persona solo conversa y confirma; el LLM elige y ejecuta las herramientas. El
 ## Demo y guía de usuario
 
 - **Guía de usuario (ES):** [docs/usuario/guia.es.md](docs/usuario/guia.es.md) · **User guide (en-US):** [docs/usuario/guia.en-US.md](docs/usuario/guia.en-US.md). Incluyen instalación en WSL, primer flujo, configuración MCP por cliente, conversación de ejemplo, referencia de la CLI, relaciones, multi-repo, idioma, verificación de artefactos y solución de problemas.
-- **Notas de release (publicadas en la release [`v0.1.0`](https://github.com/RMRdeveloper/norma-mem/releases/tag/v0.1.0); fuente en el repositorio):** [v0.1.0 (ES)](docs/release-notes/v0.1.0.es.md) · [v0.1.0 (en-US)](docs/release-notes/v0.1.0.en-US.md).
+- **Notas de release:** [v0.1.1 (ES)](docs/release-notes/v0.1.1.es.md) · [en-US](docs/release-notes/v0.1.1.en-US.md) (fuente en el repositorio; `v0.1.1` es trabajo local y aún no está publicada). **Publicadas en la release [`v0.1.0`](https://github.com/RMRdeveloper/norma-mem/releases/tag/v0.1.0):** [v0.1.0 (ES)](docs/release-notes/v0.1.0.es.md) · [v0.1.0 (en-US)](docs/release-notes/v0.1.0.en-US.md).
 - **Workspace de ejemplo:** [`examples/demo/`](examples/demo/README.md) (en inglés: [README.en-US.md](examples/demo/README.en-US.md)). Es un workspace Norma real fuera de cualquier `norma/` del producto, con 7 reglas activas en español e inglés, 5 tipos de relación, una regla en v2, 12 propuestas (3 pendientes) y 9 entradas de ledger. Los datos son ficticios.
 
 Para probar la demo sin modificar el repositorio:
@@ -366,6 +382,19 @@ Las facturas se emiten el último día hábil de cada mes.
 - `create` crea una regla `v1`; `update` sustituye cuerpo y metadatos conservando los omitidos y aumenta la versión; `deprecate` marca la regla como `deprecated` sin borrar su contenido.
 - `norma/ledger.jsonl` contiene una entrada JSON por decisión, con `seq`, acción, propuesta, regla, versión, hash de la regla y cadena `prev_hash`/`hash` (SHA-256). `check` verifica la cadena, los archivos y la coherencia entre reglas, propuestas y ledger.
 - Las decisiones son terminales: una propuesta decidida no se reabre; se crea otra propuesta.
+- Las propuestas `update`/`deprecate` guardan `base_version` y `base_sha256` de la regla; si la regla cambió antes de aprobar, la decisión falla con `propuesta_desactualizada` sin sobrescribir el cambio ya aprobado.
+- Las decisiones se serializan por workspace con un bloqueo de archivo (`norma/.decision.lock`) y un diario roll-forward (`norma/.decision-pending.json`): una decisión interrumpida se completa en la siguiente decisión o en `norma check`; un bloqueo ocupado devuelve `bloqueo_ocupado` y ambos archivos son transitorios (no se versionan).
+- Si una regla o propuesta no se puede leer o parsear, `search`/`context`/`list`/`show` y las decisiones fallan cerradas con `memoria_ilegible` y los archivos afectados, en lugar de omitirla en silencio.
+
+**Qué valida `check` (y qué no):** verifica la integridad de la memoria —configuración, esquemas de reglas y propuestas, relaciones, cadena del ledger, deriva de reglas y coherencia entre propuestas y decisiones—. No ejecuta reglas ni comprueba que el código de tu aplicación las cumpla: la adherencia del agente se evalúa en los benchmarks y con revisión de código y pruebas del proyecto.
+
+### Decisiones en equipo y ramas (v0.1)
+
+Un workspace tiene **un solo escritor de decisiones**. El ledger es una cadena única: si dos ramas crean o aprueban propuestas en paralelo, asignan el mismo número de propuesta y el mismo `seq` y chocarán al fusionarse. El bloqueo `.decision.lock` de `v0.1.1` serializa decisiones dentro de un mismo workspace, pero no entre ramas ni clones. Mientras no exista un ledger apto para ramas (v0.2):
+
+- aprueba en `main` o integra tu rama antes de decidir; si dos ramas tienen decisiones pendientes, integra una y vuelve a proponer y decidir la otra sobre la rama actualizada;
+- si un merge produce conflicto en `norma/ledger.jsonl` o en `norma/proposals/`, no edites el ledger a mano ni fuerces hashes: aborta el merge, conserva la versión de la rama ya integrada, comprueba con `norma check` y rehaz la decisión de la otra rama como una propuesta nueva (`propose` + `approve`) sobre la rama actualizada; recibe el siguiente `seq` y deja la cadena íntegra;
+- ejecuta `norma check` en CI en cada PR.
 
 El contrato completo de formatos, límites, invariantes y códigos de `check` está en [03 — Modelo de datos y formatos](docs/03-modelo-de-datos-y-formatos.md).
 
@@ -407,6 +436,7 @@ La demo [`examples/demo/`](examples/demo/README.md) declara `exception_to`, `par
 - **Qué se localiza:** ayuda y mensajes de CLI, errores, descripciones e instrucciones de MCP, plantillas `AGENTS.md` y `norma/README.md`, textos legibles de salida, README, guía de usuario y notas de release.
 - **Qué no cambia:** comandos, flags, nombres de herramientas, claves JSON/frontmatter, valores de enum, tipos de relación, códigos de error/issue, IDs, hashes y campos del ledger.
 - **Reglas:** el cuerpo de una regla se devuelve tal cual en su idioma original. La búsqueda léxica soporta consultas y documentos en `es` y `en-US`, con stopwords y reducción de plurales propios; no traduce reglas ni usa un modelo. Puedes mezclar reglas en ambos idiomas en un mismo workspace.
+- **Búsqueda léxica: límites y sinónimos con `tags`:** no entiende sinónimos ni traduce consultas entre idiomas. Para que una consulta con otras palabras encuentre la regla, añade esos sinónimos a `tags` (por ejemplo `--tags descuentos,rebajas,promociones`; si quieres cubrir también una consulta en el otro idioma, incluye el término en ese idioma, p. ej. `discounts`). `tags` pesa en la búsqueda y actúa como alias. Una consulta sin coincidencia devuelve `not_found: true` con el aviso de no inventar reglas: reformula, revisa `tags`/`scope`, pregunta al usuario o crea una propuesta.
 - **Cambiar el idioma:** edita `locale` en `norma/config.json`, usa `--lang`/`NORMA_LANG`, o en el perfil completo llama a `norma_init_project` con `locale` desde MCP (la herramienta se oculta de `tools/list` cuando ya existe workspace). El cambio no modifica reglas, propuestas, ledger ni hashes. `norma init --lang en-US` fija el idioma solo al crear el workspace; no sobrescribe un `config.json` existente.
 
 Guías: [español](docs/usuario/guia.es.md) · [en-US](docs/usuario/guia.en-US.md). Detalle técnico: [11 — Internacionalización](docs/11-internacionalizacion.md). La puerta de F9 quedó cubierta por decisión explícita del dueño (2027-01-01); la revisión humana de los textos `en-US` y el recorrido independiente de la guía no se ejecutaron.
@@ -437,6 +467,8 @@ cosign verify-blob norma-linux-x64 \
 En Windows: `certutil -hashfile norma-win-x64.exe SHA256` y compara con `SHA256SUMS`. El `.exe` de `v0.1.0` se publicó **sin firmar (`unsigned`)** y etiquetado como tal: no lo presentes como firmado; `signtool verify /pa /v norma-win-x64.exe` solo aplica cuando una release esté firmada por SignPath Foundation (F11). SmartScreen puede mostrar avisos.
 
 Documentación de firma y verificación: [06 — Empaquetado, firma y releases](docs/06-empaquetado-firma-y-releases.md) (secciones 3.2, 3.3 y 4.3). Novedades y artefactos publicados en [`v0.1.0`](https://github.com/RMRdeveloper/norma-mem/releases/tag/v0.1.0); fuente bilingüe: [notas de release v0.1.0 (ES)](docs/release-notes/v0.1.0.es.md) · [en-US](docs/release-notes/v0.1.0.en-US.md). Procedimiento paso a paso en la guía: [Verificación de artefactos y releases (ES)](docs/usuario/guia.es.md#12-verificación-de-artefactos-y-releases).
+
+Las notas bilingües de `v0.1.1` están en el repositorio ([ES](docs/release-notes/v0.1.1.es.md) · [en-US](docs/release-notes/v0.1.1.en-US.md)); `v0.1.1` es la versión local en preparación y la última release publicada sigue siendo `v0.1.0`, cuyos activos y comandos se describen en esta sección.
 
 ## Desarrollo y calidad
 
@@ -485,6 +517,7 @@ Convenciones: TypeScript estricto; núcleo funcional con adaptadores delgados; `
 | M2 | Revisión de la alpha usable por chat | **Validada el 2027-01-01** por demostración delegada en Research Desk: CI remoto verde en `0347c05`, binario Linux en WSL sin Node, `.exe` en Windows sin Node y smoke CLI/MCP en `es` y `en-US` |
 | F9 | Documentación bilingüe de usuario, guía, notas de release y demo | **Completada; puerta cubierta por decisión explícita del dueño (2027-01-01)**; revisión humana de `en-US` y recorrido independiente de la guía no ejecutados |
 | F10 | Release `v0.1.0` Linux con Sigstore y `SHA256SUMS` | **Completada; [`v0.1.0` publicada](https://github.com/RMRdeveloper/norma-mem/releases/tag/v0.1.0) el 2027-01-01** (run `53174188464` y CI `53174181771` en verde; 5 activos; checksums y firma Sigstore verificados en carpeta limpia); M3 pendiente de verificación del usuario |
+| `v0.1.1` (trabajo local) | Integridad P0 (base, lock/diario, lecturas fail-closed), alineación MCP `REG-MCP-001` y documentación | **Preparada en local; sin publicar** (versionado con Changesets; M3 pendiente de verificación del usuario; F11/F12 pendientes) |
 | F11 | Firma del `.exe` de Windows con SignPath Foundation | Pendiente |
 | F12 | Benchmarks, evaluaciones y prueba de fluidez MCP-first | Pendiente (plan operativo en el documento 13; ejecución en DSH + MCP con usuario simulado, ADR-022) |
 
@@ -508,6 +541,7 @@ El plan oficial, con tareas, puertas, hitos y evidencia, es [12 — RoadMap de i
 | [12 — RoadMap de implementación](docs/12-roadmap-implementacion.md) | Fases F0–F12, hitos, puertas y tablero de avance |
 | [13 — Benchmarks y evaluaciones](docs/13-benchmarks-y-evaluaciones.md) | Protocolo de benchmarks, evaluaciones con modelos y evidencia reproducible (DSH + MCP, usuario simulado) |
 | [Guía de usuario (ES)](docs/usuario/guia.es.md) · [en-US](docs/usuario/guia.en-US.md) | Instalación en WSL, uso por chat MCP, referencia CLI, demo y verificación |
+| [Notas de release v0.1.1 (ES)](docs/release-notes/v0.1.1.es.md) · [en-US](docs/release-notes/v0.1.1.en-US.md) | Cambios de integridad y contrato MCP, limitaciones y verificación (fuente en el repositorio; `v0.1.1` es trabajo local, aún sin publicar) |
 | [Notas de release v0.1.0 (ES)](docs/release-notes/v0.1.0.es.md) · [en-US](docs/release-notes/v0.1.0.en-US.md) | Novedades, artefactos, verificación y limitaciones (publicadas en la release `v0.1.0`) |
 | [CHANGELOG.md](CHANGELOG.md) | Historial de versiones generado por Changesets a partir de los changesets |
 | [Demo de ejemplo](examples/demo/README.md) · [en-US](examples/demo/README.en-US.md) | Workspace para probar reglas ES/EN, relaciones, propuestas y ledger |
