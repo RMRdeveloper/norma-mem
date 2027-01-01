@@ -6,7 +6,7 @@
 
 Norma is a persistent business-logic memory for coding agents: a readable canon in Markdown and YAML, versioned in Git, that a person reviews and approves and that agents consult before planning or coding. This guide walks through installation on WSL, the first CLI flow, daily chat use through MCP, and artifact verification.
 
-> **Status:** `v0.1.0` is a technical alpha. Implementation F1–F9 is complete and milestone M2 (alpha usable through chat) was validated on 2027-01-01. The F9 gate was covered by an explicit owner decision (2027-01-01); human review of the `en-US` texts and an independent walkthrough of this guide were not executed. The public release (F10) is pending authorization: the publication workflow is being prepared locally. There are no published binaries on GitHub Releases yet: until the release is published, binaries are built from source.
+> **Status:** `v0.1.0` is a technical alpha. Implementation F1–F9 is complete and milestone M2 (alpha usable through chat) was validated on 2027-01-01. The F9 gate was covered by an explicit owner decision (2027-01-01); human review of the `en-US` texts and an independent walkthrough of this guide were not executed. The public release (F10) is pending authorization: the publication workflow is prepared locally. There are no published binaries on GitHub Releases yet: until the release is published, binaries are built from source.
 
 ## Table of contents
 
@@ -505,7 +505,7 @@ my-product/                  # workspace: one canon, proposals, and ledger
 
 ## 12. Artifact and release verification
 
-**Current situation:** there are no public releases yet. The `.github/workflows/release.yml` workflow is prepared locally (F10), but it has not been executed or published: it requires express owner authorization. Once `v0.1.0` is published on Linux/WSL it will include `SHA256SUMS` and a keyless Sigstore signature; F11 will add `.exe` signing through SignPath Foundation. The Windows `.exe` in `v0.1.0` will be published unsigned and explicitly labeled `unsigned`. Release notes are prepared (publication pending) in [Spanish](../release-notes/v0.1.0.es.md) and [US English](../release-notes/v0.1.0.en-US.md). The full signing, pipeline, and verification strategy is in [06 — Packaging, signing, and releases](../06-empaquetado-firma-y-releases.md) (sections 3.2, 3.3, and 4.3; in Spanish).
+**Current situation:** there are no public releases yet. The `.github/workflows/release.yml` workflow is prepared locally (F10), but it has not been executed or published: it requires express owner authorization. Once `v0.1.0` is published on Linux/WSL it will include `SHA256SUMS` and a keyless Sigstore signature; F11 will add `.exe` signing through SignPath Foundation. The Windows `.exe` in `v0.1.0` will be published unsigned and explicitly labeled `unsigned`. Release notes are ready to publish with the release (publication remains pending owner authorization) in [Spanish](../release-notes/v0.1.0.es.md) and [US English](../release-notes/v0.1.0.en-US.md). The full signing, pipeline, and verification strategy is in [06 — Packaging, signing, and releases](../06-empaquetado-firma-y-releases.md) (sections 3.2, 3.3, and 4.3; in Spanish).
 
 While there is no release, verify what you build locally:
 
@@ -572,7 +572,7 @@ Official phase status, evidence, and pending items are in [12 — Implementation
 | [Main README (ES)](../../README.md) | Project overview in Spanish |
 | [README (en-US)](../../README.en-US.md) | Project overview in US English |
 | [Guía de usuario (ES)](guia.es.md) | Spanish user guide |
-| [v0.1.0 release notes (ES)](../release-notes/v0.1.0.es.md) · [en-US](../release-notes/v0.1.0.en-US.md) | Highlights, artifacts, and verification (prepared; publication pending authorization) |
+| [v0.1.0 release notes (ES)](../release-notes/v0.1.0.es.md) · [en-US](../release-notes/v0.1.0.en-US.md) | Highlights, artifacts, and verification (notes ready to publish; release publication pending owner authorization) |
 | [03 — Data model and formats](../03-modelo-de-datos-y-formatos.md) | Rules, proposals, relations, ledger, and limits (in Spanish) |
 | [04 — CLI and MCP contracts](../04-contratos-cli-y-mcp.md) | Commands, options, tools, profiles, and errors (in Spanish) |
 | [05 — Governance and security](../05-gobernanza-y-seguridad.md) | Trust model, threats, and limits (in Spanish) |

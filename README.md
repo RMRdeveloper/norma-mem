@@ -62,7 +62,7 @@ Principios de diseño:
 | Binarios Node SEA para Linux x64 y Windows x64 | Implementado; sin release publicada todavía |
 | CI en GitHub Actions con quality gate y smoke de binarios | Configurado |
 | README, guía de usuario y notas de release bilingües; workspace de ejemplo | Completado en F9; puerta cubierta por decisión del dueño (2027-01-01); revisión humana de `en-US` y recorrido independiente no ejecutados |
-| Release pública, firma y benchmark | F10 preparado en local (workflow de release y notas), publicación pendiente de autorización del dueño; firma Windows (F11) y benchmark (F12) pendientes |
+| Release pública, firma y benchmark | F10 preparado en local (workflow de release y notas listas para publicarse), publicación pendiente de autorización del dueño; firma Windows (F11) y benchmark (F12) pendientes |
 
 ## Arquitectura en una vista
 
@@ -270,7 +270,7 @@ La persona solo conversa y confirma; el LLM elige y ejecuta las herramientas. El
 ## Demo y guía de usuario
 
 - **Guía de usuario (ES):** [docs/usuario/guia.es.md](docs/usuario/guia.es.md) · **User guide (en-US):** [docs/usuario/guia.en-US.md](docs/usuario/guia.en-US.md). Incluyen instalación en WSL, primer flujo, configuración MCP por cliente, conversación de ejemplo, referencia de la CLI, relaciones, multi-repo, idioma, verificación de artefactos y solución de problemas.
-- **Notas de release (preparadas para F10; publicación pendiente de autorización):** [v0.1.0 (ES)](docs/release-notes/v0.1.0.es.md) · [v0.1.0 (en-US)](docs/release-notes/v0.1.0.en-US.md).
+- **Notas de release (listas para publicarse como cuerpo de la release; publicación de la release pendiente de autorización del dueño):** [v0.1.0 (ES)](docs/release-notes/v0.1.0.es.md) · [v0.1.0 (en-US)](docs/release-notes/v0.1.0.en-US.md).
 - **Workspace de ejemplo:** [`examples/demo/`](examples/demo/README.md) (en inglés: [README.en-US.md](examples/demo/README.en-US.md)). Es un workspace Norma real fuera de cualquier `norma/` del producto, con 7 reglas activas en español e inglés, 5 tipos de relación, una regla en v2, 12 propuestas (3 pendientes) y 9 entradas de ledger. Los datos son ficticios.
 
 Para probar la demo sin modificar el repositorio:
@@ -425,7 +425,7 @@ cosign verify-blob norma-linux-x64 \
 
 En Windows: `certutil -hashfile norma-win-x64.exe SHA256` y compara con `SHA256SUMS`. El `.exe` de `v0.1.0` se publica **sin firmar (`unsigned`)** y etiquetado como tal: no lo presentes como firmado; `signtool verify /pa /v norma-win-x64.exe` solo aplica cuando una release esté firmada por SignPath Foundation (F11). SmartScreen puede mostrar avisos.
 
-Documentación de firma y verificación: [06 — Empaquetado, firma y releases](docs/06-empaquetado-firma-y-releases.md) (secciones 3.2, 3.3 y 4.3). Novedades y artefactos de la release (pendiente de publicación): [notas de release v0.1.0 (ES)](docs/release-notes/v0.1.0.es.md) · [en-US](docs/release-notes/v0.1.0.en-US.md). Procedimiento paso a paso en la guía: [Verificación de artefactos y releases (ES)](docs/usuario/guia.es.md#12-verificación-de-artefactos-y-releases).
+Documentación de firma y verificación: [06 — Empaquetado, firma y releases](docs/06-empaquetado-firma-y-releases.md) (secciones 3.2, 3.3 y 4.3). Novedades y artefactos de la release (notas listas para publicarse; publicación de la release pendiente de autorización del dueño): [notas de release v0.1.0 (ES)](docs/release-notes/v0.1.0.es.md) · [en-US](docs/release-notes/v0.1.0.en-US.md). Procedimiento paso a paso en la guía: [Verificación de artefactos y releases (ES)](docs/usuario/guia.es.md#12-verificación-de-artefactos-y-releases).
 
 ## Desarrollo y calidad
 
@@ -470,7 +470,7 @@ Convenciones: TypeScript estricto; núcleo funcional con adaptadores delgados; `
 | F7–F8 | Contrato, integridad, multi-repo y binarios SEA Linux/Windows | Completadas y revisadas |
 | M2 | Revisión de la alpha usable por chat | **Validada el 2027-01-01** por demostración delegada en Research Desk: CI remoto verde en `0347c05`, binario Linux en WSL sin Node, `.exe` en Windows sin Node y smoke CLI/MCP en `es` y `en-US` |
 | F9 | Documentación bilingüe de usuario, guía, notas de release y demo | **Completada; puerta cubierta por decisión explícita del dueño (2027-01-01)**; revisión humana de `en-US` y recorrido independiente de la guía no ejecutados |
-| F10 | Release `v0.1.0` Linux con Sigstore y `SHA256SUMS` | **Preparada en local; publicación pendiente de autorización del dueño** (workflow, notas y verificación listos; sin push, tag ni release) |
+| F10 | Release `v0.1.0` Linux con Sigstore y `SHA256SUMS` | **Preparada en local; publicación pendiente de autorización del dueño** (workflow, notas listas para publicarse y verificación listos; sin push, tag ni release) |
 | F11 | Firma del `.exe` de Windows con SignPath Foundation | Pendiente |
 | F12 | Benchmarks, evaluaciones y prueba de fluidez MCP-first | Pendiente (plan operativo en el documento 13; ejecución en DSH + MCP con usuario simulado, ADR-022) |
 
@@ -494,7 +494,7 @@ El plan oficial, con tareas, puertas, hitos y evidencia, es [12 — RoadMap de i
 | [12 — RoadMap de implementación](docs/12-roadmap-implementacion.md) | Fases F0–F12, hitos, puertas y tablero de avance |
 | [13 — Benchmarks y evaluaciones](docs/13-benchmarks-y-evaluaciones.md) | Protocolo de benchmarks, evaluaciones con modelos y evidencia reproducible (DSH + MCP, usuario simulado) |
 | [Guía de usuario (ES)](docs/usuario/guia.es.md) · [en-US](docs/usuario/guia.en-US.md) | Instalación en WSL, uso por chat MCP, referencia CLI, demo y verificación |
-| [Notas de release v0.1.0 (ES)](docs/release-notes/v0.1.0.es.md) · [en-US](docs/release-notes/v0.1.0.en-US.md) | Novedades, artefactos previstos, verificación y limitaciones (notas preparadas; publicación pendiente) |
+| [Notas de release v0.1.0 (ES)](docs/release-notes/v0.1.0.es.md) · [en-US](docs/release-notes/v0.1.0.en-US.md) | Novedades, artefactos de la release, verificación y limitaciones (notas listas para publicarse; publicación de la release pendiente de autorización del dueño) |
 | [Demo de ejemplo](examples/demo/README.md) · [en-US](examples/demo/README.en-US.md) | Workspace para probar reglas ES/EN, relaciones, propuestas y ledger |
 
 La documentación de arquitectura está en español durante `v0.1`. La documentación de usuario existe en `es` y `en-US`; la puerta de F9 quedó cubierta por decisión explícita del dueño (2027-01-01) sin que se ejecutaran la revisión humana de los textos `en-US` ni el recorrido independiente de la guía.

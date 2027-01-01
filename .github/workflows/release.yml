@@ -163,6 +163,14 @@ jobs:
           en="docs/release-notes/${tag}.en-US.md"
           test -f "$es"
           test -f "$en"
+          if grep -Ein 'todavía no publicada|no publicada|no existe todavía una release|sin release publicada|mientras no hay release publicada|publicación pendiente|pendiente de autorización|autorización expresa|todavía no están disponibles|no están disponibles|se adjuntarán cuando|no se ha ejecutado ni publicado' "$es"; then
+            echo "ERROR: $es must be publication-ready and cannot state that the release or its artifacts are unpublished or pending authorization." >&2
+            exit 1
+          fi
+          if grep -Ein 'not published yet|there is no public release yet|no release published yet|while no release is published|publication pending|pending express authorization|pending owner authorization|pending authorization|express owner authorization|not available yet|they are not available yet|will be attached when|has not been executed or published' "$en"; then
+            echo "ERROR: $en must be publication-ready and cannot state that the release or its artifacts are unpublished or pending authorization." >&2
+            exit 1
+          fi
           {
             printf '# Norma %s — Notas de release / Release notes\n\n' "$tag"
             cat "$es"

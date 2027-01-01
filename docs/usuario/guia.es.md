@@ -6,7 +6,7 @@
 
 Norma es una memoria persistente de lógica de negocio para agentes de código: un canon legible en Markdown y YAML, versionado en Git, que una persona revisa y aprueba y que los agentes consultan antes de planificar o programar. Esta guía recorre la instalación en WSL, el primer flujo con la CLI, el uso diario por chat con MCP y la verificación de artefactos.
 
-> **Estado:** `v0.1.0` es una alpha técnica. La implementación F1–F9 está completada y el hito M2 (alpha usable por chat) quedó validado el 2027-01-01. La puerta de F9 quedó cubierta por decisión explícita del dueño (2027-01-01); la revisión humana de los textos `en-US` y el recorrido independiente de esta guía no se ejecutaron. La release pública (F10) está pendiente de autorización: el workflow de publicación se prepara en local. Todavía no hay binarios publicados en GitHub Releases: hasta publicar la release se construyen desde el código fuente.
+> **Estado:** `v0.1.0` es una alpha técnica. La implementación F1–F9 está completada y el hito M2 (alpha usable por chat) quedó validado el 2027-01-01. La puerta de F9 quedó cubierta por decisión explícita del dueño (2027-01-01); la revisión humana de los textos `en-US` y el recorrido independiente de esta guía no se ejecutaron. La release pública (F10) está pendiente de autorización: el workflow de publicación está preparado en local. Todavía no hay binarios publicados en GitHub Releases: hasta publicar la release se construyen desde el código fuente.
 
 ## Tabla de contenidos
 
@@ -505,7 +505,7 @@ mi-producto/                 # workspace: un solo canon, propuestas y ledger
 
 ## 12. Verificación de artefactos y releases
 
-**Situación actual:** no hay releases públicas todavía. El workflow `.github/workflows/release.yml` está preparado en local (F10), pero no se ha ejecutado ni publicado: requiere autorización expresa del dueño. Cuando se publique `v0.1.0` en Linux/WSL llevará `SHA256SUMS` y firma Sigstore keyless; F11 añadirá la firma del `.exe` con SignPath Foundation. El `.exe` de Windows de `v0.1.0` se publicará sin firmar y etiquetado explícitamente como `unsigned`. Las notas de release están preparadas (publicación pendiente) en [español](../release-notes/v0.1.0.es.md) e [inglés de EE. UU.](../release-notes/v0.1.0.en-US.md). La estrategia completa de firma, pipeline y verificación está en [06 — Empaquetado, firma y releases](../06-empaquetado-firma-y-releases.md) (secciones 3.2, 3.3 y 4.3).
+**Situación actual:** no hay releases públicas todavía. El workflow `.github/workflows/release.yml` está preparado en local (F10), pero no se ha ejecutado ni publicado: requiere autorización expresa del dueño. Cuando se publique `v0.1.0` en Linux/WSL llevará `SHA256SUMS` y firma Sigstore keyless; F11 añadirá la firma del `.exe` con SignPath Foundation. El `.exe` de Windows de `v0.1.0` se publicará sin firmar y etiquetado explícitamente como `unsigned`. Las notas de release están listas para publicarse con la release (la publicación sigue pendiente de autorización del dueño) en [español](../release-notes/v0.1.0.es.md) e [inglés de EE. UU.](../release-notes/v0.1.0.en-US.md). La estrategia completa de firma, pipeline y verificación está en [06 — Empaquetado, firma y releases](../06-empaquetado-firma-y-releases.md) (secciones 3.2, 3.3 y 4.3).
 
 Mientras no haya release, verifica lo que construyes localmente:
 
@@ -572,7 +572,7 @@ El estado oficial de fases, evidencias y pendientes está en [12 — RoadMap de 
 | [README principal](../../README.md) | Portada del proyecto en español |
 | [README (en-US)](../../README.en-US.md) | Project overview in US English |
 | [Guía de usuario (en-US)](guia.en-US.md) | English user guide |
-| [Notas de release v0.1.0 (ES)](../release-notes/v0.1.0.es.md) · [en-US](../release-notes/v0.1.0.en-US.md) | Novedades, artefactos y verificación (preparadas; publicación pendiente de autorización) |
+| [Notas de release v0.1.0 (ES)](../release-notes/v0.1.0.es.md) · [en-US](../release-notes/v0.1.0.en-US.md) | Novedades, artefactos y verificación (notas listas para publicarse; publicación de la release pendiente de autorización del dueño) |
 | [03 — Modelo de datos y formatos](../03-modelo-de-datos-y-formatos.md) | Reglas, propuestas, relaciones, ledger y límites |
 | [04 — Contratos de CLI y MCP](../04-contratos-cli-y-mcp.md) | Comandos, opciones, herramientas, perfiles y errores |
 | [05 — Gobernanza y seguridad](../05-gobernanza-y-seguridad.md) | Modelo de confianza, amenazas y límites |
