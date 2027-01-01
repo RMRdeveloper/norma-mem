@@ -1,6 +1,6 @@
 # 06 — Empaquetado, firma y releases
 
-**Versión:** 0.1 · **Fecha:** 2027-01-01 · **Estado:** estrategia de entrega y firma definida; build SEA, scripts y smoke de binarios implementados en F8 (2027-01-01) para Linux x64 y Windows x64; firma y publicación pendientes de F10–F11.
+**Versión:** 0.1 · **Fecha:** 2027-01-01 · **Estado:** estrategia de entrega y firma definida; build SEA, scripts y smoke de binarios implementados en F8 (2027-01-01) para Linux x64 y Windows x64; pipeline de release preparado en local en F10 (`.github/workflows/release.yml`, 2027-01-01) con publicación pendiente de autorización expresa del dueño; firma Windows pendiente de F11.
 
 ## 1. Resumen ejecutivo
 
@@ -12,7 +12,7 @@
 | ¿Fácil? | WSL: minutos. Linux firmado: ~30 min de configuración de CI. Windows público: media, porque SignPath exige solicitud, requisitos y aprobación manual por release. |
 | ¿macOS? | Descartado por ahora: sin Apple Developer Program ni notarización. |
 | ¿Qué se firma primero? | Se firma el binario **después** de inyectar el SEA. Nunca antes. |
-| ¿Primer release? | Recomendado: Linux/WSL primero; `.exe` en CI y firma SignPath cuando se apruebe la solicitud. **Pendiente de confirmar por el usuario.** |
+| ¿Primer release? | Linux/WSL primero con Sigstore y `SHA256SUMS`; `.exe` en CI publicado **sin firmar (`unsigned`) y etiquetado** mientras se aprueba SignPath Foundation (F11). Pipeline preparado en local en F10; publicación pendiente de autorización del dueño. |
 
 ## 2. Cadena de build
 
@@ -117,7 +117,7 @@ Medición propia del **2027-01-01** en WSL2 (Ubuntu 24.04 x64) con Node **26.15.
 - **Release público:** en CI, tras construir el SEA, se firma con `cosign sign-blob` sin clave gestionada (clave efímera + identidad OIDC de GitHub Actions) y se publica el **bundle** `.sigstore.json`, que incluye firma, certificado y prueba de inclusión en el registro de transparencia.
 - Se publica además `SHA256SUMS` con los hashes de todos los artefactos.
 - Sigstore da **integridad y procedencia verificable** del artefacto; no es code signing de Windows ni lo sustituye.
-- Comando de firma previsto en CI (se confirmará al implementar):
+- Comando de firma en CI (implementado en `.github/workflows/release.yml`, F10):
 
 ```bash
 cosign sign-blob --yes --bundle dist/norma-linux-x64.sigstore.json dist/norma-linux-x64
@@ -129,11 +129,11 @@ cosign sign-blob --yes --bundle dist/norma-linux-x64.sigstore.json dist/norma-li
 sha256sum -c SHA256SUMS --ignore-missing
 cosign verify-blob dist/norma-linux-x64 \
   --bundle dist/norma-linux-x64.sigstore.json \
-  --certificate-identity-regexp 'https://github.com/<ORG>/<REPO>/.github/workflows/release.yml@refs/tags/.*' \
+  --certificate-identity-regexp 'https://github.com/RMRdeveloper/norma-mem/.github/workflows/release.yml@refs/tags/.*' \
   --certificate-oidc-issuer 'https://token.actions.githubusercontent.com'
 ```
 
-La identidad exacta del certificado (workflow y `ref`) se fijará al escribir el workflow; el usuario debe verificar contra el repo real, no contra un patrón genérico.
+La identidad exacta del certificado queda fijada para el repositorio `RMRdeveloper/norma-mem`: regex de identidad `https://github.com/RMRdeveloper/norma-mem/.github/workflows/release.yml@refs/tags/.*` y emisor OIDC `https://token.actions.githubusercontent.com`. El propio job `build-linux` verifica la firma con `cosign verify-blob` antes de subir los artefactos; el workflow solo se ejecuta sobre tags `v*` (o `workflow_dispatch` lanzado sobre un tag `v*`). El workflow está preparado en local y aún no se ha ejecutado ni publicado.
 
 ### 3.3 Windows público: SignPath Foundation
 
@@ -217,43 +217,38 @@ La identidad exacta del certificado (workflow y `ref`) se fijará al escribir el
 | `sea-windows` | `windows-latest` | equivalente con `node scripts/smoke-sea.mjs dist/norma-win-x64.exe` |
 
 - Las pruebas funcionales usan `node:test` contra el bundle y un cliente MCP oficial contra `norma mcp`; el job de calidad conserva Node 24 para verificar el mínimo soportado del bundle (`engines.node >= 24`).
-- Los jobs de SEA construyen con Node 26.15.1 fijado y ejecutan `scripts/smoke-sea.mjs`, que valida CLI y MCP en `es`/`en-US` con el binario arrancando sin Node externo en el `PATH`. El workflow no publica artefactos ni releases; la publicación es F10.
+- Los jobs de SEA construyen con Node 26.15.1 fijado y ejecutan `scripts/smoke-sea.mjs`, que valida CLI y MCP en `es`/`en-US` con el binario arrancando sin Node externo en el `PATH`. El workflow `ci.yml` no publica artefactos ni releases; la publicación corresponde a `release.yml` (sección 4.2).
 
-### 4.2 `release.yml` — en tag `v*` o ejecución manual
+### 4.2 `release.yml` — implementado en local en F10 (pendiente de publicar)
+
+> **Estado (2027-01-01):** `.github/workflows/release.yml` está creado y validado en local (YAML parseado, rutas y scripts referenciados comprobados, `npm run check` verde). **No se ha hecho push, no existe el tag `v0.1.0`, el workflow no se ha ejecutado y no hay GitHub Release publicada.** La publicación (push de commits, push del tag `v0.1.0` y creación de la release) requiere autorización expresa del dueño.
 
 ```mermaid
 flowchart TB
-    T[Tag v0.1.0] --> BL[build-linux<br/>ubuntu-latest]
-    T --> BW[build-windows<br/>windows-latest]
-    BL --> SL[hash + cosign sign-blob keyless + SHA256SUMS]
-    BW --> UW[subir artefacto sin firmar]
-    UW --> SP{¿SignPath configurado?}
-    SP -->|sí| PS[SignPath Foundation<br/>aprobación manual por release]
-    SP -->|no| UW2[prerelease Windows sin firmar<br/>etiquetado explícitamente]
-    PS --> VW[signtool verify /pa /v]
-    SL --> REL[Publicar GitHub Release<br/>con notas, binarios, firmas y checksums]
-    VW --> REL
-    UW2 --> REL
+    T["Tag v* o workflow_dispatch sobre un tag v*"] --> BL["build-linux (ubuntu-latest)<br/>quality Node 24 + SEA Node 26.15.1 + smoke + Sigstore + SHA256SUMS"]
+    T --> BW["build-windows (windows-latest)<br/>SEA Node 26.15.1 + smoke + .exe unsigned"]
+    BL -->|release-linux| PUB["publish (ubuntu-latest)"]
+    BW -->|release-windows-unsigned| PUB
+    PUB --> REL["gh release create --verify-tag<br/>Linux + Sigstore + Windows unsigned + SHA256SUMS + LICENSE + notas bilingües"]
 ```
 
-- **Disparador:** tag `v0.1.0` (SemVer) o `workflow_dispatch`. Publicación con `gh release create` o la acción oficial de GitHub, adjuntando los artefactos del release.
-- **Artefactos por release:**
-  - `norma-linux-x64`
-  - `norma-linux-x64.sigstore.json`
-  - `norma-win-x64.exe` (firmado si SignPath está activo; si no, nombre/nota que indique "unsigned")
-  - `SHA256SUMS`
-  - `NOTICE`/`LICENSE` (Apache-2.0)
-- **Jobs sugeridos:** `build-linux`, `build-windows`, `sign-windows` (condicional `vars.SIGNPATH_ORGANIZATION_ID != ''`), `publish`.
-- **Secretos y variables:** `SIGNPATH_API_TOKEN` (secreto); `SIGNPATH_ORGANIZATION_ID`, `SIGNPATH_PROJECT_SLUG`, `SIGNPATH_SIGNING_POLICY_SLUG` (variables del repositorio). Para Sigstore solo se necesita `permissions: id-token: write` en el job de Linux; no hay claves de larga duración.
-- **Protección:** tag creado por mantenedor con MFA; rama principal protegida; environments de GitHub con revisores para el job de publicación si se desea doble control.
-- **Primer release recomendado:** `v0.1.0` con Linux firmado con Sigstore y Windows sin firmar etiquetado, mientras se aprueba SignPath. Cuando SignPath esté activo, el siguiente release (`v0.1.1` o `v0.2.0`) ya lleva el `.exe` firmado. Esto satisface además el requisito de "proyecto ya publicado" de SignPath Foundation.
+- **Disparadores:** push de tag `v*` y `workflow_dispatch`. Para una ejecución manual debe seleccionarse un tag `v*` como ref (por ejemplo `gh workflow run release.yml --ref v0.1.0`): los tres jobs comprueban al inicio que `github.ref` sea `refs/tags/v*` y fallan con mensaje claro en cualquier otra ref, para que la identidad Sigstore sea siempre `@refs/tags/<tag>`.
+- **Permisos mínimos:** por defecto `contents: read`; solo `build-linux` añade `id-token: write` para Sigstore keyless; solo `publish` añade `contents: write` (y `actions: read` para descargar los artefactos del propio run). Los demás jobs no pueden escribir contenidos.
+- **`build-linux` (`ubuntu-latest`):** checkout; Node 24 con `npm ci` y `npm run check` (typecheck, lint, formato, bundle y 370 pruebas); Node 26.15.1 con `npm run build:sea`; `node scripts/smoke-sea.mjs dist/norma-linux-x64`; instalación de cosign con `sigstore/cosign-installer@v3`; `cosign sign-blob --yes --bundle dist/norma-linux-x64.sigstore.json dist/norma-linux-x64`; verificación con `cosign verify-blob` contra la identidad real; `SHA256SUMS` de los artefactos Linux y subida del artefacto `release-linux`.
+- **`build-windows` (`windows-latest`):** checkout; Node 26.15.1; `npm ci`; `npm run build:sea`; `node scripts/smoke-sea.mjs dist/norma-win-x64.exe`; subida del artefacto `release-windows-unsigned` (`norma-win-x64.exe`). **En `v0.1.0` el `.exe` no se firma:** se publica sin firmar y etiquetado explícitamente como `unsigned` en el nombre del job y del artefacto, en el título de la release y en las notas; SignPath queda para F11.
+- **`publish` (`ubuntu-latest`):** depende de `build-linux` y `build-windows`; descarga ambos artefactos; copia `LICENSE`; regenera `SHA256SUMS` con `norma-linux-x64`, `norma-linux-x64.sigstore.json`, `norma-win-x64.exe` y `LICENSE`, y lo autoverifica con `sha256sum -c`; compone las notas bilingües con `docs/release-notes/v0.1.0.es.md` y `v0.1.0.en-US.md`; se niega a sobrescribir si `gh release view <tag>` ya existe; publica con `gh release create <tag> --verify-tag --title "Norma <tag> — Linux (Sigstore) / Windows (unsigned)" --notes-file ...` adjuntando `norma-linux-x64`, `norma-linux-x64.sigstore.json`, `norma-win-x64.exe`, `SHA256SUMS` y `LICENSE`.
+- **Acciones fijadas por versión mayor:** `actions/checkout@v4`, `actions/setup-node@v4`, `actions/upload-artifact@v4`, `actions/download-artifact@v4` y `sigstore/cosign-installer@v3`, igual que en `ci.yml` (sin SHA mutable).
+- **Comandos cuando el dueño autorice la publicación:** hacer push de `main`, crear y subir el tag `v0.1.0` sobre el commit autorizado y dejar que el push del tag dispare `release.yml` (o relanzar con `gh workflow run release.yml --ref v0.1.0`). Después verificar desde una carpeta limpia con `sha256sum -c SHA256SUMS --ignore-missing` y `cosign verify-blob` (sección 3.2).
+- **Secretos y variables:** Sigstore no necesita secretos propios: solo el OIDC del job Linux (`id-token: write`) y el `GITHUB_TOKEN` efímero del job `publish`. SignPath (`SIGNPATH_API_TOKEN` y variables `SIGNPATH_*`) no se usa en `v0.1.0`; se integrará en F11.
+- **Protección:** tag creado por el mantenedor con MFA; rama principal protegida; `publish` usa el `GH_TOKEN` del job y falla si la release ya existe. Se puede añadir un environment con revisores para `publish` si se desea doble control.
+- **Primer release (`v0.1.0`):** Linux firmado con Sigstore y Windows publicado **sin firmar (`unsigned`) y etiquetado**. Cuando SignPath esté activo (F11), el siguiente release (`v0.1.1` o `v0.2.0`) llevará el `.exe` firmado; esto satisface además el requisito de "proyecto ya publicado" de SignPath Foundation.
 
 ### 4.3 Verificación de una release por el usuario
 
 | Plataforma | Comandos |
 |---|---|
 | Linux/WSL | `sha256sum -c SHA256SUMS --ignore-missing` y `cosign verify-blob ...` (sección 3.2) |
-| Windows | `certutil -hashfile norma-win-x64.exe SHA256` (comparar con `SHA256SUMS`) y `signtool verify /pa /v norma-win-x64.exe` |
+| Windows | `certutil -hashfile norma-win-x64.exe SHA256` (comparar con `SHA256SUMS`); `signtool verify /pa /v norma-win-x64.exe` solo cuando la release esté firmada por SignPath Foundation (`v0.1.0` es `unsigned`) |
 
 ## 5. Uso rápido en WSL (flujo previsto)
 
@@ -283,7 +278,7 @@ Objetivo: pasar de cero a gestionar la memoria en minutos, sin firmar nada, sin 
 - **Varios repos en una carpeta:** abre el cliente LLM (o configura `--root`) en la carpeta madre que agrupa los repos y pide inicializar la memoria; un solo `acme/norma/` cubre todos los repos hijos, sin inicializar cada repo. Si quieres versionar la memoria compartida, `acme/norma/` puede ser su propio repositorio Git. No inicialices en una carpeta global con repos de productos no relacionados.
 - **Alternativa opcional por CLI** (misma semántica, para scripts, CI o quien prefiera terminal): `norma init`, `norma propose`, `norma review P-0001`, `norma approve P-0001 --by "Tu Nombre"`, `norma check`.
 - El binario Linux no firmado es suficiente para uso local en WSL.
-- Para el `.exe` no se compila en WSL con Node Linux (no hay cross-compile): se construye en el runner Windows (`sea-windows`) o localmente con Node 26 de Windows (`npm ci && npm run build:sea`); la firma ocurre en CI.
+- Para el `.exe` no se compila en WSL con Node Linux (no hay cross-compile): se construye en el runner Windows (`sea-windows`) o localmente con Node 26 de Windows (`npm ci && npm run build:sea`); la firma de Windows (cuando aplique, F11) ocurre en CI. En `v0.1.0` el `.exe` se publica sin firmar y etiquetado como `unsigned`.
 - Si se usa el bundle npm (`node dist/norma.cjs`) no hace falta Node 26; basta Node 24+.
 
 ## 6. Checklist para solicitar SignPath Foundation (cuando exista el repo público)

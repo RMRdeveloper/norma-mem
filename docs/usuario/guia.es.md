@@ -505,7 +505,7 @@ mi-producto/                 # workspace: un solo canon, propuestas y ledger
 
 ## 12. Verificación de artefactos y releases
 
-**Situación actual:** no hay releases públicas todavía. F10 preparará la publicación de `v0.1.0` en Linux/WSL con `SHA256SUMS` y firma Sigstore keyless; F11 añadirá la firma del `.exe` con SignPath Foundation. Las notas de release en borrador están en [español](../release-notes/v0.1.0.es.md) e [inglés de EE. UU.](../release-notes/v0.1.0.en-US.md). La estrategia completa de firma, pipeline y verificación está en [06 — Empaquetado, firma y releases](../06-empaquetado-firma-y-releases.md) (secciones 3.2, 3.3 y 4.3).
+**Situación actual:** no hay releases públicas todavía. El workflow `.github/workflows/release.yml` está preparado en local (F10), pero no se ha ejecutado ni publicado: requiere autorización expresa del dueño. Cuando se publique `v0.1.0` en Linux/WSL llevará `SHA256SUMS` y firma Sigstore keyless; F11 añadirá la firma del `.exe` con SignPath Foundation. El `.exe` de Windows de `v0.1.0` se publicará sin firmar y etiquetado explícitamente como `unsigned`. Las notas de release están preparadas (publicación pendiente) en [español](../release-notes/v0.1.0.es.md) e [inglés de EE. UU.](../release-notes/v0.1.0.en-US.md). La estrategia completa de firma, pipeline y verificación está en [06 — Empaquetado, firma y releases](../06-empaquetado-firma-y-releases.md) (secciones 3.2, 3.3 y 4.3).
 
 Mientras no haya release, verifica lo que construyes localmente:
 
@@ -521,21 +521,20 @@ node scripts\smoke-sea.mjs dist\norma-win-x64.exe
 
 El smoke se ejecuta con el proceso hijo sin Node en el `PATH` y comprueba `--version`, `--help` localizado, `init`, propuesta, revisión, aprobación, búsqueda, contexto, `check --json` y el flujo MCP en `es` y `en-US`. Si obtienes el binario desde un medio externo, calcula su hash local (`sha256sum dist/norma-linux-x64` en Linux/WSL o `certutil -hashfile norma-win-x64.exe SHA256` en Windows) y compáralo con el valor publicado.
 
-Cuando F10/F11 publiquen una release, verifica los artefactos descargados en una carpeta limpia:
+Cuando se publique una release (la de `v0.1.0` está pendiente de autorización), verifica los artefactos descargados en una carpeta limpia:
 
 ```bash
 # Linux/WSL: integridad con el archivo de hashes
 sha256sum -c SHA256SUMS --ignore-missing
 
-# Linux/WSL: firma Sigstore keyless (sustituye la identidad por la real de la release;
-# la identidad exacta del workflow se fija en F10 y se documenta en cada release)
+# Linux/WSL: firma Sigstore keyless con la identidad real del repo y workflow
 cosign verify-blob norma-linux-x64 \
   --bundle norma-linux-x64.sigstore.json \
-  --certificate-identity-regexp 'https://github.com/<ORG>/<REPO>/.github/workflows/release.yml@refs/tags/.*' \
+  --certificate-identity-regexp 'https://github.com/RMRdeveloper/norma-mem/.github/workflows/release.yml@refs/tags/.*' \
   --certificate-oidc-issuer 'https://token.actions.githubusercontent.com'
 ```
 
-En Windows, compara `certutil -hashfile norma-win-x64.exe SHA256` con `SHA256SUMS`. Si el `.exe` está etiquetado como firmado por SignPath Foundation, verifica con `signtool verify /pa /v norma-win-x64.exe`; si la release lo etiqueta como `unsigned`, no lo presentes como firmado (SmartScreen puede mostrar avisos aunque el binario esté firmado; la reputación se construye con descargas). No existe todavía `SHA256SUMS` ni `.sigstore.json` públicos: estos comandos aplican cuando F10 publique la release y deben ejecutarse contra la identidad real del repositorio y workflow, no contra un patrón genérico.
+En Windows, compara `certutil -hashfile norma-win-x64.exe SHA256` con `SHA256SUMS`. El `.exe` de `v0.1.0` se publica **sin firmar (`unsigned`)** y etiquetado como tal: no lo presentes como firmado; `signtool verify /pa /v norma-win-x64.exe` solo aplica cuando una release esté firmada por SignPath Foundation (F11). SmartScreen puede mostrar avisos. No existe todavía `SHA256SUMS` ni `.sigstore.json` públicos: estos comandos aplican cuando se publique la release.
 
 ## 13. Solución de problemas
 
@@ -573,7 +572,7 @@ El estado oficial de fases, evidencias y pendientes está en [12 — RoadMap de 
 | [README principal](../../README.md) | Portada del proyecto en español |
 | [README (en-US)](../../README.en-US.md) | Project overview in US English |
 | [Guía de usuario (en-US)](guia.en-US.md) | English user guide |
-| [Notas de release v0.1.0 (ES)](../release-notes/v0.1.0.es.md) · [en-US](../release-notes/v0.1.0.en-US.md) | Novedades, artefactos y verificación (borrador hasta F10) |
+| [Notas de release v0.1.0 (ES)](../release-notes/v0.1.0.es.md) · [en-US](../release-notes/v0.1.0.en-US.md) | Novedades, artefactos y verificación (preparadas; publicación pendiente de autorización) |
 | [03 — Modelo de datos y formatos](../03-modelo-de-datos-y-formatos.md) | Reglas, propuestas, relaciones, ledger y límites |
 | [04 — Contratos de CLI y MCP](../04-contratos-cli-y-mcp.md) | Comandos, opciones, herramientas, perfiles y errores |
 | [05 — Gobernanza y seguridad](../05-gobernanza-y-seguridad.md) | Modelo de confianza, amenazas y límites |

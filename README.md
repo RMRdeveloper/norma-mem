@@ -7,7 +7,7 @@
 [![Node.js >= 24](https://img.shields.io/badge/Node.js-%3E%3D24-339933)](package.json)
 [![MCP stdio](https://img.shields.io/badge/interfaz-MCP%20stdio-111827)](docs/04-contratos-cli-y-mcp.md)
 
-> **Estado: alpha técnica (`v0.1.0`).** El núcleo, la CLI, el servidor MCP, el soporte multi-repo y los binarios autocontenidos están implementados y revisados (F1–F8). El hito M2 (alpha usable por chat) quedó validado el 2027-01-01: el propietario delegó la demostración en Research Desk, que verificó CI remoto verde en `0347c05`, el binario Linux en WSL sin Node y el `.exe` en Windows sin Node, con smoke de CLI y MCP en `es` y `en-US`. La documentación bilingüe, las notas de release y la demo están completadas en F9; la puerta de F9 queda cubierta por decisión explícita del dueño (2027-01-01), sin que se haya ejecutado la revisión humana de los textos `en-US` ni el recorrido independiente de la guía. La release pública firmada (F10–F11) y los benchmarks (F12) siguen pendientes. No está listo para producción.
+> **Estado: alpha técnica (`v0.1.0`).** El núcleo, la CLI, el servidor MCP, el soporte multi-repo y los binarios autocontenidos están implementados y revisados (F1–F8). El hito M2 (alpha usable por chat) quedó validado el 2027-01-01: el propietario delegó la demostración en Research Desk, que verificó CI remoto verde en `0347c05`, el binario Linux en WSL sin Node y el `.exe` en Windows sin Node, con smoke de CLI y MCP en `es` y `en-US`. La documentación bilingüe, las notas de release y la demo están completadas en F9; la puerta de F9 queda cubierta por decisión explícita del dueño (2027-01-01), sin que se haya ejecutado la revisión humana de los textos `en-US` ni el recorrido independiente de la guía. El workflow de publicación de F10 está preparado en local y su ejecución (push, tag `v0.1.0` y GitHub Release) requiere autorización expresa del dueño; la firma de Windows (F11) y los benchmarks (F12) siguen pendientes. No está listo para producción.
 >
 > **Idioma:** esta portada está en español; [README.en-US.md](README.en-US.md) es la versión en inglés de EE. UU. Guías de usuario: [español](docs/usuario/guia.es.md) · [en-US](docs/usuario/guia.en-US.md). Notas de release: [v0.1.0 (ES)](docs/release-notes/v0.1.0.es.md) · [en-US](docs/release-notes/v0.1.0.en-US.md).
 
@@ -62,7 +62,7 @@ Principios de diseño:
 | Binarios Node SEA para Linux x64 y Windows x64 | Implementado; sin release publicada todavía |
 | CI en GitHub Actions con quality gate y smoke de binarios | Configurado |
 | README, guía de usuario y notas de release bilingües; workspace de ejemplo | Completado en F9; puerta cubierta por decisión del dueño (2027-01-01); revisión humana de `en-US` y recorrido independiente no ejecutados |
-| Firma Sigstore/SignPath, release pública y benchmark | Pendiente (F10–F12) |
+| Release pública, firma y benchmark | F10 preparado en local (workflow de release y notas), publicación pendiente de autorización del dueño; firma Windows (F11) y benchmark (F12) pendientes |
 
 ## Arquitectura en una vista
 
@@ -89,7 +89,7 @@ Más detalle: [02 — Arquitectura de sistema](docs/02-arquitectura-de-sistema.m
 - **Node.js 26.15.1 LTS** para construir binarios SEA con `--build-sea` (o `scripts/build.sh` en Linux x64, que descarga esa versión en `.cache/`).
 - **Linux x64 / WSL (Ubuntu 24.04)** o **Windows x64**. macOS no está soportado en `v0.1`.
 
-> Todavía no hay binarios publicados en GitHub Releases. Hasta F10, el binario se construye desde el código fuente y funciona sin Node en el `PATH`.
+> Todavía no hay binarios publicados en GitHub Releases. El workflow de publicación de F10 está preparado en local y pendiente de autorización; hasta que se publique la release, el binario se construye desde el código fuente y funciona sin Node en el `PATH`.
 
 ### Construir, instalar y verificar (WSL/Linux)
 
@@ -270,7 +270,7 @@ La persona solo conversa y confirma; el LLM elige y ejecuta las herramientas. El
 ## Demo y guía de usuario
 
 - **Guía de usuario (ES):** [docs/usuario/guia.es.md](docs/usuario/guia.es.md) · **User guide (en-US):** [docs/usuario/guia.en-US.md](docs/usuario/guia.en-US.md). Incluyen instalación en WSL, primer flujo, configuración MCP por cliente, conversación de ejemplo, referencia de la CLI, relaciones, multi-repo, idioma, verificación de artefactos y solución de problemas.
-- **Notas de release (borrador F10):** [v0.1.0 (ES)](docs/release-notes/v0.1.0.es.md) · [v0.1.0 (en-US)](docs/release-notes/v0.1.0.en-US.md).
+- **Notas de release (preparadas para F10; publicación pendiente de autorización):** [v0.1.0 (ES)](docs/release-notes/v0.1.0.es.md) · [v0.1.0 (en-US)](docs/release-notes/v0.1.0.en-US.md).
 - **Workspace de ejemplo:** [`examples/demo/`](examples/demo/README.md) (en inglés: [README.en-US.md](examples/demo/README.en-US.md)). Es un workspace Norma real fuera de cualquier `norma/` del producto, con 7 reglas activas en español e inglés, 5 tipos de relación, una regla en v2, 12 propuestas (3 pendientes) y 9 entradas de ledger. Los datos son ficticios.
 
 Para probar la demo sin modificar el repositorio:
@@ -402,7 +402,7 @@ Guías: [español](docs/usuario/guia.es.md) · [en-US](docs/usuario/guia.en-US.m
 
 ## Verificación de releases y artefactos
 
-**Todavía no hay releases publicadas.** No existen binarios, `SHA256SUMS` ni firmas `.sigstore.json` descargables. Hasta F10, el binario se construye localmente y se verifica con el smoke oficial y su hash local:
+**Todavía no hay releases publicadas.** No existen binarios, `SHA256SUMS` ni firmas `.sigstore.json` descargables. El workflow `.github/workflows/release.yml` está preparado en local (F10), pero no se ha ejecutado ni publicado y requiere autorización expresa del dueño. Hasta que se publique la release, el binario se construye localmente y se verifica con el smoke oficial y su hash local:
 
 ```bash
 ./scripts/build.sh
@@ -410,23 +410,22 @@ node scripts/smoke-sea.mjs dist/norma-linux-x64
 sha256sum dist/norma-linux-x64
 ```
 
-Cuando F10 publique `v0.1.0` (Linux/WSL con Sigstore keyless y `SHA256SUMS`) y F11 añada la firma de Windows con SignPath Foundation, verifica los artefactos descargados en una carpeta limpia:
+Cuando se publique `v0.1.0` (Linux/WSL con Sigstore keyless y `SHA256SUMS`; el `.exe` de Windows se publica sin firmar y etiquetado como `unsigned` en este primer release) y F11 añada la firma de Windows con SignPath Foundation, verifica los artefactos descargados en una carpeta limpia:
 
 ```bash
 # Linux/WSL: integridad frente a SHA256SUMS
 sha256sum -c SHA256SUMS --ignore-missing
 
-# Linux/WSL: firma Sigstore keyless; la identidad exacta del workflow se fija en F10
-# y se documenta en cada release (sustituye <ORG>/<REPO> por la identidad real)
+# Linux/WSL: firma Sigstore keyless con la identidad real del repo y workflow
 cosign verify-blob norma-linux-x64 \
   --bundle norma-linux-x64.sigstore.json \
-  --certificate-identity-regexp 'https://github.com/<ORG>/<REPO>/.github/workflows/release.yml@refs/tags/.*' \
+  --certificate-identity-regexp 'https://github.com/RMRdeveloper/norma-mem/.github/workflows/release.yml@refs/tags/.*' \
   --certificate-oidc-issuer 'https://token.actions.githubusercontent.com'
 ```
 
-En Windows: `certutil -hashfile norma-win-x64.exe SHA256` y compara con `SHA256SUMS`; si el `.exe` está firmado por SignPath Foundation, ejecuta `signtool verify /pa /v norma-win-x64.exe`. Si la release lo etiqueta como `unsigned`, no lo presentes como firmado (SmartScreen puede avisar incluso en binarios firmados).
+En Windows: `certutil -hashfile norma-win-x64.exe SHA256` y compara con `SHA256SUMS`. El `.exe` de `v0.1.0` se publica **sin firmar (`unsigned`)** y etiquetado como tal: no lo presentes como firmado; `signtool verify /pa /v norma-win-x64.exe` solo aplica cuando una release esté firmada por SignPath Foundation (F11). SmartScreen puede mostrar avisos.
 
-Documentación de firma y verificación: [06 — Empaquetado, firma y releases](docs/06-empaquetado-firma-y-releases.md) (secciones 3.2, 3.3 y 4.3). Novedades y artefactos previstos: [notas de release v0.1.0 (ES)](docs/release-notes/v0.1.0.es.md) · [en-US](docs/release-notes/v0.1.0.en-US.md). Procedimiento paso a paso en la guía: [Verificación de artefactos y releases (ES)](docs/usuario/guia.es.md#12-verificación-de-artefactos-y-releases).
+Documentación de firma y verificación: [06 — Empaquetado, firma y releases](docs/06-empaquetado-firma-y-releases.md) (secciones 3.2, 3.3 y 4.3). Novedades y artefactos de la release (pendiente de publicación): [notas de release v0.1.0 (ES)](docs/release-notes/v0.1.0.es.md) · [en-US](docs/release-notes/v0.1.0.en-US.md). Procedimiento paso a paso en la guía: [Verificación de artefactos y releases (ES)](docs/usuario/guia.es.md#12-verificación-de-artefactos-y-releases).
 
 ## Desarrollo y calidad
 
@@ -471,7 +470,7 @@ Convenciones: TypeScript estricto; núcleo funcional con adaptadores delgados; `
 | F7–F8 | Contrato, integridad, multi-repo y binarios SEA Linux/Windows | Completadas y revisadas |
 | M2 | Revisión de la alpha usable por chat | **Validada el 2027-01-01** por demostración delegada en Research Desk: CI remoto verde en `0347c05`, binario Linux en WSL sin Node, `.exe` en Windows sin Node y smoke CLI/MCP en `es` y `en-US` |
 | F9 | Documentación bilingüe de usuario, guía, notas de release y demo | **Completada; puerta cubierta por decisión explícita del dueño (2027-01-01)**; revisión humana de `en-US` y recorrido independiente de la guía no ejecutados |
-| F10 | Release `v0.1.0` Linux con Sigstore y `SHA256SUMS` | Pendiente (no iniciada) |
+| F10 | Release `v0.1.0` Linux con Sigstore y `SHA256SUMS` | **Preparada en local; publicación pendiente de autorización del dueño** (workflow, notas y verificación listos; sin push, tag ni release) |
 | F11 | Firma del `.exe` de Windows con SignPath Foundation | Pendiente |
 | F12 | Benchmarks, evaluaciones y prueba de fluidez MCP-first | Pendiente (plan operativo en el documento 13; ejecución en DSH + MCP con usuario simulado, ADR-022) |
 
@@ -495,7 +494,7 @@ El plan oficial, con tareas, puertas, hitos y evidencia, es [12 — RoadMap de i
 | [12 — RoadMap de implementación](docs/12-roadmap-implementacion.md) | Fases F0–F12, hitos, puertas y tablero de avance |
 | [13 — Benchmarks y evaluaciones](docs/13-benchmarks-y-evaluaciones.md) | Protocolo de benchmarks, evaluaciones con modelos y evidencia reproducible (DSH + MCP, usuario simulado) |
 | [Guía de usuario (ES)](docs/usuario/guia.es.md) · [en-US](docs/usuario/guia.en-US.md) | Instalación en WSL, uso por chat MCP, referencia CLI, demo y verificación |
-| [Notas de release v0.1.0 (ES)](docs/release-notes/v0.1.0.es.md) · [en-US](docs/release-notes/v0.1.0.en-US.md) | Borrador de novedades, artefactos previstos, verificación y limitaciones |
+| [Notas de release v0.1.0 (ES)](docs/release-notes/v0.1.0.es.md) · [en-US](docs/release-notes/v0.1.0.en-US.md) | Novedades, artefactos previstos, verificación y limitaciones (notas preparadas; publicación pendiente) |
 | [Demo de ejemplo](examples/demo/README.md) · [en-US](examples/demo/README.en-US.md) | Workspace para probar reglas ES/EN, relaciones, propuestas y ledger |
 
 La documentación de arquitectura está en español durante `v0.1`. La documentación de usuario existe en `es` y `en-US`; la puerta de F9 quedó cubierta por decisión explícita del dueño (2027-01-01) sin que se ejecutaran la revisión humana de los textos `en-US` ni el recorrido independiente de la guía.

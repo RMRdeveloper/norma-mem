@@ -7,7 +7,7 @@
 [![Node.js >= 24](https://img.shields.io/badge/Node.js-%3E%3D24-339933)](package.json)
 [![MCP stdio](https://img.shields.io/badge/interface-MCP%20stdio-111827)](docs/04-contratos-cli-y-mcp.md)
 
-> **Status: technical alpha (`v0.1.0`).** The core, CLI, MCP server, multi-repo support, and self-contained binaries are implemented and reviewed (F1–F8). Milestone M2 (alpha usable through chat) was validated on 2027-01-01: the owner delegated the demonstration to Research Desk, which verified remote CI green at `0347c05`, the Linux binary on WSL without Node, and the `.exe` on Windows without Node, with CLI and MCP smoke tests in `es` and `en-US`. Bilingual documentation, release notes, and the demo are complete in F9; the F9 gate is covered by an explicit owner decision (2027-01-01), without the human review of the `en-US` texts or the independent walkthrough of the guide having been executed. The signed public release (F10–F11) and benchmarks (F12) remain pending. Not production-ready.
+> **Status: technical alpha (`v0.1.0`).** The core, CLI, MCP server, multi-repo support, and self-contained binaries are implemented and reviewed (F1–F8). Milestone M2 (alpha usable through chat) was validated on 2027-01-01: the owner delegated the demonstration to Research Desk, which verified remote CI green at `0347c05`, the Linux binary on WSL without Node, and the `.exe` on Windows without Node, with CLI and MCP smoke tests in `es` and `en-US`. Bilingual documentation, release notes, and the demo are complete in F9; the F9 gate is covered by an explicit owner decision (2027-01-01), without the human review of the `en-US` texts or the independent walkthrough of the guide having been executed. The F10 publication workflow is prepared locally and its execution (push, tag `v0.1.0`, and GitHub Release) requires express owner authorization; Windows signing (F11) and benchmarks (F12) remain pending. Not production-ready.
 >
 > **Language:** this is the US English README; [README.md](README.md) is the Spanish version. User guides: [English (en-US)](docs/usuario/guia.en-US.md) · [Spanish (ES)](docs/usuario/guia.es.md). Release notes: [v0.1.0 (en-US)](docs/release-notes/v0.1.0.en-US.md) · [ES](docs/release-notes/v0.1.0.es.md).
 
@@ -47,22 +47,22 @@ Design principles:
 
 ## What's included
 
-| Capability                                                                                                    | Status in `v0.1.0`                                                                                                             |
-| ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| Canon in `norma/rules/*.md` with YAML frontmatter and per-rule version                                        | Implemented                                                                                                                    |
-| `create`, `update`, and `deprecate` proposals with a diff before deciding                                     | Implemented                                                                                                                    |
-| Decision book `norma/ledger.jsonl` with a SHA-256 hash chain                                                  | Implemented                                                                                                                    |
-| End-to-end verification with `check`: schemas, relations, ledger, and drift                                   | Implemented                                                                                                                    |
-| Typed relations between rules: `depends_on`, `exception_to`, `supersedes`, `refines`, `part_of`, `related_to` | Implemented                                                                                                                    |
-| Bilingual lexical search (`es` / `en-US`) and plan-ready context                                              | Implemented                                                                                                                    |
-| Single-repo workspace or multi-repo parent folder with upward detection                                       | Implemented                                                                                                                    |
-| MCP server over `stdio` with 11 tools and 3 permission profiles                                               | Implemented                                                                                                                    |
-| Complete CLI with human and JSON output, exit codes, and i18n                                                 | Implemented                                                                                                                    |
-| Typed catalogs in `es` and `en-US`; locale independent of data                                                | Implemented                                                                                                                    |
-| Node SEA binaries for Linux x64 and Windows x64                                                               | Implemented; no published release yet                                                                                          |
-| CI in GitHub Actions with quality gate and binary smoke tests                                                 | Configured                                                                                                                     |
-| Bilingual README, user guide, and release notes; sample workspace                                             | Completed in F9; gate covered by owner decision (2027-01-01); human review of `en-US` and independent walkthrough not executed |
-| Sigstore/SignPath signing, public release, and benchmark                                                      | Pending (F10–F12)                                                                                                              |
+| Capability                                                                                                    | Status in `v0.1.0`                                                                                                                            |
+| ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Canon in `norma/rules/*.md` with YAML frontmatter and per-rule version                                        | Implemented                                                                                                                                   |
+| `create`, `update`, and `deprecate` proposals with a diff before deciding                                     | Implemented                                                                                                                                   |
+| Decision book `norma/ledger.jsonl` with a SHA-256 hash chain                                                  | Implemented                                                                                                                                   |
+| End-to-end verification with `check`: schemas, relations, ledger, and drift                                   | Implemented                                                                                                                                   |
+| Typed relations between rules: `depends_on`, `exception_to`, `supersedes`, `refines`, `part_of`, `related_to` | Implemented                                                                                                                                   |
+| Bilingual lexical search (`es` / `en-US`) and plan-ready context                                              | Implemented                                                                                                                                   |
+| Single-repo workspace or multi-repo parent folder with upward detection                                       | Implemented                                                                                                                                   |
+| MCP server over `stdio` with 11 tools and 3 permission profiles                                               | Implemented                                                                                                                                   |
+| Complete CLI with human and JSON output, exit codes, and i18n                                                 | Implemented                                                                                                                                   |
+| Typed catalogs in `es` and `en-US`; locale independent of data                                                | Implemented                                                                                                                                   |
+| Node SEA binaries for Linux x64 and Windows x64                                                               | Implemented; no published release yet                                                                                                         |
+| CI in GitHub Actions with quality gate and binary smoke tests                                                 | Configured                                                                                                                                    |
+| Bilingual README, user guide, and release notes; sample workspace                                             | Completed in F9; gate covered by owner decision (2027-01-01); human review of `en-US` and independent walkthrough not executed                |
+| Sigstore/SignPath signing, public release, and benchmark                                                      | F10 prepared locally (release workflow and notes), publication pending owner authorization; Windows signing (F11) and benchmark (F12) pending |
 
 ## Architecture at a glance
 
@@ -89,7 +89,7 @@ More detail: [02 — System architecture](docs/02-arquitectura-de-sistema.md) an
 - **Node.js 26.15.1 LTS** to build SEA binaries with `--build-sea` (or `scripts/build.sh` on Linux x64, which downloads that version into `.cache/`).
 - **Linux x64 / WSL (Ubuntu 24.04)** or **Windows x64**. macOS is not supported in `v0.1`.
 
-> There are no binaries published on GitHub Releases yet. Until F10, the binary is built from source and runs without Node on the `PATH`.
+> There are no binaries published on GitHub Releases yet. The F10 publication workflow is prepared locally and pending authorization; until the release is published, the binary is built from source and runs without Node on the `PATH`.
 
 ### Build, install, and verify (WSL/Linux)
 
@@ -270,7 +270,7 @@ The person only chats and confirms; the LLM chooses and runs the tools. The flow
 ## Demo and user guide
 
 - **User guide (en-US):** [docs/usuario/guia.en-US.md](docs/usuario/guia.en-US.md) · **Guía de usuario (ES):** [docs/usuario/guia.es.md](docs/usuario/guia.es.md). They cover WSL installation, the first flow, MCP client configuration, a sample conversation, CLI reference, relations, multi-repo, language, artifact verification, and troubleshooting.
-- **Release notes (F10 draft):** [v0.1.0 (en-US)](docs/release-notes/v0.1.0.en-US.md) · [v0.1.0 (ES)](docs/release-notes/v0.1.0.es.md).
+- **Release notes (prepared for F10; publication pending authorization):** [v0.1.0 (en-US)](docs/release-notes/v0.1.0.en-US.md) · [v0.1.0 (ES)](docs/release-notes/v0.1.0.es.md).
 - **Sample workspace:** [`examples/demo/`](examples/demo/README.en-US.md) (in Spanish: [README.md](examples/demo/README.md)). It is a real Norma workspace outside any product `norma/` directory, with 7 active rules in Spanish and English, 5 relation types, one rule at v2, 12 proposals (3 pending), and 9 ledger entries. All data is fictional.
 
 To try the demo without changing the repository:
@@ -402,7 +402,7 @@ Guides: [English (en-US)](docs/usuario/guia.en-US.md) · [Spanish](docs/usuario/
 
 ## Release and artifact verification
 
-**There are no published releases yet.** No downloadable binaries, `SHA256SUMS`, or `.sigstore.json` signatures exist. Until F10, build the binary locally and verify it with the official smoke test and its local hash:
+**There are no published releases yet.** No downloadable binaries, `SHA256SUMS`, or `.sigstore.json` signatures exist. The `.github/workflows/release.yml` workflow is prepared locally (F10), but it has not been executed or published and requires express owner authorization. Until the release is published, build the binary locally and verify it with the official smoke test and its local hash:
 
 ```bash
 ./scripts/build.sh
@@ -410,23 +410,22 @@ node scripts/smoke-sea.mjs dist/norma-linux-x64
 sha256sum dist/norma-linux-x64
 ```
 
-Once F10 publishes `v0.1.0` (Linux/WSL with keyless Sigstore and `SHA256SUMS`) and F11 adds Windows signing through SignPath Foundation, verify downloaded artifacts in a clean folder:
+Once `v0.1.0` is published (Linux/WSL with keyless Sigstore and `SHA256SUMS`; the Windows `.exe` is published unsigned and labeled `unsigned` in this first release) and F11 adds Windows signing through SignPath Foundation, verify downloaded artifacts in a clean folder:
 
 ```bash
 # Linux/WSL: integrity against SHA256SUMS
 sha256sum -c SHA256SUMS --ignore-missing
 
-# Linux/WSL: keyless Sigstore signature; the exact workflow identity is fixed in F10
-# and documented in each release (replace <ORG>/<REPO> with the real identity)
+# Linux/WSL: keyless Sigstore signature using the repository's real workflow identity
 cosign verify-blob norma-linux-x64 \
   --bundle norma-linux-x64.sigstore.json \
-  --certificate-identity-regexp 'https://github.com/<ORG>/<REPO>/.github/workflows/release.yml@refs/tags/.*' \
+  --certificate-identity-regexp 'https://github.com/RMRdeveloper/norma-mem/.github/workflows/release.yml@refs/tags/.*' \
   --certificate-oidc-issuer 'https://token.actions.githubusercontent.com'
 ```
 
-On Windows: `certutil -hashfile norma-win-x64.exe SHA256` and compare with `SHA256SUMS`; if the `.exe` is signed by SignPath Foundation, run `signtool verify /pa /v norma-win-x64.exe`. If the release labels it `unsigned`, do not present it as signed (SmartScreen may warn even for signed binaries).
+On Windows: `certutil -hashfile norma-win-x64.exe SHA256` and compare with `SHA256SUMS`. The `v0.1.0` `.exe` is published **unsigned** and labeled as such: do not present it as signed; `signtool verify /pa /v norma-win-x64.exe` only applies when a release is signed by SignPath Foundation (F11). SmartScreen may show warnings.
 
-Signing and verification documentation: [06 — Packaging, signing, and releases](docs/06-empaquetado-firma-y-releases.md) (sections 3.2, 3.3, and 4.3; in Spanish). What's new and planned artifacts: [v0.1.0 release notes (en-US)](docs/release-notes/v0.1.0.en-US.md) · [ES](docs/release-notes/v0.1.0.es.md). Step-by-step procedure in the guide: [Artifact and release verification (en-US)](docs/usuario/guia.en-US.md#12-artifact-and-release-verification).
+Signing and verification documentation: [06 — Packaging, signing, and releases](docs/06-empaquetado-firma-y-releases.md) (sections 3.2, 3.3, and 4.3; in Spanish). What's new and release artifacts (publication pending): [v0.1.0 release notes (en-US)](docs/release-notes/v0.1.0.en-US.md) · [ES](docs/release-notes/v0.1.0.es.md). Step-by-step procedure in the guide: [Artifact and release verification (en-US)](docs/usuario/guia.en-US.md#12-artifact-and-release-verification).
 
 ## Development and quality
 
@@ -471,7 +470,7 @@ Conventions: strict TypeScript; functional core with thin adapters; `Result<T, N
 | F7–F8 | Contract, integrity, multi-repo, and Linux/Windows SEA binaries                       | Completed and reviewed                                                                                                                                                                                                      |
 | M2    | Alpha usable through chat review                                                      | **Validated on 2027-01-01** through a demonstration delegated to Research Desk: remote CI green at `0347c05`, Linux binary on WSL without Node, `.exe` on Windows without Node, and CLI/MCP smoke tests in `es` and `en-US` |
 | F9    | Bilingual user documentation, guide, release notes, and demo                          | **Completed; gate covered by explicit owner decision (2027-01-01)**; human review of `en-US` and independent walkthrough of the guide not executed                                                                          |
-| F10   | `v0.1.0` Linux release with Sigstore and `SHA256SUMS`                                 | Pending (not started)                                                                                                                                                                                                       |
+| F10   | `v0.1.0` Linux release with Sigstore and `SHA256SUMS`                                 | **Prepared locally; publication pending owner authorization** (workflow, notes, and verification ready; no push, tag, or release yet)                                                                                       |
 | F11   | Windows `.exe` signing with SignPath Foundation                                       | Pending                                                                                                                                                                                                                     |
 | F12   | Benchmarks, evaluations, and MCP-first fluency test                                   | Pending (operating plan in document 13; executed with DSH + MCP and a simulated user, ADR-022)                                                                                                                              |
 
@@ -495,7 +494,7 @@ The official plan, including tasks, gates, milestones, and evidence, is [12 — 
 | [12 — Implementation RoadMap](docs/12-roadmap-implementacion.md)                                           | Phases F0–F12, milestones, gates, and progress board                                                   |
 | [13 — Benchmarks and evaluations](docs/13-benchmarks-y-evaluaciones.md)                                    | Benchmark and model-evaluation protocol, reproducible evidence (DSH + MCP, simulated user; in Spanish) |
 | [User guide (en-US)](docs/usuario/guia.en-US.md) · [ES](docs/usuario/guia.es.md)                           | WSL installation, MCP chat use, CLI reference, demo, and verification                                  |
-| [v0.1.0 release notes (en-US)](docs/release-notes/v0.1.0.en-US.md) · [ES](docs/release-notes/v0.1.0.es.md) | Draft highlights, planned artifacts, verification, and limitations                                     |
+| [v0.1.0 release notes (en-US)](docs/release-notes/v0.1.0.en-US.md) · [ES](docs/release-notes/v0.1.0.es.md) | Highlights, planned artifacts, verification, and limitations (notes prepared; publication pending)     |
 | [Sample demo](examples/demo/README.en-US.md) · [ES](examples/demo/README.md)                               | Workspace for trying ES/EN rules, relations, proposals, and ledger                                     |
 
 Architecture documentation is in Spanish during `v0.1`. User documentation exists in `es` and `en-US`; the F9 gate was covered by an explicit owner decision (2027-01-01) without the human review of the `en-US` texts or the independent walkthrough of the guide being executed.

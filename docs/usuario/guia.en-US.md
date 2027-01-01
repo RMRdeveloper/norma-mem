@@ -505,7 +505,7 @@ my-product/                  # workspace: one canon, proposals, and ledger
 
 ## 12. Artifact and release verification
 
-**Current situation:** there are no public releases yet. F10 will prepare publishing `v0.1.0` on Linux/WSL with `SHA256SUMS` and a keyless Sigstore signature; F11 will add `.exe` signing through SignPath Foundation. Draft release notes are available in [Spanish](../release-notes/v0.1.0.es.md) and [US English](../release-notes/v0.1.0.en-US.md). The full signing, pipeline, and verification strategy is in [06 — Packaging, signing, and releases](../06-empaquetado-firma-y-releases.md) (sections 3.2, 3.3, and 4.3; in Spanish).
+**Current situation:** there are no public releases yet. The `.github/workflows/release.yml` workflow is prepared locally (F10), but it has not been executed or published: it requires express owner authorization. Once `v0.1.0` is published on Linux/WSL it will include `SHA256SUMS` and a keyless Sigstore signature; F11 will add `.exe` signing through SignPath Foundation. The Windows `.exe` in `v0.1.0` will be published unsigned and explicitly labeled `unsigned`. Release notes are prepared (publication pending) in [Spanish](../release-notes/v0.1.0.es.md) and [US English](../release-notes/v0.1.0.en-US.md). The full signing, pipeline, and verification strategy is in [06 — Packaging, signing, and releases](../06-empaquetado-firma-y-releases.md) (sections 3.2, 3.3, and 4.3; in Spanish).
 
 While there is no release, verify what you build locally:
 
@@ -521,21 +521,20 @@ node scripts\smoke-sea.mjs dist\norma-win-x64.exe
 
 The smoke test runs the child process without Node on its `PATH` and checks `--version`, localized `--help`, `init`, proposal, review, approval, search, context, `check --json`, and the MCP flow in `es` and `en-US`. If you obtain a binary from an external source, compute its local hash (`sha256sum dist/norma-linux-x64` on Linux/WSL or `certutil -hashfile norma-win-x64.exe SHA256` on Windows) and compare it with the published value.
 
-Once F10/F11 publish a release, verify the downloaded artifacts in a clean folder:
+Once a release is published (`v0.1.0` is pending authorization), verify the downloaded artifacts in a clean folder:
 
 ```bash
 # Linux/WSL: integrity against the checksum file
 sha256sum -c SHA256SUMS --ignore-missing
 
-# Linux/WSL: keyless Sigstore signature (replace the identity with the release's real one;
-# the exact workflow identity is fixed in F10 and documented in each release)
+# Linux/WSL: keyless Sigstore signature using the repository's real workflow identity
 cosign verify-blob norma-linux-x64 \
   --bundle norma-linux-x64.sigstore.json \
-  --certificate-identity-regexp 'https://github.com/<ORG>/<REPO>/.github/workflows/release.yml@refs/tags/.*' \
+  --certificate-identity-regexp 'https://github.com/RMRdeveloper/norma-mem/.github/workflows/release.yml@refs/tags/.*' \
   --certificate-oidc-issuer 'https://token.actions.githubusercontent.com'
 ```
 
-On Windows, compare `certutil -hashfile norma-win-x64.exe SHA256` with `SHA256SUMS`. If the `.exe` is labeled as signed by SignPath Foundation, verify with `signtool verify /pa /v norma-win-x64.exe`; if the release labels it `unsigned`, do not present it as signed (SmartScreen may show warnings even for a signed binary; reputation builds with downloads). There is no public `SHA256SUMS` or `.sigstore.json` yet: these commands apply once F10 publishes the release and must be run against the repository's and workflow's real identity, not a generic pattern.
+On Windows, compare `certutil -hashfile norma-win-x64.exe SHA256` with `SHA256SUMS`. The `v0.1.0` `.exe` is published **unsigned (`unsigned`)** and labeled as such: do not present it as signed; `signtool verify /pa /v norma-win-x64.exe` only applies when a release is signed by SignPath Foundation (F11). SmartScreen may show warnings. There is no public `SHA256SUMS` or `.sigstore.json` yet: these commands apply once the release is published.
 
 ## 13. Troubleshooting
 
@@ -573,7 +572,7 @@ Official phase status, evidence, and pending items are in [12 — Implementation
 | [Main README (ES)](../../README.md) | Project overview in Spanish |
 | [README (en-US)](../../README.en-US.md) | Project overview in US English |
 | [Guía de usuario (ES)](guia.es.md) | Spanish user guide |
-| [v0.1.0 release notes (ES)](../release-notes/v0.1.0.es.md) · [en-US](../release-notes/v0.1.0.en-US.md) | Highlights, artifacts, and verification (draft until F10) |
+| [v0.1.0 release notes (ES)](../release-notes/v0.1.0.es.md) · [en-US](../release-notes/v0.1.0.en-US.md) | Highlights, artifacts, and verification (prepared; publication pending authorization) |
 | [03 — Data model and formats](../03-modelo-de-datos-y-formatos.md) | Rules, proposals, relations, ledger, and limits (in Spanish) |
 | [04 — CLI and MCP contracts](../04-contratos-cli-y-mcp.md) | Commands, options, tools, profiles, and errors (in Spanish) |
 | [05 — Governance and security](../05-gobernanza-y-seguridad.md) | Trust model, threats, and limits (in Spanish) |
