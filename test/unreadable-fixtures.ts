@@ -3,6 +3,10 @@ import { join } from "node:path";
 
 import type { WorkspacePaths } from "#core/types.ts";
 
+const BAD_STATUS_RULE_FILE = "REG-BADSTATUS-001.md";
+const BROKEN_YAML_RULE_FILE = "REG-BADYAML-001.md";
+const BAD_PROPOSAL_FILE = "P-0003.md";
+
 export const BAD_STATUS_RULE = [
   "---",
   "id: REG-BADSTATUS-001",
@@ -43,19 +47,19 @@ export const BAD_PROPOSAL = [
 ].join("\n");
 
 export const UNREADABLE_FILES = [
-  "norma/rules/REG-BADSTATUS-001.md",
-  "norma/rules/REG-BADYAML-001.md",
-  "norma/proposals/P-0003.md",
+  `norma/rules/${BAD_STATUS_RULE_FILE}`,
+  `norma/rules/${BROKEN_YAML_RULE_FILE}`,
+  `norma/proposals/${BAD_PROPOSAL_FILE}`,
 ] as const;
 
 export function writeUnreadableFiles(paths: WorkspacePaths): void {
-  writeFileSync(join(paths.rulesDir, "REG-BADSTATUS-001.md"), BAD_STATUS_RULE, "utf8");
-  writeFileSync(join(paths.rulesDir, "REG-BADYAML-001.md"), BROKEN_YAML_RULE, "utf8");
-  writeFileSync(join(paths.proposalsDir, "P-0003.md"), BAD_PROPOSAL, "utf8");
+  writeFileSync(join(paths.rulesDir, BAD_STATUS_RULE_FILE), BAD_STATUS_RULE, "utf8");
+  writeFileSync(join(paths.rulesDir, BROKEN_YAML_RULE_FILE), BROKEN_YAML_RULE, "utf8");
+  writeFileSync(join(paths.proposalsDir, BAD_PROPOSAL_FILE), BAD_PROPOSAL, "utf8");
 }
 
 export function removeUnreadableFiles(paths: WorkspacePaths): void {
-  rmSync(join(paths.rulesDir, "REG-BADSTATUS-001.md"), { force: true });
-  rmSync(join(paths.rulesDir, "REG-BADYAML-001.md"), { force: true });
-  rmSync(join(paths.proposalsDir, "P-0003.md"), { force: true });
+  rmSync(join(paths.rulesDir, BAD_STATUS_RULE_FILE), { force: true });
+  rmSync(join(paths.rulesDir, BROKEN_YAML_RULE_FILE), { force: true });
+  rmSync(join(paths.proposalsDir, BAD_PROPOSAL_FILE), { force: true });
 }

@@ -5,9 +5,10 @@ import {
   currentTimeMs,
   DEFAULT_LOCK_STALE_MS,
   DEFAULT_LOCK_TIMEOUT_MS,
+  errnoCode,
   prepareDecisionLockPath,
   readLockFileState,
-  unlinkQuietly,
+  unlinkIfExists,
   type LockFileState,
 } from "#core/store.ts";
 import { ERROR_CODES, ERROR_PARAM_KEYS, type WorkspacePaths } from "#core/types.ts";
@@ -33,14 +34,6 @@ interface LockOwner {
 const heldLocks = new Map<string, string>();
 let exitHookInstalled = false;
 
-function errnoCode(error: unknown): string | undefined {
-  if (typeof error !== "object" || error === null || !("code" in error)) {
-    return undefined;
-  }
-  const code = error.code;
-  return typeof code === "string" ? code : undefined;
-}
-
 function isProcessAlive(pid: number): boolean {
   if (!Number.isInteger(pid) || pid <= 0) {
     return false;
@@ -49,7 +42,14 @@ function isProcessAlive(pid: number): boolean {
     process.kill(pid, 0);
     return true;
   } catch (error) {
-    return errnoCode(error) === "EPERM";
+    const code = errnoCode(error);
+    if (code === "EPERM") {
+      return true;
+    }
+    if (code === "ESRCH") {
+      return false;
+    }
+    throw error;
   }
 }
 
@@ -97,7 +97,7 @@ function removeStaleLock(lockPath: string, staleMs: number): boolean {
   if (current === undefined || current.content !== observed.content || current.mtimeMs !== observed.mtimeMs) {
     return false;
   }
-  return unlinkQuietly(lockPath);
+  return unlinkIfExists(lockPath);
 }
 
 function lockFileOwnedBy(lockPath: string, token: string): boolean {
@@ -120,7 +120,7 @@ function installExitHook(): void {
   process.on("exit", () => {
     for (const [lockPath, token] of heldLocks) {
       if (lockFileOwnedBy(lockPath, token)) {
-        unlinkQuietly(lockPath);
+        unlinkIfExists(lockPath);
       }
     }
     heldLocks.clear();
@@ -158,6 +158,6 @@ export function releaseDecisionLock(lock: DecisionLock): void {
     heldLocks.delete(lock.path);
   }
   if (lockFileOwnedBy(lock.path, lock.token)) {
-    unlinkQuietly(lock.path);
+    unlinkIfExists(lock.path);
   }
 }

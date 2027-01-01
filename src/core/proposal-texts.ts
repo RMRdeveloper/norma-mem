@@ -13,6 +13,20 @@ export interface ProposalTexts {
   readonly decisionNote: string | undefined;
 }
 
+function validateBasePair(fields: ProposalFields): Result<Pick<ProposalTexts, "baseVersion" | "baseSha256">> {
+  const baseVersion = fields[PROPOSAL_FIELDS.baseVersion];
+  const baseSha256 = fields[PROPOSAL_FIELDS.baseSha256];
+  if ((baseVersion === undefined) !== (baseSha256 === undefined)) {
+    return err(
+      fieldError(
+        baseVersion === undefined ? PROPOSAL_FIELDS.baseVersion : PROPOSAL_FIELDS.baseSha256,
+        VALIDATION_REASONS.invalidField,
+      ),
+    );
+  }
+  return ok({ baseVersion, baseSha256 });
+}
+
 export function validateProposalTexts(fields: ProposalFields): Result<ProposalTexts> {
   const source = fields[PROPOSAL_FIELDS.source];
   if (source !== undefined) {
@@ -50,17 +64,11 @@ export function validateProposalTexts(fields: ProposalFields): Result<ProposalTe
       return err(decisionNoteError);
     }
   }
-  const baseVersion = fields[PROPOSAL_FIELDS.baseVersion];
-  const baseSha256 = fields[PROPOSAL_FIELDS.baseSha256];
-  if ((baseVersion === undefined) !== (baseSha256 === undefined)) {
-    return err(
-      fieldError(
-        baseVersion === undefined ? PROPOSAL_FIELDS.baseVersion : PROPOSAL_FIELDS.baseSha256,
-        VALIDATION_REASONS.invalidField,
-      ),
-    );
+  const base = validateBasePair(fields);
+  if (!base.ok) {
+    return base;
   }
-  return ok({ source, rationale, baseVersion, baseSha256, decidedBy, decidedAt, decisionNote });
+  return ok({ source, rationale, ...base.value, decidedBy, decidedAt, decisionNote });
 }
 
 export function validateBaseFields(kind: ProposalKind, texts: ProposalTexts): NormaError | undefined {

@@ -37,7 +37,7 @@ export interface LockFileState {
   readonly mtimeMs: number;
 }
 
-function errnoCode(error: unknown): string | undefined {
+export function errnoCode(error: unknown): string | undefined {
   if (typeof error !== "object" || error === null || !("code" in error)) {
     return undefined;
   }
@@ -105,12 +105,15 @@ function writeFileAtomic(targetPath: string, content: string): void {
   }
 }
 
-export function unlinkQuietly(filePath: string): boolean {
+export function unlinkIfExists(filePath: string): boolean {
   try {
     unlinkSync(filePath);
     return true;
-  } catch {
-    return false;
+  } catch (error) {
+    if (errnoCode(error) === "ENOENT") {
+      return false;
+    }
+    throw error;
   }
 }
 
@@ -255,27 +258,26 @@ export function createLockFileExclusive(lockPath: string, content: string): bool
     }
   }
   if (failure !== undefined) {
-    unlinkQuietly(lockPath);
+    try {
+      unlinkIfExists(lockPath);
+    } catch (cleanupError) {
+      const original = failure instanceof Error ? failure.message : String(failure);
+      throw new Error(`Lock cleanup failed after write error: ${original}`, { cause: cleanupError });
+    }
     throw failure;
   }
   return true;
 }
 
-export function currentTimeMs(): number {
-  return Date.now();
-}
+export const currentTimeMs = (): number => Date.now();
 
-export function createLockToken(): string {
-  return randomBytes(12).toString("hex");
-}
+export const createLockToken = (): string => randomBytes(12).toString("hex");
 
 function decisionJournalPath(paths: WorkspacePaths): string {
   return join(paths.normaDir, DECISION_JOURNAL_FILE);
 }
 
-export function decisionJournalExists(paths: WorkspacePaths): boolean {
-  return existsSync(decisionJournalPath(paths));
-}
+export const decisionJournalExists = (paths: WorkspacePaths): boolean => existsSync(decisionJournalPath(paths));
 
 export function readDecisionJournalText(paths: WorkspacePaths): string | undefined {
   try {
@@ -293,5 +295,5 @@ export function writeDecisionJournalAtomic(paths: WorkspacePaths, content: strin
 }
 
 export function removeDecisionJournal(paths: WorkspacePaths): void {
-  unlinkQuietly(decisionJournalPath(paths));
+  unlinkIfExists(decisionJournalPath(paths));
 }

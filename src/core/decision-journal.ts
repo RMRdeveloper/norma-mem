@@ -46,6 +46,18 @@ function parseJournalRule(value: unknown): DecisionRuleWrite | null | undefined 
   return { id: id as RuleId, markdown };
 }
 
+function parseJournalProposal(value: unknown): DecisionProposalWrite | undefined {
+  if (typeof value !== "object" || value === null) {
+    return undefined;
+  }
+  const id = "id" in value ? value.id : undefined;
+  const markdown = "markdown" in value ? value.markdown : undefined;
+  if (typeof id !== "string" || typeof markdown !== "string") {
+    return undefined;
+  }
+  return { id: id as ProposalId, markdown };
+}
+
 function parseDecisionJournal(content: string): DecisionJournal | undefined {
   let parsed: unknown;
   try {
@@ -62,24 +74,14 @@ function parseDecisionJournal(content: string): DecisionJournal | undefined {
   const schemaVersion = "schema_version" in parsed ? parsed.schema_version : undefined;
   const rule = "rule" in parsed ? parseJournalRule(parsed.rule) : undefined;
   const ledgerLine = "ledgerLine" in parsed ? parsed.ledgerLine : undefined;
-  const proposal = "proposal" in parsed ? parsed.proposal : undefined;
+  const proposal = "proposal" in parsed ? parseJournalProposal(parsed.proposal) : undefined;
   if (schemaVersion !== 1 || rule === undefined || typeof ledgerLine !== "string" || ledgerLine === "") {
     return undefined;
   }
-  if (typeof proposal !== "object" || proposal === null) {
+  if (proposal === undefined) {
     return undefined;
   }
-  const proposalId = "id" in proposal ? proposal.id : undefined;
-  const proposalMarkdown = "markdown" in proposal ? proposal.markdown : undefined;
-  if (typeof proposalId !== "string" || typeof proposalMarkdown !== "string") {
-    return undefined;
-  }
-  return {
-    schema_version: 1,
-    rule,
-    ledgerLine,
-    proposal: { id: proposalId as ProposalId, markdown: proposalMarkdown },
-  };
+  return { schema_version: 1, rule, ledgerLine, proposal };
 }
 
 function injectDecisionFault(stage: "rule" | "ledger"): void {
@@ -111,11 +113,11 @@ export function commitDecision(paths: WorkspacePaths, journal: DecisionJournal):
 }
 
 export function readPendingDecision(paths: WorkspacePaths): Result<DecisionJournal | null> {
-  if (!decisionJournalExists(paths)) {
+  const content = readDecisionJournalText(paths);
+  if (content === undefined) {
     return ok(null);
   }
-  const content = readDecisionJournalText(paths);
-  const journal = content === undefined ? undefined : parseDecisionJournal(content);
+  const journal = parseDecisionJournal(content);
   if (journal === undefined) {
     return err(new NormaError(ERROR_CODES.internal, { [ERROR_PARAM_KEYS.detail]: "decision journal is invalid" }));
   }

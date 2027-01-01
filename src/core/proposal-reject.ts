@@ -112,18 +112,22 @@ function rejectUnderLock(
   if (!plan.ok) {
     return plan;
   }
+  return commitRejectedPlan(paths, plan.value);
+}
+
+function commitRejectedPlan(paths: WorkspacePaths, plan: RejectedPlan): Result<RejectProposalResult> {
   commitDecision(paths, {
     schema_version: 1,
     rule: null,
-    ledgerLine: plan.value.ledgerLine,
-    proposal: { id: plan.value.proposal.id, markdown: proposalToMarkdown(plan.value.proposal) },
+    ledgerLine: plan.ledgerLine,
+    proposal: { id: plan.proposal.id, markdown: proposalToMarkdown(plan.proposal) },
   });
   return ok({
-    proposalId: plan.value.proposal.id,
+    proposalId: plan.proposal.id,
     status: "rejected",
-    ruleId: plan.value.proposal.rule_id,
-    ledgerSeq: plan.value.ledgerSeq,
-    decidedAt: plan.value.decidedAt,
+    ruleId: plan.proposal.rule_id,
+    ledgerSeq: plan.ledgerSeq,
+    decidedAt: plan.decidedAt,
   });
 }
 
