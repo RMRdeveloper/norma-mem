@@ -7,7 +7,7 @@
 [![Node.js >= 24](https://img.shields.io/badge/Node.js-%3E%3D24-339933)](package.json)
 [![MCP stdio](https://img.shields.io/badge/interfaz-MCP%20stdio-111827)](docs/04-contratos-cli-y-mcp.md)
 
-> **Estado: alpha técnica (`v0.1.0`).** El núcleo, la CLI, el servidor MCP, el soporte multi-repo y los binarios autocontenidos están implementados y revisados (F1–F8). El hito M2 (alpha usable por chat) quedó validado el 2027-01-01: el propietario delegó la demostración en Research Desk, que verificó CI remoto verde en `0347c05`, el binario Linux en WSL sin Node y el `.exe` en Windows sin Node, con smoke de CLI y MCP en `es` y `en-US`. La documentación bilingüe, las notas de release y la demo están preparadas en F9; quedan pendientes la revisión humana de los textos `en-US`, el recorrido independiente de la guía, la release pública firmada (F10–F11) y los benchmarks (F12). No está listo para producción.
+> **Estado: alpha técnica (`v0.1.0`).** El núcleo, la CLI, el servidor MCP, el soporte multi-repo y los binarios autocontenidos están implementados y revisados (F1–F8). El hito M2 (alpha usable por chat) quedó validado el 2027-01-01: el propietario delegó la demostración en Research Desk, que verificó CI remoto verde en `0347c05`, el binario Linux en WSL sin Node y el `.exe` en Windows sin Node, con smoke de CLI y MCP en `es` y `en-US`. La documentación bilingüe, las notas de release y la demo están completadas en F9; la puerta de F9 queda cubierta por decisión explícita del dueño (2027-01-01), sin que se haya ejecutado la revisión humana de los textos `en-US` ni el recorrido independiente de la guía. La release pública firmada (F10–F11) y los benchmarks (F12) siguen pendientes. No está listo para producción.
 >
 > **Idioma:** esta portada está en español; [README.en-US.md](README.en-US.md) es la versión en inglés de EE. UU. Guías de usuario: [español](docs/usuario/guia.es.md) · [en-US](docs/usuario/guia.en-US.md). Notas de release: [v0.1.0 (ES)](docs/release-notes/v0.1.0.es.md) · [en-US](docs/release-notes/v0.1.0.en-US.md).
 
@@ -61,7 +61,7 @@ Principios de diseño:
 | Catálogos tipados en `es` y `en-US`; locale independiente de los datos | Implementado |
 | Binarios Node SEA para Linux x64 y Windows x64 | Implementado; sin release publicada todavía |
 | CI en GitHub Actions con quality gate y smoke de binarios | Configurado |
-| README, guía de usuario y notas de release bilingües; workspace de ejemplo | Preparado en F9; revisión humana de `en-US` y recorrido independiente de la guía pendientes |
+| README, guía de usuario y notas de release bilingües; workspace de ejemplo | Completado en F9; puerta cubierta por decisión del dueño (2027-01-01); revisión humana de `en-US` y recorrido independiente no ejecutados |
 | Firma Sigstore/SignPath, release pública y benchmark | Pendiente (F10–F12) |
 
 ## Arquitectura en una vista
@@ -398,7 +398,7 @@ La demo [`examples/demo/`](examples/demo/README.md) declara `exception_to`, `par
 - **Reglas:** el cuerpo de una regla se devuelve tal cual en su idioma original. La búsqueda léxica soporta consultas y documentos en `es` y `en-US`, con stopwords y reducción de plurales propios; no traduce reglas ni usa un modelo. Puedes mezclar reglas en ambos idiomas en un mismo workspace.
 - **Cambiar el idioma:** edita `locale` en `norma/config.json`, usa `--lang`/`NORMA_LANG`, o llama a `init_project` con `locale` desde MCP. El cambio no modifica reglas, propuestas, ledger ni hashes. `norma init --lang en-US` fija el idioma solo al crear el workspace; no sobrescribe un `config.json` existente.
 
-Guías: [español](docs/usuario/guia.es.md) · [en-US](docs/usuario/guia.en-US.md). Detalle técnico: [11 — Internacionalización](docs/11-internacionalizacion.md). La revisión humana de los textos `en-US` está pendiente antes de F10.
+Guías: [español](docs/usuario/guia.es.md) · [en-US](docs/usuario/guia.en-US.md). Detalle técnico: [11 — Internacionalización](docs/11-internacionalizacion.md). La puerta de F9 quedó cubierta por decisión explícita del dueño (2027-01-01); la revisión humana de los textos `en-US` y el recorrido independiente de la guía no se ejecutaron.
 
 ## Verificación de releases y artefactos
 
@@ -470,7 +470,7 @@ Convenciones: TypeScript estricto; núcleo funcional con adaptadores delgados; `
 | F5–F6 | Adaptador CLI y servidor MCP-first con perfiles y confirmación humana | Completadas y revisadas |
 | F7–F8 | Contrato, integridad, multi-repo y binarios SEA Linux/Windows | Completadas y revisadas |
 | M2 | Revisión de la alpha usable por chat | **Validada el 2027-01-01** por demostración delegada en Research Desk: CI remoto verde en `0347c05`, binario Linux en WSL sin Node, `.exe` en Windows sin Node y smoke CLI/MCP en `es` y `en-US` |
-| F9 | Documentación bilingüe de usuario, guía, notas de release y demo | **Implementada**; pendientes la revisión humana de `en-US` y el recorrido independiente de la guía en WSL |
+| F9 | Documentación bilingüe de usuario, guía, notas de release y demo | **Completada; puerta cubierta por decisión explícita del dueño (2027-01-01)**; revisión humana de `en-US` y recorrido independiente de la guía no ejecutados |
 | F10 | Release `v0.1.0` Linux con Sigstore y `SHA256SUMS` | Pendiente (no iniciada) |
 | F11 | Firma del `.exe` de Windows con SignPath Foundation | Pendiente |
 | F12 | Benchmarks, evaluaciones y prueba de fluidez MCP-first | Pendiente (plan operativo en el documento 13; ejecución en DSH + MCP con usuario simulado, ADR-022) |
@@ -498,7 +498,7 @@ El plan oficial, con tareas, puertas, hitos y evidencia, es [12 — RoadMap de i
 | [Notas de release v0.1.0 (ES)](docs/release-notes/v0.1.0.es.md) · [en-US](docs/release-notes/v0.1.0.en-US.md) | Borrador de novedades, artefactos previstos, verificación y limitaciones |
 | [Demo de ejemplo](examples/demo/README.md) · [en-US](examples/demo/README.en-US.md) | Workspace para probar reglas ES/EN, relaciones, propuestas y ledger |
 
-La documentación de arquitectura está en español durante `v0.1`. La documentación de usuario existe en `es` y `en-US`; la revisión humana de los textos `en-US` y el recorrido independiente de la guía están pendientes antes de F10.
+La documentación de arquitectura está en español durante `v0.1`. La documentación de usuario existe en `es` y `en-US`; la puerta de F9 quedó cubierta por decisión explícita del dueño (2027-01-01) sin que se ejecutaran la revisión humana de los textos `en-US` ni el recorrido independiente de la guía.
 
 ## Contribuir y reportar problemas
 

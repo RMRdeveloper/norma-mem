@@ -1,6 +1,6 @@
 # 01 — Visión y alcance
 
-**Versión:** 0.1 · **Fecha:** 2027-01-01 · **Estado:** diseño; implementación en curso (F0–F9 implementadas; M2 validada; puerta de F9 pendiente de revisión humana de en-US y recorrido de la guía).
+**Versión:** 0.1 · **Fecha:** 2027-01-01 · **Estado:** diseño; implementación en curso (F0–F9 completadas; M2 validada; puerta de F9 cubierta por decisión del dueño).
 
 ## 1. Problema
 

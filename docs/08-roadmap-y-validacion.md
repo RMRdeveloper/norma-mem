@@ -1,6 +1,6 @@
 # 08 — Validación y criterios de aceptación
 
-**Versión:** 0.1 · **Fecha:** 2027-01-01 · **Estado:** criterios de validación; implementación autorizada e iniciada (F0–F9 implementadas; M2 validada; puerta de F9 pendiente de revisión humana de en-US y recorrido de la guía).
+**Versión:** 0.1 · **Fecha:** 2027-01-01 · **Estado:** criterios de validación; implementación autorizada e iniciada (F0–F9 completadas; M2 validada; puerta de F9 cubierta por decisión del dueño).
 
 > **El plan de ejecución oficial es el [RoadMap (documento 12)](12-roadmap-implementacion.md).** Este documento no duplica fases ni calendario: define **qué significa que el software es correcto** (criterios, umbrales, benchmark, integridad, fluidez e i18n) y las decisiones abiertas que el RoadMap debe cerrar en F0. El **cómo operativo** (conjuntos, rúbricas, manifiestos, arnés y evidencia reproducible) está en el **[documento 13 — Benchmarks y evaluaciones](13-benchmarks-y-evaluaciones.md)**; la decisión de gobernanza, en el ADR-021. Las referencias a fases (F0–F12) y hitos (M0–M5) son las del documento 12.
 
@@ -165,7 +165,7 @@ Los avisos de lenguaje son **no bloqueantes** (`REG-PROP-001`); la evaluación m
 - [ ] Un usuario nuevo en WSL pasa de descargar a consultar una regla en menos de 5 minutos siguiendo el README.
 - [ ] La prueba de fluidez MCP-first (sección 2.5) se ejecuta en DSH con usuario simulado y cumple en ES y en-US: 0 comandos CLI, < 3 min a la primera regla aprobada, ≥ 90 % de tareas sin ayuda, 1 confirmación por decisión, comodidad ≥ 4/5 (proxy declarado).
 - [ ] Los mensajes de error de MCP son accionables y permiten recuperarse dentro del chat, en ambos idiomas.
-- [ ] La documentación de usuario (README y guía) existe en español y en inglés US; la revisión humana de `en-US` está hecha.
+- [ ] La documentación de usuario (README y guía) existe en español y en inglés US; la revisión humana de `en-US` está hecha (no ejecutada en F9; puerta cubierta por decisión explícita del dueño el 2027-01-01).
 - [ ] Coste operativo del proyecto: USD 0.
 
 ### 3.4 Calidad de herramientas MCP y lenguaje de negocio
@@ -197,7 +197,7 @@ El backlog priorizado, el orden de construcción y las puertas de cada fase vive
 | 11 | ¿Se confirma el **workspace** como unidad de memoria (un solo `norma/` en la carpeta madre para varios repos; capas por repo fuera de v0.1)? | Sí: cubre proyecto único y multi-repo con el mismo modelo y sin duplicar reglas | Si se necesita una memoria propia por repo desde el día 1, habría que añadir capas/overlay y `scope` de escritura antes del MVP |
 | 12 | ¿Se acepta el vocabulario inicial de `relations` (`depends_on`, `exception_to`, `supersedes`, `refines`, `part_of`, `related_to`) y que el grafo/recorrido de vecinos quede fuera de v0.1? | Sí: seis tipos cubren los casos comunes; el frontmatter ya guarda las aristas para un grafo futuro | Añadir o cambiar tipos antes de implementar es barato; después implica cambiar `schema_version` |
 | 13 | ¿Se acepta que "ES" = español (neutro) y "US" = `en-US`, con `es` por defecto, y que el idioma del contenido de las reglas sea independiente del idioma de la interfaz? | Sí: catálogos tipados `es`/`en-US`; la búsqueda soporta ambos idiomas sin traducir reglas | Ajustes de catálogos, configuración y benchmark |
-| 14 | ¿Quién revisa los textos `en-US` antes de publicar? | Una persona con nivel fluido en inglés (el usuario o alguien de su confianza); la revisión es puerta de F9/F10 | El release puede retrasarse o publicar textos `en-US` sin revisar |
+| 14 | ¿Quién revisa los textos `en-US` antes de publicar? | Una persona con nivel fluido en inglés (el usuario o alguien de su confianza); la revisión es puerta de F9/F10. En F9 el dueño cubrió la puerta por decisión explícita (2027-01-01) sin ejecutar la revisión humana; se mantiene como recomendación para textos futuros | Riesgo aceptado por el dueño para `v0.1.0` |
 | 15 | ¿Qué modelos débiles locales y hardware se usan como referencia obligatoria? | Fijar en el manifiesto al inicio de F12 al menos dos familias de pesos abiertos si el entorno lo permite (p. ej. Llama 3.1 8B, gpt-oss-20b, Qwen pequeños) más modelos del equipo, expuestos en DSH (ruta OpenAI-compatible para los locales); coste incremental 0 | Si no se define, el eval no es reproducible o depende de un proveedor de pago |
 | 16 | ¿Se adopta rechazo duro `isError: true` para fugas de implementación de alta confianza? | Mantener el aviso no bloqueante aprobado en `REG-PROP-001`; decidir con los resultados de F12 y, si procede, elevar propuesta separada | Un gate duro mal calibrado bloquearía reglas técnicas legítimas |
 | 17 | ¿Dónde se ejecuta DSH y cómo alcanza el MCP de Norma? | Fijar en el manifiesto maestro al inicio de F12 (Windows o WSL/Linux; `norma mcp` por stdio); referencia observada: `dsh 0.4.0-rc.2` en Windows; validar con smoke | Sin entorno fijado, el arnés no es reproducible |
@@ -208,7 +208,7 @@ El backlog priorizado, el orden de construcción y las puertas de cada fase vive
 |---|---|---|---|
 | Aprobación de SignPath tardía o rechazada | Media | Medio (solo Windows) | Linux/WSL primero; `.exe` sin firmar etiquetado; alternativa Certum €49/año o patrocinador |
 | Búsqueda léxica por debajo del objetivo en alguno de los idiomas | Media | Medio | Benchmark de 40 consultas por idioma (ES y en-US); ajustar stopwords/plurales/pesos; etiquetas y ámbito consistentes; mensajes de `no encontrado`; sin añadir embeddings en v0.1 |
-| Deriva o falta de traducciones entre `es` y `en-US` | Media | Medio | Catálogos tipados con interfaz `Messages` (el typecheck falla si falta una clave), pruebas de paridad en CI, revisión humana de `en-US` antes del release |
+| Deriva o falta de traducciones entre `es` y `en-US` | Media | Medio | Catálogos tipados con interfaz `Messages` (el typecheck falla si falta una clave), pruebas de paridad en CI, revisión humana de `en-US` antes del release (no ejecutada en F9; puerta cubierta por decisión del dueño el 2027-01-01, riesgo aceptado) |
 | Agentes no siguen el protocolo | Media | Alto | Bloque breve, herramientas explícitas, plantilla de plan, medir con 10 tareas por agente, iterar descripciones |
 | Complejidad del ledger genera fricción | Baja–media | Medio | Errores claros con remedio; `check --json`; documentación de recuperación |
 | El LLM aprueba sin confirmación real | Media | Alto | Instrucciones contractuales en las herramientas + `confirm: true` obligatorio; perfiles `--no-approve`/`--read-only` para agentes; PR/rama protegida o CLI cuando se exija control fuerte; auditoría en ledger y Git; *elicitation* opcional |

@@ -146,4 +146,4 @@ src/i18n/
 1. Confirmar que "ES" = español (neutro) y "US" = `en-US` (inglés de EE. UU.).
 2. Confirmar `es` como locale por defecto (recomendado para el usuario actual; `en-US` puede seleccionarse en `init --lang en-US`).
 3. Confirmar que la documentación de arquitectura puede seguir en español durante v0.1 y que README/guía de usuario se traducen desde el primer release.
-4. Validación humana de los textos en `en-US` por una persona con nivel fluido antes del release (los catálogos generados por IA deben revisarse).
+4. Validación humana de los textos en `en-US` por una persona con nivel fluido antes del release (los catálogos generados por IA deben revisarse). En F9 la puerta quedó cubierta por decisión explícita del dueño (2027-01-01) sin ejecutar la revisión humana; se mantiene como recomendación para textos futuros.

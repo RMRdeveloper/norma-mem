@@ -6,7 +6,7 @@
 
 Norma es una memoria persistente de lógica de negocio para agentes de código: un canon legible en Markdown y YAML, versionado en Git, que una persona revisa y aprueba y que los agentes consultan antes de planificar o programar. Esta guía recorre la instalación en WSL, el primer flujo con la CLI, el uso diario por chat con MCP y la verificación de artefactos.
 
-> **Estado:** `v0.1.0` es una alpha técnica. La implementación F1–F8 está completada y el hito M2 (alpha usable por chat) quedó validado el 2027-01-01. La documentación existe en ES y en-US; la revisión humana de los textos `en-US` y el recorrido independiente de esta guía están pendientes antes de la release (F10). Todavía no hay binarios publicados en GitHub Releases: hasta F10 se construyen desde el código fuente.
+> **Estado:** `v0.1.0` es una alpha técnica. La implementación F1–F9 está completada y el hito M2 (alpha usable por chat) quedó validado el 2027-01-01. La puerta de F9 quedó cubierta por decisión explícita del dueño (2027-01-01); la revisión humana de los textos `en-US` y el recorrido independiente de esta guía no se ejecutaron. La release pública (F10) está pendiente de autorización: el workflow de publicación se prepara en local. Todavía no hay binarios publicados en GitHub Releases: hasta publicar la release se construyen desde el código fuente.
 
 ## Tabla de contenidos
 
@@ -23,7 +23,7 @@ Norma es una memoria persistente de lógica de negocio para agentes de código: 
 - [11. Gobernanza, integridad y seguridad](#11-gobernanza-integridad-y-seguridad)
 - [12. Verificación de artefactos y releases](#12-verificación-de-artefactos-y-releases)
 - [13. Solución de problemas](#13-solución-de-problemas)
-- [14. Pendientes de revisión humana](#14-pendientes-de-revisión-humana)
+- [14. Decisión del dueño sobre la puerta de F9](#14-decisión-del-dueño-sobre-la-puerta-de-f9)
 - [15. Más documentación y licencia](#15-más-documentación-y-licencia)
 
 ## 1. Qué es y qué no es Norma
@@ -557,14 +557,14 @@ En Windows, compara `certutil -hashfile norma-win-x64.exe SHA256` con `SHA256SUM
 | Error de uso (código `2`) | Revisa `norma help <comando>`; los flags obligatorios y combinaciones incompatibles se validan antes de tocar el workspace. |
 | `language_warnings` en una propuesta | Es un aviso no bloqueante sobre posibles términos técnicos; la persona puede aprobar, rechazar o pedir que se reformule con una nueva propuesta. |
 
-## 14. Pendientes de revisión humana
+## 14. Decisión del dueño sobre la puerta de F9
 
-Antes de cerrar F9 y pasar a F10, queda pendiente:
+El dueño declaró el 2027-01-01 que F9 se da por cubierta. Queda constancia expresa de que estas comprobaciones no se ejecutaron y el dueño las dio por cubiertas; no se afirma que hubiera revisión humana:
 
-1. **Revisión humana de los textos `en-US`:** una persona con nivel fluido en inglés de EE. UU. debe revisar `README.en-US.md`, `docs/usuario/guia.en-US.md`, `docs/release-notes/v0.1.0.en-US.md`, `examples/demo/README.en-US.md` y los mensajes en inglés que muestran las pruebas manuales.
-2. **Recorrido de la guía de principio a fin en WSL con el binario:** una persona distinta de quien redactó la guía (o el usuario) debe seguir las secciones 3 a 6 y 12, confirmar que instala el binario sin Node, ejecuta el flujo de la primera regla, prueba la demo y verifica los enlaces. Este documento deja constancia de comprobaciones automatizadas y de una copia temporal, pero el recorrido humano sigue pendiente y no se presenta como cumplido.
+1. **Revisión humana de los textos `en-US`:** una persona con nivel fluido en inglés de EE. UU. revisaría `README.en-US.md`, `docs/usuario/guia.en-US.md`, `docs/release-notes/v0.1.0.en-US.md`, `examples/demo/README.en-US.md` y los mensajes en inglés que muestran las pruebas manuales. No ejecutada.
+2. **Recorrido independiente de la guía de principio a fin en WSL con el binario:** una persona distinta de quien redactó la guía (o el usuario) seguiría las secciones 3 a 6 y 12, confirmaría que instala el binario sin Node, ejecutaría el flujo de la primera regla, probaría la demo y verificaría los enlaces. No ejecutado; este documento solo deja constancia de comprobaciones automatizadas y de una copia temporal.
 
-El estado oficial de fases, evidencias y pendientes está en [12 — RoadMap de implementación](../12-roadmap-implementacion.md). La revisión humana no debe marcar como publicada ninguna release ni firma inexistente.
+El estado oficial de fases, evidencias y pendientes está en [12 — RoadMap de implementación](../12-roadmap-implementacion.md). La cobertura de la puerta de F9 es una decisión explícita del dueño; la publicación de la release y cualquier firma siguen pendientes de autorización y no deben presentarse como existentes.
 
 ## 15. Más documentación y licencia
 

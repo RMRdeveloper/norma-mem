@@ -6,7 +6,7 @@
 
 Norma is a persistent business-logic memory for coding agents: a readable canon in Markdown and YAML, versioned in Git, that a person reviews and approves and that agents consult before planning or coding. This guide walks through installation on WSL, the first CLI flow, daily chat use through MCP, and artifact verification.
 
-> **Status:** `v0.1.0` is a technical alpha. Implementation F1–F8 is complete and milestone M2 (alpha usable through chat) was validated on 2027-01-01. Documentation exists in ES and en-US; human review of the `en-US` texts and an independent walkthrough of this guide are pending before the release (F10). There are no published binaries on GitHub Releases yet: until F10, binaries are built from source.
+> **Status:** `v0.1.0` is a technical alpha. Implementation F1–F9 is complete and milestone M2 (alpha usable through chat) was validated on 2027-01-01. The F9 gate was covered by an explicit owner decision (2027-01-01); human review of the `en-US` texts and an independent walkthrough of this guide were not executed. The public release (F10) is pending authorization: the publication workflow is being prepared locally. There are no published binaries on GitHub Releases yet: until the release is published, binaries are built from source.
 
 ## Table of contents
 
@@ -23,7 +23,7 @@ Norma is a persistent business-logic memory for coding agents: a readable canon 
 - [11. Governance, integrity, and security](#11-governance-integrity-and-security)
 - [12. Artifact and release verification](#12-artifact-and-release-verification)
 - [13. Troubleshooting](#13-troubleshooting)
-- [14. Pending human review](#14-pending-human-review)
+- [14. Owner decision on the F9 gate](#14-owner-decision-on-the-f9-gate)
 - [15. More documentation and license](#15-more-documentation-and-license)
 
 ## 1. What Norma is and is not
@@ -557,14 +557,14 @@ On Windows, compare `certutil -hashfile norma-win-x64.exe SHA256` with `SHA256SU
 | Usage error (code `2`) | Check `norma help <command>`; required flags and incompatible combinations are validated before touching the workspace. |
 | `language_warnings` on a proposal | A non-blocking warning about possible technical terms; the person may approve, reject, or ask for a new proposal with business-oriented wording. |
 
-## 14. Pending human review
+## 14. Owner decision on the F9 gate
 
-Before F9 closes and F10 starts, the following remain pending:
+On 2027-01-01 the owner declared F9 covered. This document records explicitly that these checks were not executed and that the owner declared them covered; no human review is claimed:
 
-1. **Human review of the `en-US` texts:** a person fluent in US English must review `README.en-US.md`, `docs/usuario/guia.en-US.md`, `docs/release-notes/v0.1.0.en-US.md`, `examples/demo/README.en-US.md`, and the English messages shown during manual tests.
-2. **End-to-end walkthrough of the guide on WSL with the binary:** a person other than the author (or the user) must follow sections 3 through 6 and 12, confirm that the binary installs without Node, run the first-rule flow, try the demo, and verify the links. This document records automated checks and a temporary-copy test run, but the human walkthrough remains pending and is not presented as completed.
+1. **Human review of the `en-US` texts:** a person fluent in US English would review `README.en-US.md`, `docs/usuario/guia.en-US.md`, `docs/release-notes/v0.1.0.en-US.md`, `examples/demo/README.en-US.md`, and the English messages shown during manual tests. Not executed.
+2. **Independent end-to-end walkthrough of the guide on WSL with the binary:** a person other than the author (or the user) would follow sections 3 through 6 and 12, confirm that the binary installs without Node, run the first-rule flow, try the demo, and verify the links. Not executed; this document only records automated checks and a temporary-copy test run.
 
-Official phase status, evidence, and pending items are in [12 — Implementation RoadMap](../12-roadmap-implementacion.md) (in Spanish). Human review must not mark any release or non-existent signature as published.
+Official phase status, evidence, and pending items are in [12 — Implementation RoadMap](../12-roadmap-implementacion.md) (in Spanish). Coverage of the F9 gate is an explicit owner decision; publication of the release and any signature remain pending authorization and must not be presented as existing.
 
 ## 15. More documentation and license
 
