@@ -1,5 +1,5 @@
 export const APP_NAME = "norma";
-export const APP_VERSION = "0.1.0";
+export const APP_VERSION = "0.1.1";
 export const SUPPORTED_LOCALES = ["es", "en-US"] as const;
 export type Locale = (typeof SUPPORTED_LOCALES)[number];
 

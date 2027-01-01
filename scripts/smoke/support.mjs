@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-export const EXPECTED_APP_VERSION = "0.1.0";
+export const EXPECTED_APP_VERSION = "0.1.1";
 export const EXPECTED_VERSION = `norma ${EXPECTED_APP_VERSION}\n`;
 export const EXPECTED_RULE_VERSION = 1;
 export const RULE_ID = "REG-SEA-001";

@@ -85,7 +85,7 @@ test("MCP stdio emits only protocol frames on stdout and keeps diagnostics off s
     readonly instructions: string;
   };
   assert.equal(initialized.serverInfo.name, "norma");
-  assert.equal(initialized.serverInfo.version, "0.1.0");
+  assert.equal(initialized.serverInfo.version, "0.1.1");
   assert.equal(initialized.protocolVersion, "2024-11-05");
   assert.match(initialized.instructions, /memoria de lógica de negocio/u);
   const listed = frames[1]?.result as { readonly tools: readonly { readonly name: string }[] };
@@ -131,7 +131,7 @@ test("CLI keeps stdout clean for JSON output, warnings and errors", (t) => {
   t.after(fixture.cleanup);
   seedSharedRule(fixture.root);
   const version = runNorma(["--version"], { cwd: fixture.root });
-  assert.deepEqual(version, { status: 0, stdout: "norma 0.1.0\n", stderr: "" });
+  assert.deepEqual(version, { status: 0, stdout: "norma 0.1.1\n", stderr: "" });
   const listed = runNorma(["list", "--json"], {
     cwd: fixture.root,
     env: cleanEnv({ NORMA_LANG: "fr" }),
