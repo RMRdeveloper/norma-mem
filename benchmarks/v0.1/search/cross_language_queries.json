@@ -1,0 +1,92 @@
+[
+  {
+    "id": "X-ES-001",
+    "mirror_pair_id": "MP-001",
+    "locale": "es",
+    "target_locale": "en-US",
+    "query": "facturación mensual",
+    "target_ids": ["REG-BIL-001"],
+    "rationale": "Consulta informativa en español sobre el tema dev MP-001; se contrasta con la regla inglesa REG-BIL-001."
+  },
+  {
+    "id": "X-ES-002",
+    "mirror_pair_id": "MP-003",
+    "locale": "es",
+    "target_locale": "en-US",
+    "query": "descuento máximo por pedido",
+    "target_ids": ["REG-DIS-001"],
+    "rationale": "Consulta informativa en español sobre el tema dev MP-003; se contrasta con la regla inglesa REG-DIS-001."
+  },
+  {
+    "id": "X-ES-003",
+    "mirror_pair_id": "MP-005",
+    "locale": "es",
+    "target_locale": "en-US",
+    "query": "exención impuesto ventas",
+    "target_ids": ["REG-TAX-001"],
+    "rationale": "Consulta informativa en español sobre el tema dev MP-005; se contrasta con la regla inglesa REG-TAX-001."
+  },
+  {
+    "id": "X-ES-004",
+    "mirror_pair_id": "MP-007",
+    "locale": "es",
+    "target_locale": "en-US",
+    "query": "plazo envío zonas remotas",
+    "target_ids": ["REG-SHI-001"],
+    "rationale": "Consulta informativa en español sobre el tema dev MP-007; se contrasta con la regla inglesa REG-SHI-001."
+  },
+  {
+    "id": "X-ES-005",
+    "mirror_pair_id": "MP-009",
+    "locale": "es",
+    "target_locale": "en-US",
+    "query": "plazo de devolución",
+    "target_ids": ["REG-RET-001"],
+    "rationale": "Consulta informativa en español sobre el tema dev MP-009; se contrasta con la regla inglesa REG-RET-001."
+  },
+  {
+    "id": "X-EN-001",
+    "mirror_pair_id": "MP-001",
+    "locale": "en-US",
+    "target_locale": "es",
+    "query": "monthly invoicing",
+    "target_ids": ["REG-FAC-001"],
+    "rationale": "Informative query in English on dev topic MP-001; compared against Spanish rule REG-FAC-001."
+  },
+  {
+    "id": "X-EN-002",
+    "mirror_pair_id": "MP-003",
+    "locale": "en-US",
+    "target_locale": "es",
+    "query": "maximum discount per order",
+    "target_ids": ["REG-DES-001"],
+    "rationale": "Informative query in English on dev topic MP-003; compared against Spanish rule REG-DES-001."
+  },
+  {
+    "id": "X-EN-003",
+    "mirror_pair_id": "MP-005",
+    "locale": "en-US",
+    "target_locale": "es",
+    "query": "sales tax exemption",
+    "target_ids": ["REG-IMP-001"],
+    "rationale": "Informative query in English on dev topic MP-005; compared against Spanish rule REG-IMP-001."
+  },
+  {
+    "id": "X-EN-004",
+    "mirror_pair_id": "MP-007",
+    "locale": "en-US",
+    "target_locale": "es",
+    "query": "shipping remote zones",
+    "target_ids": ["REG-ENV-001"],
+    "rationale": "Informative query in English on dev topic MP-007; compared against Spanish rule REG-ENV-001."
+  },
+  {
+    "id": "X-EN-005",
+    "mirror_pair_id": "MP-009",
+    "locale": "en-US",
+    "target_locale": "es",
+    "query": "return window",
+    "target_ids": ["REG-DEV-001"],
+    "rationale": "Informative query in English on dev topic MP-009; compared against Spanish rule REG-DEV-001."
+  }
+]

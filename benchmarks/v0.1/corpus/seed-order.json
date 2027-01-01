@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "fixture": "corpus-full",
+  "mirror_pairs": [
+    {
+      "pair_id": "RULE-PAIR-01",
+      "es": "REG-FAC-001",
+      "en-US": "REG-BIL-001"
+    },
+    {
+      "pair_id": "RULE-PAIR-02",
+      "es": "REG-FAC-002",
+      "en-US": "REG-BIL-002"
+    },
+    {
+      "pair_id": "RULE-PAIR-03",
+      "es": "REG-DES-001",
+      "en-US": "REG-DIS-001"
+    },
+    {
+      "pair_id": "RULE-PAIR-04",
+      "es": "REG-DES-002",
+      "en-US": "REG-DIS-002"
+    },
+    {
+      "pair_id": "RULE-PAIR-05",
+      "es": "REG-IMP-001",
+      "en-US": "REG-TAX-001"
+    },
+    {
+      "pair_id": "RULE-PAIR-06",
+      "es": "REG-IMP-002",
+      "en-US": "REG-TAX-002"
+    },
+    {
+      "pair_id": "RULE-PAIR-07",
+      "es": "REG-ENV-001",
+      "en-US": "REG-SHI-001"
+    },
+    {
+      "pair_id": "RULE-PAIR-08",
+      "es": "REG-ENV-002",
+      "en-US": "REG-SHI-002"
+    },
+    {
+      "pair_id": "RULE-PAIR-09",
+      "es": "REG-DEV-001",
+      "en-US": "REG-RET-001"
+    },
+    {
+      "pair_id": "RULE-PAIR-10",
+      "es": "REG-DEV-002",
+      "en-US": "REG-RET-002"
+    },
+    {
+      "pair_id": "RULE-PAIR-11",
+      "es": "REG-RRH-001",
+      "en-US": "REG-HRM-001"
+    },
+    {
+      "pair_id": "RULE-PAIR-12",
+      "es": "REG-RRH-002",
+      "en-US": "REG-HRM-002"
+    },
+    {
+      "pair_id": "RULE-PAIR-13",
+      "es": "REG-ACC-001",
+      "en-US": "REG-ACS-001"
+    },
+    {
+      "pair_id": "RULE-PAIR-14",
+      "es": "REG-ACC-002",
+      "en-US": "REG-ACS-002"
+    },
+    {
+      "pair_id": "RULE-PAIR-15",
+      "es": "REG-PRI-001",
+      "en-US": "REG-PRV-001"
+    }
+  ],
+  "order": [
+    "REG-FAC-001",
+    "REG-FAC-002",
+    "REG-DES-001",
+    "REG-DES-002",
+    "REG-IMP-001",
+    "REG-IMP-002",
+    "REG-ENV-001",
+    "REG-ENV-002",
+    "REG-DEV-001",
+    "REG-DEV-002",
+    "REG-RRH-001",
+    "REG-RRH-002",
+    "REG-ACC-001",
+    "REG-ACC-002",
+    "REG-PRI-001",
+    "REG-BIL-001",
+    "REG-BIL-002",
+    "REG-DIS-001",
+    "REG-DIS-002",
+    "REG-TAX-001",
+    "REG-TAX-002",
+    "REG-SHI-001",
+    "REG-SHI-002",
+    "REG-RET-001",
+    "REG-RET-002",
+    "REG-HRM-001",
+    "REG-HRM-002",
+    "REG-ACS-001",
+    "REG-ACS-002",
+    "REG-PRV-001"
+  ]
+}
