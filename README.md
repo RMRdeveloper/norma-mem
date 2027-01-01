@@ -22,7 +22,7 @@ Norma es una memoria de lógica de negocio local y versionada en Git para equipo
 - **Integridad verificable:** `check` valida esquemas, relaciones tipadas, propuestas, cadena del ledger y deriva de reglas tras cada cambio.
 - **Un workspace, varios repos:** un solo canon, propuestas y ledger pueden cubrir un proyecto o una carpeta madre con varios repos hijos; `scope` y `tags` distinguen áreas.
 
-Frente a `AGENTS.md` más revisión por PR, que puede bastar en equipos de un solo repo, Norma añade un ciclo explícito de propuesta, revisión y decisión con ledger verificable y consultas deterministas; el análisis está en [07 — Estrategia y competencia](https://github.com/RMRdeveloper/norma-mem/blob/v0.1.0/docs/07-estrategia-y-competencia.md).
+Frente a `AGENTS.md` más revisión por PR, que puede bastar en equipos de un solo repo, Norma añade un ciclo explícito de propuesta, revisión y decisión con ledger verificable y consultas deterministas; el posicionamiento está en [07 — Estrategia y competencia](https://github.com/RMRdeveloper/norma-mem/blob/v0.1.0/docs/07-estrategia-y-competencia.md).
 
 ## 2. Inicio rápido v0.1.0
 
@@ -126,11 +126,13 @@ Detalle: [03 — Modelo de datos y formatos](https://github.com/RMRdeveloper/nor
 - **Pendiente de firma:** el `.exe` de Windows sigue `unsigned`.
 - **Pendiente de validación:** benchmarks y evaluaciones con modelos.
 - **Idioma:** la revisión humana de los textos `en-US` sigue pendiente.
-- **Seguimiento:** [CHANGELOG](CHANGELOG.md) · [notas v0.1.0 (ES)](docs/release-notes/v0.1.0.es.md) · [Roadmap de implementación (12)](docs/12-roadmap-implementacion.md) · [Benchmarks y evaluaciones (13)](docs/13-benchmarks-y-evaluaciones.md).
+- **Seguimiento:** [CHANGELOG](CHANGELOG.md) · [notas v0.1.0 (ES)](docs/release-notes/v0.1.0.es.md) · [Roadmap de implementación (12, v0.1.0)](https://github.com/RMRdeveloper/norma-mem/blob/v0.1.0/docs/12-roadmap-implementacion.md) · [Benchmarks y evaluaciones (13, v0.1.0)](https://github.com/RMRdeveloper/norma-mem/blob/v0.1.0/docs/13-benchmarks-y-evaluaciones.md).
+
+Los documentos 06, 12 y 13 se enlazan a la etiqueta `v0.1.0`; su estado de publicación es anterior a la release.
 
 ## 7. Desarrollo y contribución
 
-Para desarrollar o ejecutar el bundle se requiere **Node.js 24 o superior**; los binarios publicados no necesitan Node. Construir un binario SEA exige **Node.js 26.15.1 x64** (en Linux x64, `./scripts/build.sh` lo descarga en `.cache/` si falta). Detalle de empaquetado y firma: [06 — Empaquetado, firma y releases](docs/06-empaquetado-firma-y-releases.md) · [guía de usuario v0.1.0](https://github.com/RMRdeveloper/norma-mem/blob/v0.1.0/docs/usuario/guia.es.md).
+Para desarrollar o ejecutar el bundle se requiere **Node.js 24 o superior**; los binarios publicados no necesitan Node. Construir un binario SEA exige **Node.js 26.15.1 x64** (en Linux x64, `./scripts/build.sh` lo descarga en `.cache/` si falta). Detalle de empaquetado y firma: [06 — Empaquetado, firma y releases (v0.1.0)](https://github.com/RMRdeveloper/norma-mem/blob/v0.1.0/docs/06-empaquetado-firma-y-releases.md) · [guía de usuario v0.1.0](https://github.com/RMRdeveloper/norma-mem/blob/v0.1.0/docs/usuario/guia.es.md).
 
 ```bash
 npm ci
@@ -150,12 +152,12 @@ Licencia: [Apache License 2.0](LICENSE).
 
 ## 8. Documentación
 
-La documentación de arquitectura está en español durante `v0.1`; las guías de usuario están en `es` y `en-US`.
+La documentación de arquitectura está en español durante `v0.1`; las guías de usuario están en `es` y `en-US`. Los documentos técnicos enlazados están fijados a la etiqueta `v0.1.0`; en 06, 12 y 13 su estado de publicación es anterior a la release.
 
 - [Guía de usuario v0.1.0 (ES)](https://github.com/RMRdeveloper/norma-mem/blob/v0.1.0/docs/usuario/guia.es.md) · [User guide v0.1.0 (en-US)](https://github.com/RMRdeveloper/norma-mem/blob/v0.1.0/docs/usuario/guia.en-US.md)
 - [02 — Arquitectura de sistema](https://github.com/RMRdeveloper/norma-mem/blob/v0.1.0/docs/02-arquitectura-de-sistema.md)
 - [04 — Contratos de CLI y MCP](https://github.com/RMRdeveloper/norma-mem/blob/v0.1.0/docs/04-contratos-cli-y-mcp.md)
 - [05 — Gobernanza y seguridad](https://github.com/RMRdeveloper/norma-mem/blob/v0.1.0/docs/05-gobernanza-y-seguridad.md)
-- [12 — Roadmap de implementación](docs/12-roadmap-implementacion.md)
+- [12 — Roadmap de implementación (v0.1.0)](https://github.com/RMRdeveloper/norma-mem/blob/v0.1.0/docs/12-roadmap-implementacion.md)
 - [Notas de release v0.1.0 (ES)](docs/release-notes/v0.1.0.es.md)
 - [Desarrollo y contribución](#7-desarrollo-y-contribución)

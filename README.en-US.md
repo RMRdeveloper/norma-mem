@@ -22,7 +22,7 @@ Norma is a local business-logic memory versioned in Git for teams that use codin
 - **Verifiable integrity:** `check` validates schemas, typed relations, proposals, the ledger chain, and rule drift after every change.
 - **One workspace, several repos:** a single canon, proposal set, and ledger can cover one project or a parent folder with several child repos; `scope` and `tags` distinguish areas.
 
-Compared with `AGENTS.md` plus PR review, which may be enough for teams working in a single repo, Norma adds an explicit proposal, review, and decision cycle with a verifiable ledger and deterministic queries; the analysis is in [07 — Strategy and competition](https://github.com/RMRdeveloper/norma-mem/blob/v0.1.0/docs/07-estrategia-y-competencia.md).
+Compared with `AGENTS.md` plus PR review, which may be enough for teams working in a single repo, Norma adds an explicit proposal, review, and decision cycle with a verifiable ledger and deterministic queries; the positioning is in [07 — Strategy and competition](https://github.com/RMRdeveloper/norma-mem/blob/v0.1.0/docs/07-estrategia-y-competencia.md).
 
 ## 2. Quick start v0.1.0
 
@@ -126,11 +126,13 @@ Details: [03 — Data model and formats](https://github.com/RMRdeveloper/norma-m
 - **Signing pending:** the Windows `.exe` is still `unsigned`.
 - **Validation pending:** benchmarks and model evaluations.
 - **Language:** human review of the `en-US` texts is still pending.
-- **Tracking:** [CHANGELOG](CHANGELOG.md) · [v0.1.0 notes (en-US)](docs/release-notes/v0.1.0.en-US.md) · [Implementation Roadmap (12)](docs/12-roadmap-implementacion.md) · [Benchmarks and evaluations (13)](docs/13-benchmarks-y-evaluaciones.md).
+- **Tracking:** [CHANGELOG](CHANGELOG.md) · [v0.1.0 notes (en-US)](docs/release-notes/v0.1.0.en-US.md) · [Implementation Roadmap (12, v0.1.0)](https://github.com/RMRdeveloper/norma-mem/blob/v0.1.0/docs/12-roadmap-implementacion.md) · [Benchmarks and evaluations (13, v0.1.0)](https://github.com/RMRdeveloper/norma-mem/blob/v0.1.0/docs/13-benchmarks-y-evaluaciones.md).
+
+Documents 06, 12, and 13 link to the `v0.1.0` tag; their publication status predates the release.
 
 ## 7. Development and contributing
 
-Developing or running the bundle requires **Node.js 24 or later**; published binaries do not need Node. Building an SEA binary requires **Node.js 26.15.1 x64** (on Linux x64, `./scripts/build.sh` downloads it into `.cache/` if missing). Packaging and signing details: [06 — Packaging, signing, and releases](docs/06-empaquetado-firma-y-releases.md) · [v0.1.0 user guide](https://github.com/RMRdeveloper/norma-mem/blob/v0.1.0/docs/usuario/guia.en-US.md).
+Developing or running the bundle requires **Node.js 24 or later**; published binaries do not need Node. Building an SEA binary requires **Node.js 26.15.1 x64** (on Linux x64, `./scripts/build.sh` downloads it into `.cache/` if missing). Packaging and signing details: [06 — Packaging, signing, and releases (v0.1.0)](https://github.com/RMRdeveloper/norma-mem/blob/v0.1.0/docs/06-empaquetado-firma-y-releases.md) · [v0.1.0 user guide](https://github.com/RMRdeveloper/norma-mem/blob/v0.1.0/docs/usuario/guia.en-US.md).
 
 ```bash
 npm ci
@@ -150,12 +152,12 @@ License: [Apache License 2.0](LICENSE).
 
 ## 8. Documentation
 
-Architecture documentation is in Spanish during `v0.1`; user guides exist in `es` and `en-US`.
+Architecture documentation is in Spanish during `v0.1`; user guides exist in `es` and `en-US`. Linked technical documents are pinned to the `v0.1.0` tag; the publication status of 06, 12, and 13 predates the release.
 
 - [v0.1.0 user guide (en-US)](https://github.com/RMRdeveloper/norma-mem/blob/v0.1.0/docs/usuario/guia.en-US.md) · [Guía de usuario v0.1.0 (ES)](https://github.com/RMRdeveloper/norma-mem/blob/v0.1.0/docs/usuario/guia.es.md)
 - [02 — System architecture](https://github.com/RMRdeveloper/norma-mem/blob/v0.1.0/docs/02-arquitectura-de-sistema.md)
 - [04 — CLI and MCP contracts](https://github.com/RMRdeveloper/norma-mem/blob/v0.1.0/docs/04-contratos-cli-y-mcp.md)
 - [05 — Governance and security](https://github.com/RMRdeveloper/norma-mem/blob/v0.1.0/docs/05-gobernanza-y-seguridad.md)
-- [12 — Implementation Roadmap](docs/12-roadmap-implementacion.md)
+- [12 — Implementation Roadmap (v0.1.0)](https://github.com/RMRdeveloper/norma-mem/blob/v0.1.0/docs/12-roadmap-implementacion.md)
 - [v0.1.0 release notes (en-US)](docs/release-notes/v0.1.0.en-US.md)
 - [Development and contributing](#7-development-and-contributing)
