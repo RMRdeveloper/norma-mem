@@ -1,6 +1,6 @@
 # 06 — Empaquetado, firma y releases
 
-**Versión:** 0.1 · **Fecha:** 2027-01-01 · **Estado:** estrategia de entrega y firma definida; build SEA, scripts y smoke de binarios implementados en F8 (2027-01-01) para Linux x64 y Windows x64; pipeline de release implementado en F10 y ejecutado el 2027-01-01: release [`v0.1.0`](https://github.com/RMRdeveloper/norma-mem/releases/tag/v0.1.0) publicada (Linux/WSL firmado con Sigstore keyless y `SHA256SUMS`; `.exe` Windows `unsigned`); M3 pendiente de verificación del usuario; firma Windows pendiente de F11.
+**Versión:** 0.1 · **Fecha:** 2027-01-01 · **Estado:** estrategia de entrega y firma definida; build SEA, scripts y smoke de binarios implementados en F8 (2027-01-01) para Linux x64 y Windows x64; pipeline de release implementado en F10 y ejecutado el 2027-01-01: release [`v0.1.0`](https://github.com/RMRdeveloper/norma-mem/releases/tag/v0.1.0) publicada (Linux/WSL firmado con Sigstore keyless y `SHA256SUMS`; `.exe` Windows `unsigned`); versionado con Changesets configurado para las próximas releases (§4.4); M3 pendiente de verificación del usuario; firma Windows pendiente de F11.
 
 ## 1. Resumen ejecutivo
 
@@ -253,6 +253,34 @@ flowchart TB
 | Windows | `certutil -hashfile norma-win-x64.exe SHA256` (comparar con `SHA256SUMS`); `signtool verify /pa /v norma-win-x64.exe` solo cuando la release esté firmada por SignPath Foundation (`v0.1.0` es `unsigned`) |
 
 **Verificación de `v0.1.0` (2027-01-01, carpeta limpia fuera del repo):** los 5 activos descargados por la API de GitHub coinciden en tamaño y SHA-256 con los declarados por la API; `sha256sum -c SHA256SUMS --ignore-missing` → 4/4 `OK`; `cosign verify-blob` (cosign v3.1.7 temporal en `/tmp`) con la identidad y el emisor de la sección 3.2 → `Verified OK`; `Get-AuthenticodeSignature` sobre `norma-win-x64.exe` → `NotSigned`. El detalle y los hashes están en [12 — RoadMap](12-roadmap-implementacion.md), sección F10.
+
+### 4.4 Versionado con Changesets
+
+Herramienta: `@changesets/cli` 3.2.0 como dependencia de desarrollo (requiere Node 24+ y npm 10.9+). La configuración está en [`.changeset/config.json`](../.changeset/config.json): paquete raíz privado `norma-mem`, rama base `main`, `access: "restricted"`, `changelog` por defecto (`@changesets/cli/changelog`), `format: "oxfmt"`, `commit: false`, `updateInternalDependencies: "patch"` y `privatePackages: { version: true, tag: true }` para versionar y etiquetar el paquete privado. Este flujo **no publica en npm**.
+
+**Flujo de contribución:**
+
+1. Cada cambio que deba figurar en el changelog añade un changeset con `npm run changeset` (interactivo) o `npm run changeset -- --empty` si no requiere bump de versión. También se puede escribir a mano un `.changeset/<slug>.md`:
+   ```md
+   ---
+   "norma-mem": patch
+   ---
+
+   Resume the change in English.
+   ```
+   El resumen se escribe en inglés porque alimenta `CHANGELOG.md`; las notas oficiales bilingües siguen siendo `docs/release-notes/vX.Y.Z.es.md` y `.en-US.md`.
+2. Se elige el bump semántico: `patch` para correcciones, documentación o tooling sin cambio funcional; `minor` para funcionalidad nueva compatible; `major` para cambios incompatibles. El changeset (`.changeset/*.md`) se commitea junto con el cambio.
+3. `npx changeset status --allow-no-changes` muestra los changesets pendientes y el plan de versiones.
+
+**Preparar una release (mantenedor):**
+
+1. Partir de `main` limpio y con CI verde. Ejecutar `npm run version`: `changeset version` consume los changesets y actualiza `package.json` y `CHANGELOG.md`; `node scripts/sync-version.mjs` sincroniza `APP_VERSION` (`src/core/types.ts`), `EXPECTED_APP_VERSION` (`scripts/smoke/support.mjs`) y las expectativas de versión de `test/result.test.ts` y `test/protocol-smoke.test.ts`; y `npm install --package-lock-only --ignore-scripts --no-audit --no-fund` sincroniza `package-lock.json`.
+2. Revisar el diff y ejecutar `npm run check`.
+3. Crear o actualizar las notas bilingües `docs/release-notes/vX.Y.Z.es.md` y `vX.Y.Z.en-US.md` para la nueva versión. Changesets no las genera: son el cuerpo oficial de la GitHub Release y deben pasar la guarda del job `publish`.
+4. Commitear (por ejemplo `chore(release): version packages` o `docs(release): vX.Y.Z`) y crear la etiqueta `vX.Y.Z`. `npm run release:tag` ejecuta `changeset publish`: al ser un paquete privado con `privatePackages.tag: true`, crea la etiqueta local `vX.Y.Z` sin publicar en npm ni hacer push. También se puede crear con `git tag vX.Y.Z`.
+5. Hacer push de `main` y de la etiqueta (`git push origin main && git push origin vX.Y.Z`). El push de la etiqueta dispara `release.yml`, que construye, firma y publica la GitHub Release con los activos y las notas bilingües. `changeset publish` no hace push ni crea la GitHub Release.
+
+`CHANGELOG.md` empieza con la historia de `0.1.0` y se actualiza en cada `npm run version`. No se usa el modo `pre` de Changesets ni la publicación en npm durante `v0.1`.
 
 ## 5. Uso rápido en WSL (flujo previsto)
 

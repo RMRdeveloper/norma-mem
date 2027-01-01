@@ -440,6 +440,9 @@ Documentación de firma y verificación: [06 — Empaquetado, firma y releases](
 | `npm run format` / `format:check` | Formatea o verifica con `oxfmt` |
 | `npm run bundle` | Genera `dist/norma.cjs` con esbuild |
 | `npm run build:sea` | Construye el binario SEA de la plataforma anfitriona (Node 26+) |
+| `npm run changeset` | Crea un changeset para la próxima release; `npm run changeset -- --empty` si no requiere bump de versión |
+| `npm run version` | Consume los changesets y actualiza `package.json`, `package-lock.json`, `CHANGELOG.md` y las constantes de versión del código y las pruebas |
+| `npm run release:tag` | Crea la etiqueta local `vX.Y.Z` con `changeset publish` (paquete privado: no publica en npm ni hace push) |
 
 La suite cubre dominio, formatos, workspace, búsqueda, ledger, gobernanza, contratos CLI y MCP, protocolo `stdio`, multi-repo, integridad inducida, internacionalización y arquitectura. El CI ejecuta la puerta de calidad en Ubuntu y Windows, construye los binarios SEA de ambas plataformas y ejecuta sus smoke tests.
 
@@ -453,7 +456,7 @@ src/
 ├── i18n/       # catálogos tipados es/en-US y formateadores
 ├── main.ts     # despacho de entrada CLI/MCP
 └── mcp.ts      # entrada del servidor MCP
-scripts/        # build SEA y smoke tests de los binarios
+scripts/        # build SEA, smoke tests de los binarios y sincronización de versión
 examples/demo/  # workspace de ejemplo con reglas ES/EN, relaciones y propuestas
 test/           # pruebas unitarias, de contrato, integración e integridad
 docs/           # arquitectura, contratos, gobernanza, guía de usuario, notas de release y RoadMap
@@ -485,7 +488,7 @@ El plan oficial, con tareas, puertas, hitos y evidencia, es [12 — RoadMap de i
 | [03 — Modelo de datos y formatos](docs/03-modelo-de-datos-y-formatos.md) | Reglas, propuestas, relaciones, ledger y límites |
 | [04 — Contratos de CLI y MCP](docs/04-contratos-cli-y-mcp.md) | Comandos, opciones, 11 herramientas, perfiles y errores |
 | [05 — Gobernanza y seguridad](docs/05-gobernanza-y-seguridad.md) | Modelo de confianza, amenazas y límites |
-| [06 — Empaquetado, firma y releases](docs/06-empaquetado-firma-y-releases.md) | SEA, CI/CD, Sigstore, SignPath y verificación de artefactos |
+| [06 — Empaquetado, firma y releases](docs/06-empaquetado-firma-y-releases.md) | SEA, CI/CD, Sigstore, SignPath, verificación de artefactos y versionado con Changesets |
 | [07 — Estrategia y competencia](docs/07-estrategia-y-competencia.md) | Posicionamiento y diferenciadores |
 | [08 — Validación y criterios de aceptación](docs/08-roadmap-y-validacion.md) | Criterios, umbrales y benchmark |
 | [09 — Registro de decisiones (ADR)](docs/09-registro-de-decisiones-adr.md) | Decisiones de arquitectura y producto |
@@ -495,6 +498,7 @@ El plan oficial, con tareas, puertas, hitos y evidencia, es [12 — RoadMap de i
 | [13 — Benchmarks y evaluaciones](docs/13-benchmarks-y-evaluaciones.md) | Protocolo de benchmarks, evaluaciones con modelos y evidencia reproducible (DSH + MCP, usuario simulado) |
 | [Guía de usuario (ES)](docs/usuario/guia.es.md) · [en-US](docs/usuario/guia.en-US.md) | Instalación en WSL, uso por chat MCP, referencia CLI, demo y verificación |
 | [Notas de release v0.1.0 (ES)](docs/release-notes/v0.1.0.es.md) · [en-US](docs/release-notes/v0.1.0.en-US.md) | Novedades, artefactos, verificación y limitaciones (publicadas en la release `v0.1.0`) |
+| [CHANGELOG.md](CHANGELOG.md) | Historial de versiones generado por Changesets a partir de los changesets |
 | [Demo de ejemplo](examples/demo/README.md) · [en-US](examples/demo/README.en-US.md) | Workspace para probar reglas ES/EN, relaciones, propuestas y ledger |
 
 La documentación de arquitectura está en español durante `v0.1`. La documentación de usuario existe en `es` y `en-US`; la puerta de F9 quedó cubierta por decisión explícita del dueño (2027-01-01) sin que se ejecutaran la revisión humana de los textos `en-US` ni el recorrido independiente de la guía.
@@ -506,7 +510,8 @@ Las contribuciones son bienvenidas mediante issues y pull requests. Antes de abr
 1. Mantén el alcance alineado con el RoadMap o discute primero una propuesta de alcance.
 2. Ejecuta `npm run check` y añade pruebas para invariantes, errores y contratos afectados.
 3. Usa Conventional Commits y no incluyas secretos, datos personales, rutas locales ni artefactos generados.
-4. Si cambias un formato o contrato, actualiza el documento correspondiente en el mismo cambio.
+4. Añade un changeset con `npm run changeset` cuando el cambio deba figurar en la próxima versión; el procedimiento está en [06 — §4.4](docs/06-empaquetado-firma-y-releases.md#44-versionado-con-changesets).
+5. Si cambias un formato o contrato, actualiza el documento correspondiente en el mismo cambio.
 
 Para vulnerabilidades, usa el reporte privado de vulnerabilidades de GitHub en este repositorio en lugar de abrir un issue público. No publiques datos explotables en issues.
 

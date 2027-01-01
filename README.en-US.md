@@ -431,15 +431,18 @@ Signing and verification documentation: [06 — Packaging, signing, and releases
 
 ### Main scripts
 
-| Script                            | What it does                                                                            |
-| --------------------------------- | --------------------------------------------------------------------------------------- |
-| `npm run check`                   | Quality gate: `typecheck`, `oxlint --deny-warnings`, `oxfmt --check`, bundle, and tests |
-| `npm test`                        | Builds the bundle and runs the suite with `node:test`                                   |
-| `npm run typecheck`               | Strict TypeScript check (`tsc --noEmit`)                                                |
-| `npm run lint`                    | Strict lint with `oxlint`                                                               |
-| `npm run format` / `format:check` | Format or check with `oxfmt`                                                            |
-| `npm run bundle`                  | Generates `dist/norma.cjs` with esbuild                                                 |
-| `npm run build:sea`               | Builds the host platform's SEA binary (Node 26+)                                        |
+| Script                            | What it does                                                                                                                 |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `npm run check`                   | Quality gate: `typecheck`, `oxlint --deny-warnings`, `oxfmt --check`, bundle, and tests                                      |
+| `npm test`                        | Builds the bundle and runs the suite with `node:test`                                                                        |
+| `npm run typecheck`               | Strict TypeScript check (`tsc --noEmit`)                                                                                     |
+| `npm run lint`                    | Strict lint with `oxlint`                                                                                                    |
+| `npm run format` / `format:check` | Format or check with `oxfmt`                                                                                                 |
+| `npm run bundle`                  | Generates `dist/norma.cjs` with esbuild                                                                                      |
+| `npm run build:sea`               | Builds the host platform's SEA binary (Node 26+)                                                                             |
+| `npm run changeset`               | Creates a changeset for the next release; `npm run changeset -- --empty` if no version bump is needed                        |
+| `npm run version`                 | Consumes changesets and updates `package.json`, `package-lock.json`, `CHANGELOG.md`, and version constants in code and tests |
+| `npm run release:tag`             | Creates the local `vX.Y.Z` tag with `changeset publish` (private package: no npm publish and no push)                        |
 
 The suite covers domain, formats, workspace, search, ledger, governance, CLI and MCP contracts, `stdio` protocol, multi-repo, induced integrity, internationalization, and architecture. CI runs the quality gate on Ubuntu and Windows, builds SEA binaries for both platforms, and runs their smoke tests.
 
@@ -453,7 +456,7 @@ src/
 ├── i18n/       # typed es/en-US catalogs and formatters
 ├── main.ts     # CLI/MCP entry dispatch
 └── mcp.ts      # MCP server entry
-scripts/        # SEA build and binary smoke tests
+scripts/        # SEA build, binary smoke tests, and version synchronization
 examples/demo/  # sample workspace with ES/EN rules, relations, and proposals
 test/           # unit, contract, integration, and integrity tests
 docs/           # architecture, contracts, governance, user guide, release notes, and RoadMap
@@ -485,7 +488,7 @@ The official plan, including tasks, gates, milestones, and evidence, is [12 — 
 | [03 — Data model and formats](docs/03-modelo-de-datos-y-formatos.md)                                       | Rules, proposals, relations, ledger, and limits                                                        |
 | [04 — CLI and MCP contracts](docs/04-contratos-cli-y-mcp.md)                                               | Commands, options, 11 tools, profiles, and errors                                                      |
 | [05 — Governance and security](docs/05-gobernanza-y-seguridad.md)                                          | Trust model, threats, and limits                                                                       |
-| [06 — Packaging, signing, and releases](docs/06-empaquetado-firma-y-releases.md)                           | SEA, CI/CD, Sigstore, SignPath, and artifact verification                                              |
+| [06 — Packaging, signing, and releases](docs/06-empaquetado-firma-y-releases.md)                           | SEA, CI/CD, Sigstore, SignPath, artifact verification, and Changesets versioning                       |
 | [07 — Strategy and competition](docs/07-estrategia-y-competencia.md)                                       | Positioning and differentiators                                                                        |
 | [08 — Validation and acceptance criteria](docs/08-roadmap-y-validacion.md)                                 | Criteria, thresholds, and benchmark                                                                    |
 | [09 — Decision record (ADR)](docs/09-registro-de-decisiones-adr.md)                                        | Architecture and product decisions                                                                     |
@@ -495,6 +498,7 @@ The official plan, including tasks, gates, milestones, and evidence, is [12 — 
 | [13 — Benchmarks and evaluations](docs/13-benchmarks-y-evaluaciones.md)                                    | Benchmark and model-evaluation protocol, reproducible evidence (DSH + MCP, simulated user; in Spanish) |
 | [User guide (en-US)](docs/usuario/guia.en-US.md) · [ES](docs/usuario/guia.es.md)                           | WSL installation, MCP chat use, CLI reference, demo, and verification                                  |
 | [v0.1.0 release notes (en-US)](docs/release-notes/v0.1.0.en-US.md) · [ES](docs/release-notes/v0.1.0.es.md) | Highlights, release artifacts, verification, and limitations (published in the `v0.1.0` release)       |
+| [CHANGELOG.md](CHANGELOG.md)                                                                               | Version history generated by Changesets from changesets                                                |
 | [Sample demo](examples/demo/README.en-US.md) · [ES](examples/demo/README.md)                               | Workspace for trying ES/EN rules, relations, proposals, and ledger                                     |
 
 Architecture documentation is in Spanish during `v0.1`. User documentation exists in `es` and `en-US`; the F9 gate was covered by an explicit owner decision (2027-01-01) without the human review of the `en-US` texts or the independent walkthrough of the guide being executed.
@@ -506,7 +510,8 @@ Contributions are welcome through issues and pull requests. Before opening a cha
 1. Keep the scope aligned with the RoadMap or discuss a scope proposal first.
 2. Run `npm run check` and add tests for affected invariants, errors, and contracts.
 3. Use Conventional Commits and do not include secrets, personal data, local paths, or generated artifacts.
-4. If you change a format or contract, update the corresponding document in the same change.
+4. Add a changeset with `npm run changeset` when the change should appear in the next version; the procedure is in [06 — §4.4](docs/06-empaquetado-firma-y-releases.md#44-versionado-con-changesets).
+5. If you change a format or contract, update the corresponding document in the same change.
 
 For vulnerabilities, use GitHub's private vulnerability reporting on this repository instead of opening a public issue. Do not publish exploitable data in issues.
 

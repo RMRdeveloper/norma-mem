@@ -458,6 +458,33 @@ Estados usados:
 
 ---
 
+## ADR-023 — Versionado con Changesets
+
+**Estado:** Aceptada (dueño, 2027-01-01: «debemos hacer versionamiento usando changeset»).
+
+**Contexto:** hasta `v0.1.0` la versión se mantenía a mano en `package.json`, `package-lock.json`, `src/core/types.ts`, `scripts/smoke/support.mjs` y expectativas de pruebas; no existía changelog ni registro estructurado de cambios pendientes para la próxima release. El proyecto es un paquete único privado (`norma-mem`, `private: true`) con releases publicadas por etiqueta `v*` mediante `.github/workflows/release.yml` y notas bilingües propias.
+
+**Decisión:**
+
+- Adoptar `@changesets/cli` 3.2.0 como herramienta de versionado y changelog (dependencia de desarrollo), con configuración en `.changeset/config.json`: paquete raíz privado, `baseBranch: "main"`, `access: "restricted"`, `format: "oxfmt"`, `commit: false`, `changelog` por defecto y `privatePackages: { version: true, tag: true }`.
+- Cada cambio que deba figurar en el changelog incluye un changeset (`.changeset/*.md`) con el bump semántico (`patch`/`minor`/`major`) y un resumen en inglés; el changeset se commitea con el cambio.
+- `npm run version` ejecuta `changeset version`, sincroniza las constantes y expectativas de versión con `scripts/sync-version.mjs` y actualiza `package-lock.json`; `CHANGELOG.md` es el historial generado.
+- Las notas oficiales bilingües de cada release siguen en `docs/release-notes/vX.Y.Z.es.md` y `.en-US.md`, y el cuerpo de la GitHub Release lo publica el job `publish` de `release.yml`; Changesets no las genera.
+- `npm run release:tag` (`changeset publish`) crea la etiqueta local `vX.Y.Z` del paquete privado sin publicar en npm ni hacer push. El push de la etiqueta sigue siendo el disparador de `release.yml`; no se añade publicación npm ni automatización de PR/release en esta decisión.
+- El flujo no usa el modo `pre` ni publica en npm durante `v0.1`.
+
+**Consecuencias:**
+
+- `package.json` es la versión de referencia; `npm run version` mantiene sincronizados `package-lock.json`, `APP_VERSION` (`src/core/types.ts`), `EXPECTED_APP_VERSION` (`scripts/smoke/support.mjs`) y las expectativas de `test/result.test.ts` y `test/protocol-smoke.test.ts`, de modo que `npm run check` sigue verde tras versionar.
+- Cada release requiere preparar sus notas bilingües antes de etiquetar; la guarda de `publish` rechaza notas con frases de release no publicada.
+- `CHANGELOG.md` se redacta en inglés a partir de los resúmenes de los changesets; las notas bilingües siguen siendo la comunicación oficial de la release.
+- Se añade `@changesets/cli` y sus dependencias transitivas a `devDependencies`/`package-lock.json`; no cambia el runtime ni los artefactos SEA.
+- El procedimiento operativo está en [06 — §4.4](06-empaquetado-firma-y-releases.md#44-versionado-con-changesets) y [`.changeset/README.md`](../.changeset/README.md).
+
+**Referencias:** [06 — Empaquetado, firma y releases](06-empaquetado-firma-y-releases.md) §4.4, [12 — RoadMap para crear el software](12-roadmap-implementacion.md), `.changeset/config.json`, `scripts/sync-version.mjs`, ADR-020.
+
+---
+
 ## Resumen de estado
 
 | ADR | Decisión | Estado |
@@ -484,3 +511,4 @@ Estados usados:
 | 020 | Tooling de calidad (oxlint/no-comments, oxfmt, commitlint/husky), zod, alias `#core/*`/`#i18n/*`, claves i18n y código en inglés | Aceptada (usuario, 2027-01-01) |
 | 021 | Sistema oficial de benchmarks y evaluaciones (documento 13, evidencia reproducible, seis bloques, gates duros, F12 ampliada a 6 días) | Aceptada (usuario, 2027-01-01); umbrales operativos iniciales revisables en M5; enmendada parcialmente por ADR-022 |
 | 022 | Ejecución de benchmarks con DeepSeek Harness (DSH) + MCP de Norma y usuario simulado en fluidez | Aceptada (dueño, 2027-01-01) |
+| 023 | Versionado y changelog con Changesets (paquete privado, etiqueta local `vX.Y.Z`, notas bilingües por `release.yml`) | Aceptada (dueño, 2027-01-01) |
