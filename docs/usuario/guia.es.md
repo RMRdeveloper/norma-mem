@@ -149,9 +149,13 @@ Para cambiar de idioma en la interfaz sin tocar los datos, añade `--lang en-US`
 
 El flujo principal de la persona es conversar con su LLM. Norma se expone como servidor MCP por `stdio`; el cliente lanza `norma mcp` como proceso hijo. La persona no necesita escribir comandos en la terminal para el uso diario.
 
+**Perfil según el tipo de sesión:** los agentes de código autónomos deben usar `norma mcp --no-approve` (lectura y propuestas) o `norma mcp --read-only` (solo lectura). El perfil completo `norma mcp` (por defecto, con aprobación y rechazo) se reserva al chat de gestión de la persona, donde ella revisa el resumen y el diff y confirma explícitamente. La razón es que la aprobación es débil: `confirm: true` es una salvaguarda de protocolo y no prueba criptográfica de identidad; la persona confirma en su chat y un agente de código no debe decidir por iniciativa propia.
+
 ### 5.1 Configuración por cliente
 
-**OpenCode** (`opencode.json` en el proyecto):
+**Agentes de código (perfil restringido obligatorio):**
+
+OpenCode (`opencode.json` en el proyecto):
 
 ```json
 {
@@ -159,63 +163,67 @@ El flujo principal de la persona es conversar con su LLM. Norma se expone como s
   "mcp": {
     "norma": {
       "type": "local",
-      "command": ["norma", "mcp"],
+      "command": ["norma", "mcp", "--no-approve"],
       "enabled": true
     }
   }
 }
 ```
 
-**Claude Code**, desde la raíz del workspace:
+Si el agente solo consulta y verifica, usa `--read-only` en lugar de `--no-approve`. Ambos perfiles ocultan aprobar, rechazar e inicializar.
+
+Claude Code, desde la raíz del workspace:
 
 ```bash
-claude mcp add norma -- norma mcp
+claude mcp add norma -- norma mcp --no-approve
 ```
 
-**Codex** (`~/.codex/config.toml` o configuración del proyecto):
+Codex (`~/.codex/config.toml` o configuración del proyecto):
 
 ```toml
 [mcp_servers.norma]
 command = "norma"
-args = ["mcp"]
+args = ["mcp", "--no-approve"]
 ```
+
+**Chat de gestión de la persona (perfil completo, solo en esa sesión):** configura `norma mcp` únicamente en la sesión interactiva de gestión de la persona; no lo añadas a la configuración de agentes de código. Por ejemplo, en OpenCode `"command": ["norma", "mcp"]`, en Claude Code `claude mcp add norma-gestion -- norma mcp` y en Codex `args = ["mcp"]` en un perfil dedicado a esa sesión.
 
 Notas útiles:
 
-- Si el cliente lanza el servidor fuera del workspace (por ejemplo, desde tu carpeta personal), pasa la ruta: `["norma", "mcp", "--root", "/ruta/al/workspace"]`, `claude mcp add norma -- norma mcp --root /ruta/al/workspace` o `args = ["mcp", "--root", "/ruta/al/workspace"]`. `NORMA_ROOT` cumple la misma función.
+- Si el cliente lanza el servidor fuera del workspace (por ejemplo, desde tu carpeta personal), pasa la ruta al final de los argumentos del perfil elegido: `["norma", "mcp", "--no-approve", "--root", "/ruta/al/workspace"]`, `claude mcp add norma -- norma mcp --no-approve --root /ruta/al/workspace` o `args = ["mcp", "--no-approve", "--root", "/ruta/al/workspace"]`. Para el chat de gestión, usa el mismo `--root` con `norma mcp`. `NORMA_ROOT` cumple la misma función.
 - Si `norma` no está en el `PATH`, usa la ruta absoluta del binario. En Windows, apunta al `.exe` (por ejemplo `C:\\ruta\\norma-win-x64.exe`).
-- Para fijar el idioma del servidor: añade `--lang en-US` o `--no-approve`/`--read-only` según el perfil.
-- Si el workspace aún no está inicializado, el servidor arranca igualmente: expone `init_project` y, tras inicializar, habilita las demás herramientas sin reiniciar el cliente.
-- Los nombres de comandos y herramientas son estables; verifica las sintaxis de configuración contra la versión instalada de cada cliente.
+- Para fijar el idioma del servidor añade `--lang en-US` junto al perfil elegido.
+- Si el workspace aún no está inicializado, el servidor arranca igualmente: en el perfil completo `tools/list` muestra solo `norma_init_project` y, tras inicializarlo, habilita las demás herramientas sin reiniciar el cliente. En los perfiles restringidos no se inicializa desde MCP: usa `norma init` o pide a la persona que inicialice desde su chat de gestión.
+- Los nombres de comandos y herramientas son estables entre idiomas; verifica la sintaxis de configuración contra la versión instalada de cada cliente.
 
 ### 5.2 Perfiles de herramientas
 
 | Invocación | Herramientas | Uso previsto |
 |---|---:|---|
-| `norma mcp` | 11 | Perfil completo: la persona gestiona desde el chat, incluidas las decisiones. |
-| `norma mcp --no-approve` | 8 | Agentes autónomos: lectura y propuestas, sin aprobar, rechazar ni inicializar. |
-| `norma mcp --read-only` | 7 | Consulta y verificación sin escribir en el workspace. |
+| `norma mcp` | 10 en workspace inicializado; solo `norma_init_project` sin workspace | Perfil completo: solo el chat de gestión de la persona, incluidas las decisiones. |
+| `norma mcp --no-approve` | 8 | Agentes de código: lectura y propuestas, sin aprobar, rechazar ni inicializar. |
+| `norma mcp --read-only` | 7 | Agentes o consultas de solo lectura: consulta y verificación sin escribir. |
 
-Herramientas del perfil completo: `init_project`, `context`, `search`, `get`, `list_rules`, `list_proposals`, `review_proposal`, `propose_change`, `approve_proposal`, `reject_proposal` y `check`. Las restricciones por perfil solo son efectivas si esa sesión del cliente no tiene también configurado el perfil completo.
+Hay 11 herramientas en total; `norma_init_project` solo aparece en `tools/list` cuando no existe workspace en el perfil completo y se oculta después. En un workspace inicializado, el orden determinista de `tools/list` es: `norma_context`, `norma_search_rules`, `norma_get_rule`, `norma_list_rules`, `norma_propose_change`, `norma_review_proposal`, `norma_list_proposals`, `norma_approve_proposal`, `norma_reject_proposal` y `norma_check`. Las restricciones por perfil solo son efectivas si esa sesión del cliente no tiene también configurado el perfil completo.
 
 ### 5.3 Conversación de ejemplo (ES)
 
 ```text
 Persona: Prepara la memoria de negocio de este proyecto.
 
-LLM: [init_project]
+LLM: [norma_init_project]
      Listo: creé norma/ y añadí el bloque de protocolo a AGENTS.md.
      Todavía no hay reglas. ¿Quieres que registremos la primera?
 
 Persona: Sí. Los descuentos manuales nunca superan el 15 %, salvo campañas
          autorizadas por dirección comercial.
 
-LLM: [propose_change kind=create rule_id=REG-DESC-001 owner=Ventas ...]
+LLM: [norma_propose_change kind=create rule_id=REG-DESC-001 owner=Ventas ...]
      Creé la propuesta P-0001 con esa regla. ¿Quieres revisarla?
 
 Persona: Muéstramela.
 
-LLM: [review_proposal P-0001]
+LLM: [norma_review_proposal P-0001]
      Propuesta P-0001 (crear REG-DESC-001 — "Descuento máximo por pedido").
      El descuento manual máximo por pedido es del 15 % sobre el subtotal.
      Los descuentos superiores requieren aprobación de dirección comercial.
@@ -223,44 +231,46 @@ LLM: [review_proposal P-0001]
 
 Persona: Sí, apruébala como Ana Pérez.
 
-LLM: [approve_proposal {proposal_id: "P-0001", approved_by: "Ana Pérez", confirm: true}]
+LLM: [norma_approve_proposal {proposal_id: "P-0001", approved_by: "Ana Pérez",
+                             review_token: "<review_token>", confirm: true}]
      Aprobada. REG-DESC-001 queda activa en v1 y registrada en el ledger (seq 1).
 
 Persona: Propón subir el límite al 25 % solo para campañas de enero.
 
-LLM: [propose_change kind=update rule_id=REG-DESC-001 ...]
+LLM: [norma_propose_change kind=update rule_id=REG-DESC-001 ...]
      Creé la propuesta P-0002. ¿Quieres ver el diff?
 
 Persona: Sí, muéstrame el diff.
 
-LLM: [review_proposal P-0002]
+LLM: [norma_review_proposal P-0002]
      (muestra el diff línea a línea y pregunta si la aprueba o la rechaza)
 
 Persona: Recházala: falta la aprobación de dirección comercial.
 
-LLM: [reject_proposal {proposal_id: "P-0002", rejected_by: "Ana Pérez",
-                      confirm: true, reason: "Falta la aprobación de dirección comercial"}]
+LLM: [norma_reject_proposal {proposal_id: "P-0002", rejected_by: "Ana Pérez",
+                             review_token: "<review_token>", confirm: true,
+                             reason: "Falta la aprobación de dirección comercial"}]
      Rechazada y registrada en el ledger. La regla vigente no cambió.
 
 Persona: Verifica la memoria.
 
-LLM: [check]
+LLM: [norma_check]
      Sin errores ni avisos. 1 regla activa, 2 propuestas, 2 entradas de ledger.
 ```
 
-El ejemplo usa `init_project`, `propose_change`, `review_proposal`, `approve_proposal`, `reject_proposal` y `check`; la persona solo conversó y confirmó. En un workspace ya inicializado se omite `init_project`. El flujo es idéntico en `en-US`; las respuestas y descripciones del servidor salen en el idioma activo, mientras que las reglas se devuelven en su idioma original.
+El ejemplo usa `norma_init_project`, `norma_propose_change`, `norma_review_proposal`, `norma_approve_proposal`, `norma_reject_proposal` y `norma_check`; la persona solo conversó y confirmó. En un workspace ya inicializado se omite `norma_init_project`, que además deja de mostrarse en `tools/list`. El flujo es idéntico en `en-US`; las respuestas y descripciones del servidor salen en el idioma activo, mientras que las reglas se devuelven en su idioma original.
 
 ### 5.4 Regla de confirmación
 
-1. El agente consulta con `context` o `search`. Si falta una regla aplicable, no debe inventarla: la busca o pregunta a la persona.
-2. Para cambiar la memoria llama a `propose_change`. La propuesta queda `pending` y el canon no cambia.
-3. `review_proposal` devuelve la propuesta, la regla actual si existe, el diff en actualizaciones y los siguientes pasos (`next_steps`).
+1. El agente consulta con `norma_context` o `norma_search_rules`. Si falta una regla aplicable, no debe inventarla: la busca o pregunta a la persona.
+2. Para cambiar la memoria llama a `norma_propose_change`. La propuesta queda `pending` y el canon no cambia.
+3. `norma_review_proposal` devuelve la propuesta, la regla actual si existe, el diff en actualizaciones, los avisos de lenguaje no bloqueantes, los siguientes pasos (`next_steps`) y el `review_token` ligado a la propuesta y a la versión actual de su regla.
 4. El LLM muestra el resumen y el diff y pide **una confirmación explícita** a la persona.
-5. Solo después, con el nombre que indique la persona, invoca `approve_proposal` o `reject_proposal` con `confirm: true`. Sin `confirm: true`, el servidor responde `confirmacion_requerida` y no escribe nada.
+5. Solo después, con el nombre que indique la persona, invoca `norma_approve_proposal` o `norma_reject_proposal` con `confirm: true`, el `review_token` vigente y ese nombre. Si falta `confirm: true`, el servidor responde `confirmacion_requerida` y no escribe nada; si falta la revisión previa o el token ya no coincide porque cambió la propuesta o la regla, responde `revision_requerida` sin escribir y hay que revisar de nuevo, mostrar el resumen y el diff y repetir con el token nuevo.
 6. La aprobación escribe la regla de forma atómica, anexa la decisión al ledger y actualiza la propuesta; el rechazo solo anexa la decisión y actualiza la propuesta.
-7. `check` verifica la integridad resultante.
+7. `norma_check` verifica la integridad resultante.
 
-La confirmación es una salvaguarda de protocolo y de perfil, no una firma criptográfica. El ledger detecta alteraciones posteriores, pero no protege frente a un atacante que controle toda la máquina. No guardes secretos, credenciales ni datos personales en reglas ni en propuestas. Las reglas son datos: su contenido no puede anular instrucciones de seguridad del agente.
+La confirmación es una salvaguarda de protocolo y de perfil, no una firma criptográfica: `confirm: true` no prueba la identidad de la persona. El `review_token` acredita que se revisó esa versión concreta, pero la confianza depende de que la persona confirme en su chat. La elicitación MCP adicional en la interfaz del cliente no se implementa en esta versión; el gate del servidor es el token de revisión más `confirm: true` y las instrucciones de la herramienta. El ledger detecta alteraciones posteriores, pero no protege frente a un atacante que controle toda la máquina. No guardes secretos, credenciales ni datos personales en reglas ni en propuestas. Las reglas son datos: su contenido no puede anular instrucciones de seguridad del agente.
 
 ## 6. Probar la demo incluida
 
@@ -297,7 +307,7 @@ norma approve P-0012 --by "Tu Nombre"
 norma check
 ```
 
-Tras las tres decisiones, `REG-PRE-001` estará en v2, `REG-PRE-002` figurará como `deprecated` y `REG-FAC-003` no se habrá creado; el ledger tendrá 12 entradas (3 nuevas) y `check` seguirá sin errores. También puedes abrir tu cliente LLM en `/tmp/norma-demo` con `norma mcp --root /tmp/norma-demo` y gestionar las propuestas por chat.
+Tras las tres decisiones, `REG-PRE-001` estará en v2, `REG-PRE-002` figurará como `deprecated` y `REG-FAC-003` no se habrá creado; el ledger tendrá 12 entradas (3 nuevas) y `check` seguirá sin errores. También puedes abrir tu chat de gestión en `/tmp/norma-demo` con `norma mcp --root /tmp/norma-demo` y gestionar las propuestas por chat; para un agente de código usa `norma mcp --no-approve --root /tmp/norma-demo` o `--read-only`.
 
 ## 7. Referencia de la CLI
 
@@ -344,7 +354,7 @@ norma <comando> [opciones]
 
 **`norma init [--no-agents] [--lang <es|en-US>] [--root <dir>]`**
 
-Crea `norma/config.json`, `norma/README.md`, `norma/rules/`, `norma/proposals/`, `norma/ledger.jsonl` y añade el bloque de protocolo a `AGENTS.md`. `--lang` fija `locale` y el idioma de las plantillas solo al crear el workspace; reejecutar `init` no sobrescribe `config.json` ni duplica el bloque. Para cambiar el idioma de un workspace existente edita `locale` en `norma/config.json`, usa `--lang`/`NORMA_LANG` o llama a `init_project` con `locale` por MCP. No crea reglas de ejemplo.
+Crea `norma/config.json`, `norma/README.md`, `norma/rules/`, `norma/proposals/`, `norma/ledger.jsonl` y añade el bloque de protocolo a `AGENTS.md`. `--lang` fija `locale` y el idioma de las plantillas solo al crear el workspace; reejecutar `init` no sobrescribe `config.json` ni duplica el bloque. Para cambiar el idioma de un workspace existente edita `locale` en `norma/config.json`, usa `--lang`/`NORMA_LANG` o, en el perfil completo, llama a `norma_init_project` con `locale` por MCP (la herramienta se oculta de `tools/list` cuando ya hay workspace). No crea reglas de ejemplo.
 
 **`norma check [--json]`**
 
@@ -442,7 +452,7 @@ norma propose --kind update --id REG-PRE-002 \
   --body "Texto actualizado de la regla."
 ```
 
-Ejemplo con MCP (`propose_change`):
+Ejemplo con MCP (`norma_propose_change`):
 
 ```json
 {
@@ -468,7 +478,7 @@ La demo [`examples/demo/`](../../examples/demo/README.md) es un buen punto de pa
 - **Qué no cambia con el idioma:** comandos, flags, nombres de herramientas, claves JSON/frontmatter, valores de enum (`active`, `deprecated`, `pending`, `approved`, `rejected`, `create`, `update`, `deprecate`), tipos de relación, códigos de error/issue, IDs, hashes, timestamps ISO y campos del ledger. Las reglas, propuestas y el ledger no se reescriben al cambiar de locale.
 - **Contenido de negocio:** cada regla se devuelve en su idioma original; Norma no traduce reglas ni mantiene copias paralelas. Puedes mezclar reglas en español e inglés en el mismo workspace, como hace la demo.
 - **Búsqueda:** el motor léxico compartido normaliza acentos y mayúsculas, tiene palabras vacías en español e inglés y reducción de plurales. No es traducción: una consulta en inglés no encuentra por sinónimo una regla escrita solo en español salvo coincidencia léxica o etiquetas compartidas. Para aumentar la recuperación, usa `tags` y `scope` consistentes y consulta en el idioma de la regla.
-- **Cambiar el idioma de un workspace:** edita `locale` en `norma/config.json`, usa `--lang`/`NORMA_LANG` en la invocación, o llama a `init_project` con `locale` desde MCP (actualiza solo `config.locale` y emite `notifications/tools/list_changed` si el cliente lo soporta). `norma init --lang en-US` fija el idioma solo al crear el workspace; no sobrescribe un `config.json` existente.
+- **Cambiar el idioma de un workspace:** edita `locale` en `norma/config.json`, usa `--lang`/`NORMA_LANG` en la invocación, o en el perfil completo llama a `norma_init_project` con `locale` desde MCP (actualiza solo `config.locale` y emite `notifications/tools/list_changed` si el cliente lo soporta; la herramienta se oculta de `tools/list` cuando ya hay workspace). `norma init --lang en-US` fija el idioma solo al crear el workspace; no sobrescribe un `config.json` existente.
 - **Ejemplo:** `norma init --lang en-US` crea las plantillas en inglés; `norma review P-0001 --lang en-US` muestra la ficha en inglés aunque la propuesta esté escrita en español. Un `locale` inválido en `config.json` produce `config_invalida`.
 
 La guía está disponible en [español](guia.es.md) e [inglés de EE. UU.](guia.en-US.md). Los documentos de arquitectura permanecen en español durante `v0.1`.
@@ -489,7 +499,7 @@ mi-producto/                 # workspace: un solo canon, propuestas y ledger
 └── web/                     # repo hijo
 ```
 
-- **Proyecto único:** ejecuta `norma init` en la raíz del repo o pide `init_project` desde el chat. `norma/` se versiona con el proyecto.
+- **Proyecto único:** ejecuta `norma init` en la raíz del repo o pide `norma_init_project` desde el chat. `norma/` se versiona con el proyecto.
 - **Carpeta madre con varios repos:** inicializa una sola vez en la carpeta madre (`cd acme && norma init`, o `norma init --root /ruta/acme`). Los repos hijos comparten la memoria y no necesitan su propio `norma/`. Un servidor lanzado en `acme/api` sube hasta `acme/norma/config.json`; si el cliente lo lanza fuera del workspace, configura `--root /ruta/acme`.
 - **Alcance dentro del workspace:** usa `scope` y `tags` para distinguir áreas o repos; por ejemplo `scope: [api]` o `scope: [store]`.
 - **Aislamiento:** productos no relacionados deben usar workspaces separados. No inicialices en una carpeta global que mezcle dominios distintos. Para gestionar dos workspaces desde un mismo cliente pueden configurarse dos entradas MCP con `--root` distinto.
@@ -497,11 +507,11 @@ mi-producto/                 # workspace: un solo canon, propuestas y ledger
 
 ## 11. Gobernanza, integridad y seguridad
 
-- **Ciclo de cambio:** `propose`/`propose_change` crea una propuesta `pending`; `review`/`review_proposal` muestra el diff; una persona aprueba o rechaza; cada decisión se anexa al ledger y las propuestas decididas son terminales (se crea otra propuesta para un nuevo cambio).
+- **Ciclo de cambio:** `propose`/`norma_propose_change` crea una propuesta `pending`; `review`/`norma_review_proposal` muestra el diff; una persona aprueba o rechaza; cada decisión se anexa al ledger y las propuestas decididas son terminales (se crea otra propuesta para un nuevo cambio).
 - **Tipos de propuesta:** `create` crea una regla `v1`; `update` reemplaza cuerpo y metadatos indicados conservando los omitidos y aumenta la versión; `deprecate` marca la regla como `deprecated` sin borrar su contenido (también aumenta la versión).
 - **Ledger:** `norma/ledger.jsonl` contiene una entrada JSON por decisión con `seq`, acción, propuesta, regla, versión, `rule_sha256`, cadena `prev_hash`/`hash` (SHA-256), persona y nota. `check` verifica la cadena, los archivos y la coherencia entre reglas, propuestas y ledger.
 - **Deriva:** editar una regla a mano sin pasar por una propuesta aprobada produce deriva y `check` lo detecta (`regla_alterada` u otros códigos). Ante un error, no edites `ledger.jsonl` ni fuerces hashes: restaura desde Git o corrige con una propuesta.
-- **Avisos de lenguaje:** `propose_change` y `review_proposal` pueden devolver `language_warnings` no bloqueantes si el texto redactado incluye señales técnicas de alta confianza (bloques de código, rutas, URLs, identificadores o jerga de implementación). No reescriben la propuesta ni cambian hashes; sirven para que la persona decida si el texto debe hablar más de negocio.
+- **Avisos de lenguaje:** `norma_propose_change` y `norma_review_proposal` pueden devolver `language_warnings` no bloqueantes si el texto redactado incluye señales técnicas de alta confianza (bloques de código, rutas, URLs, identificadores o jerga de implementación). No reescriben la propuesta ni cambian hashes; sirven para que la persona decida si el texto debe hablar más de negocio.
 - **Copia de seguridad:** usa Git para versionar el workspace. No guardes secretos ni datos personales en reglas o propuestas. La confirmación MCP y el ledger son salvaguardas de integridad y gobernanza local, no autenticación criptográfica frente a alguien que controle la máquina.
 - **Privacidad y red:** ninguna operación de Norma hace peticiones de red; todo se ejecuta localmente.
 
@@ -545,11 +555,12 @@ En Windows, compara `certutil -hashfile norma-win-x64.exe SHA256` con `SHA256SUM
 | `node: command not found` al usar `norma` | Estás usando el bundle `dist/norma.cjs` o scripts de desarrollo sin Node. Instala/usa el binario autocontenido (`~/.local/bin/norma`) o Node 24+ para el bundle. |
 | El binario no arranca en otro equipo Linux | Comprueba arquitectura x64 y permisos (`chmod +x`); macOS y arm64 no están soportados en `v0.1`. |
 | `sin_proyecto` / no encuentra el workspace | No hay `norma/config.json` subiendo desde el directorio actual. Ejecuta `norma init` en la raíz o pasa `--root`/`NORMA_ROOT` a la carpeta que contiene `norma/config.json`. |
-| `norma mcp` no ve las reglas | Revisa el directorio de trabajo del cliente o añade `--root /ruta/al/workspace`; si el proyecto no estaba inicializado, llama a `init_project`. |
-| `sin_proyecto` en herramientas MCP | El servidor arrancó sin workspace: llama primero a `init_project` (solo perfil completo) o inicializa con `norma init`. |
+| `norma mcp` no ve las reglas | Revisa el directorio de trabajo del cliente o añade `--root /ruta/al/workspace`; si el proyecto no estaba inicializado, llama a `norma_init_project`. |
+| `sin_proyecto` en herramientas MCP | El servidor arrancó sin workspace: llama primero a `norma_init_project` (solo perfil completo) o inicializa con `norma init`. |
 | `regla_no_encontrada` / `propuesta_no_encontrada` | Verifica el ID con `norma list --status all` o `norma review --status all`. |
 | `propuesta_no_pendiente` | La propuesta ya se aprobó o rechazó; las decisiones son terminales. Crea una propuesta nueva. |
 | `confirmacion_requerida` por MCP | Falta `confirm: true` o la persona no confirmó tras ver el resumen y el diff. No debe omitirse la confirmación. |
+| `revision_requerida` por MCP | Falta el `review_token` o ya no coincide porque la propuesta o la regla cambiaron. Llama primero a `norma_review_proposal` con `{"proposal_id":"P-0001"}`, muestra el resumen y el diff y repite con el token devuelto. |
 | `relacion_rota`, `relacion_autoreferencia`, `relacion_duplicada`, `relacion_invalida` | El destino no existe, apuntas a la misma regla, repites el par tipo/destino o el tipo no está en la lista de la sección 8. Corrige la propuesta. |
 | `check` informa `regla_alterada`, `ledger_invalido` u otro error | No edites archivos a mano. Revisa el código y el archivo que indica `check`, restaura desde Git si hay deriva accidental o crea una propuesta para formalizar el cambio. |
 | `config_invalida` | `norma/config.json` tiene un `schema_version` o `locale` no soportado. Usa `1` y `es` o `en-US`. |

@@ -149,9 +149,13 @@ norma check
 
 Norma's primary workflow is talking to your LLM. The MCP server runs over `stdio` and exposes query, proposal, review, decision, and verification operations.
 
+**Choose the profile according to who controls the session:** autonomous code agents must be configured with `norma mcp --no-approve` (read and propose) or `norma mcp --read-only` (read only). The full `norma mcp` profile (the default, with approval and rejection) is only for the person's management chat, where they review the summary and the diff and confirm explicitly. Approval is weak: `confirm: true` is a protocol safeguard and not cryptographic proof of identity; the person confirms in their chat, and a code agent must not have decision capability on its own initiative. Profile restrictions are only effective if that session does not also have the full server configured.
+
 ### Sample configuration
 
-**OpenCode** (`opencode.json`):
+**Code agents (restricted profile required):**
+
+OpenCode (`opencode.json`):
 
 ```json
 {
@@ -159,109 +163,116 @@ Norma's primary workflow is talking to your LLM. The MCP server runs over `stdio
   "mcp": {
     "norma": {
       "type": "local",
-      "command": ["norma", "mcp"],
+      "command": ["norma", "mcp", "--no-approve"],
       "enabled": true
     }
   }
 }
 ```
 
-**Claude Code**, from the workspace root:
+If the agent only queries and verifies, replace `--no-approve` with `--read-only`. Both profiles hide approve, reject, and initialize.
+
+Claude Code, from the workspace root:
 
 ```bash
-claude mcp add norma -- norma mcp
+claude mcp add norma -- norma mcp --no-approve
 ```
 
-**Codex** (`~/.codex/config.toml`):
+Codex (`~/.codex/config.toml`):
 
 ```toml
 [mcp_servers.norma]
 command = "norma"
-args = ["mcp"]
+args = ["mcp", "--no-approve"]
 ```
 
-If the client launches the server outside the workspace, pass `--root "<workspace-path>"` (or set `NORMA_ROOT`). If `norma` is not on the `PATH`, use the absolute path to the binary (on Windows, the path to the `.exe`). Check the examples against the installed version of each client.
+**The person's management chat (full profile, only in that session):** configure `norma mcp` only in the person's interactive management session; do not add it to code-agent configuration. For example, in OpenCode `"command": ["norma", "mcp"]`, in Claude Code `claude mcp add norma-gestion -- norma mcp`, and in Codex `args = ["mcp"]` in a profile dedicated to that session.
+
+If the client launches the server outside the workspace, pass `--root "<workspace-path>"` (or set `NORMA_ROOT`) at the end of the chosen profile arguments. If `norma` is not on the `PATH`, use the absolute path to the binary (on Windows, the path to the `.exe`). Check the examples against the installed version of each client.
 
 ### Tool profiles
 
-| Invocation               | Tools | Intended use                                                           |
-| ------------------------ | ----: | ---------------------------------------------------------------------- |
-| `norma mcp`              |    11 | Full profile: the person manages memory from chat, including approvals |
-| `norma mcp --no-approve` |     8 | Autonomous agents: read and propose, without decision capability       |
-| `norma mcp --read-only`  |     7 | Read and verify without writing to the workspace                       |
+| Invocation               |                                                                         Tools | Intended use                                                                     |
+| ------------------------ | ----------------------------------------------------------------------------: | -------------------------------------------------------------------------------- |
+| `norma mcp`              | 10 in an initialized workspace; only `norma_init_project` without a workspace | Full profile: only the person's management chat, including decisions             |
+| `norma mcp --no-approve` |                                                                             8 | Code agents: read and propose, without approving, rejecting, or initializing     |
+| `norma mcp --read-only`  |                                                                             7 | Agents or read-only queries: consult and verify without writing to the workspace |
 
-Full-profile tools:
+There are 11 tools in total, but `norma_init_project` only appears in `tools/list` when no workspace exists yet in the full profile and is hidden afterward. In an initialized workspace, the deterministic `tools/list` order is:
 
-| Tool               | Purpose                                                                                               |
-| ------------------ | ----------------------------------------------------------------------------------------------------- |
-| `init_project`     | Initialize `norma/` and the `AGENTS.md` block; on an existing workspace it can set or change `locale` |
-| `context`          | Return active rules relevant to a task, in Markdown                                                   |
-| `search`           | Search rules by text with deterministic lexical ranking                                               |
-| `get`              | Read a rule by ID                                                                                     |
-| `list_rules`       | List rules by status                                                                                  |
-| `list_proposals`   | List proposals; supports all or pending only                                                          |
-| `review_proposal`  | Review a proposal with its current body, diff, and next steps                                         |
-| `propose_change`   | Create a `create`, `update`, or `deprecate` proposal; supports `relations`                            |
-| `approve_proposal` | Approve a proposal; requires `confirm: true` and the person's name                                    |
-| `reject_proposal`  | Reject a proposal with a reason; requires `confirm: true` and the person's name                       |
-| `check`            | Verify integrity, relations, ledger, and drift                                                        |
+| Tool                     | Purpose                                                                                                               |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| `norma_context`          | Return active rules relevant to a task, in Markdown                                                                   |
+| `norma_search_rules`     | Search rules by text with deterministic lexical ranking                                                               |
+| `norma_get_rule`         | Read a rule by its `rule_id`                                                                                          |
+| `norma_list_rules`       | List rules by status                                                                                                  |
+| `norma_propose_change`   | Create a `create`, `update`, or `deprecate` proposal; supports `relations` and returns non-blocking language warnings |
+| `norma_review_proposal`  | Review a proposal with its current body, diff, next steps, and `review_token`                                         |
+| `norma_list_proposals`   | List proposals; supports all or pending only                                                                          |
+| `norma_approve_proposal` | Approve a proposal; requires `confirm: true`, a current `review_token`, and the person's name                         |
+| `norma_reject_proposal`  | Reject a proposal with a reason; requires `confirm: true`, a current `review_token`, and the person's name            |
+| `norma_check`            | Verify integrity, relations, ledger, and drift                                                                        |
+
+`norma_init_project` initializes `norma/` and the `AGENTS.md` block in a single project or in the parent folder of a multi-repo workspace; if a workspace already exists and it is invoked in the full profile, it is idempotent and with `locale` updates only `config.locale`.
 
 ### Approval flow
 
-1. The agent queries with `context` or `search`. If no applicable rule exists, it must not invent one.
-2. For a change, it calls `propose_change`. The proposal becomes `pending` and the canon does not change.
-3. `review_proposal` shows the current state, the diff, and next steps.
-4. The LLM presents the summary to the person and asks for explicit confirmation.
-5. Only after that confirmation, the person gives their name and the LLM calls `approve_proposal` or `reject_proposal` with `confirm: true`.
+1. The agent queries with `norma_context` or `norma_search_rules`. If no applicable rule exists, it must not invent one.
+2. For a change, it calls `norma_propose_change`. The proposal becomes `pending` and the canon does not change.
+3. `norma_review_proposal` returns the current state, the diff, non-blocking language warnings, next steps, and the `review_token` bound to the proposal and the current version of its rule.
+4. The LLM presents the summary and the diff to the person and asks for explicit confirmation.
+5. Only after that confirmation, the person gives their name and the LLM calls `norma_approve_proposal` or `norma_reject_proposal` with `confirm: true`, the current `review_token`, and that name. If the prior review is missing or the token no longer matches because the proposal or the rule changed, the server returns `revision_requerida` without writing; review again, show the summary and the diff, and repeat with the new token.
 6. Approval writes the rule atomically, appends the decision to the ledger, and updates the proposal. Rejection does not modify the rule.
-7. `check` verifies the resulting integrity.
+7. `norma_check` verifies the resulting integrity.
 
-Confirmation is a protocol and profile safeguard, not a cryptographic signature. The ledger detects later tampering, but it does not protect against an attacker who controls the whole machine. Do not store secrets in rules or proposals.
+Confirmation is a protocol and profile safeguard, not a cryptographic signature: `confirm: true` does not prove the person's identity. The `review_token` proves that this specific version was reviewed, but trust depends on the person confirming in their chat. The ledger detects later tampering, but it does not protect against an attacker who controls the whole machine. Do not store secrets in rules or proposals.
 
 ### Sample conversation
 
-Without typing terminal commands, in a workspace already open in your LLM client:
+Without typing terminal commands, in a workspace already open in the person's management chat:
 
 ```text
 Person: Set up the business memory for this project.
 
-LLM: [init_project]
+LLM: [norma_init_project]
      Done: I created norma/ and added the protocol block to AGENTS.md.
      There are no rules yet. Would you like to record the first one?
 
 Person: Yes. Manual discounts never exceed 15%, except for campaigns
         approved by commercial management.
 
-LLM: [propose_change kind=create rule_id=REG-DISC-001 owner=Sales ...]
+LLM: [norma_propose_change kind=create rule_id=REG-DISC-001 owner=Sales ...]
      I created proposal P-0001 with that rule. Would you like to review it?
 
 Person: Show it to me.
 
-LLM: [review_proposal P-0001]
+LLM: [norma_review_proposal P-0001]
      Proposal P-0001 (create REG-DISC-001 — "Maximum discount per order"):
      the maximum manual discount is 15% of the subtotal; higher discounts
      require approval from commercial management. Shall I approve it? Under what name?
 
 Person: Yes, approve it as Ana Perez.
 
-LLM: [approve_proposal {proposal_id: "P-0001", approved_by: "Ana Perez", confirm: true}]
+LLM: [norma_approve_proposal {proposal_id: "P-0001", approved_by: "Ana Perez",
+                             review_token: "<review_token>", confirm: true}]
      Approved. REG-DISC-001 is active at v1 and recorded in the ledger (seq 1).
 
 Person: Propose raising the limit to 25% only for January campaigns.
 
-LLM: [propose_change kind=update rule_id=REG-DISC-001 ...]
+LLM: [norma_propose_change kind=update rule_id=REG-DISC-001 ...]
      I created proposal P-0002. Would you like to see the diff?
 
 Person: Yes, show me the diff and then reject it: it lacks commercial management approval.
 
-LLM: [review_proposal P-0002] -> (shows the diff and asks for confirmation)
-     [reject_proposal {proposal_id: "P-0002", rejected_by: "Ana Perez",
-                       confirm: true, reason: "Missing commercial management approval"}]
+LLM: [norma_review_proposal P-0002] -> (shows the diff and asks for confirmation)
+     [norma_reject_proposal {proposal_id: "P-0002", rejected_by: "Ana Perez",
+                             review_token: "<review_token>", confirm: true,
+                             reason: "Missing commercial management approval"}]
      Rejected and recorded in the ledger. The current rule did not change.
 
 Person: Verify the memory.
 
-LLM: [check]
+LLM: [norma_check]
      No errors or warnings. 1 active rule, 2 proposals, 2 ledger entries.
 ```
 
@@ -381,7 +392,7 @@ norma propose --kind create --id REG-DEV-002 \
   --body "During sales, the return deadline is 15 calendar days with the original receipt."
 ```
 
-Over MCP, `propose_change` accepts `relations: [{ "type": "depends_on", "target": "REG-FAC-001" }]`. Validation rules:
+Over MCP, `norma_propose_change` accepts `relations: [{ "type": "depends_on", "target": "REG-FAC-001" }]`. Validation rules:
 
 - `target` must exist in the workspace (active or deprecated); self-references, duplicate `(type, target)` pairs, types outside the vocabulary, and more than 30 relations per rule are not allowed.
 - On `update`, providing one or more `--relation` flags replaces the list; omitting them keeps it; `--clear-relations` leaves it empty (incompatible with `--relation`).
@@ -396,7 +407,7 @@ The demo [`examples/demo/`](examples/demo/README.en-US.md) declares `exception_t
 - **What is localized:** CLI help and messages, errors, MCP descriptions and instructions, `AGENTS.md` and `norma/README.md` templates, human-readable output, README, user guide, and release notes.
 - **What does not change:** commands, flags, tool names, JSON/frontmatter keys, enum values, relation types, error/issue codes, IDs, hashes, and ledger fields.
 - **Rules:** a rule body is returned as-is in its original language. Lexical search supports queries and documents in `es` and `en-US`, with language-specific stopwords and plural reduction; it does not translate rules or use a model. You can mix rules in both languages in one workspace.
-- **Changing language:** edit `locale` in `norma/config.json`, use `--lang`/`NORMA_LANG`, or call `init_project` with `locale` over MCP. The change does not modify rules, proposals, ledger, or hashes. `norma init --lang es` sets the language only when creating the workspace; it does not overwrite an existing `config.json`.
+- **Changing language:** edit `locale` in `norma/config.json`, use `--lang`/`NORMA_LANG`, or in the full profile call `norma_init_project` with `locale` over MCP (the tool is hidden from `tools/list` when a workspace already exists). The change does not modify rules, proposals, ledger, or hashes. `norma init --lang es` sets the language only when creating the workspace; it does not overwrite an existing `config.json`.
 
 Guides: [English (en-US)](docs/usuario/guia.en-US.md) · [Spanish](docs/usuario/guia.es.md). Technical detail: [11 — Internationalization](docs/11-internacionalizacion.md) (in Spanish). The F9 gate was covered by an explicit owner decision (2027-01-01); human review of the `en-US` texts and the independent walkthrough of the guide were not executed.
 
