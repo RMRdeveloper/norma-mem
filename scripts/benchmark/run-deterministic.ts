@@ -15,6 +15,7 @@ import {
   resolveExecution,
   rubricHashesForMode,
   shapeBlockResult,
+  type DeterministicBlockResult,
   type DeterministicRunOptions,
   type RunExecution,
 } from "./run-deterministic-support.ts";
@@ -31,33 +32,33 @@ export interface DeterministicRunResult {
   readonly runId: string;
   readonly runDir: string;
   readonly manifest: RunManifest;
-  readonly results: Readonly<Record<string, unknown>>;
+  readonly results: DeterministicBlockResult;
 }
 
-async function executeBlock(input: {
+function executeBlock(input: {
   readonly options: DeterministicRunOptions;
   readonly execution: RunExecution;
   readonly runId: string;
-}): Promise<Record<string, unknown>> {
+}): Promise<DeterministicBlockResult> {
   const binary = buildBinarySpec(input.execution);
   const verifier = input.execution.verifier;
   if (input.options.block === "search") {
-    return (await runSearchBlock({
+    return runSearchBlock({
       binary,
       verifier,
       runId: input.runId,
       dev: input.options.dev,
-    })) as unknown as Record<string, unknown>;
+    });
   }
   if (input.options.block === "integrity") {
-    return (await runIntegrityBlock({ binary, verifier, runId: input.runId })) as unknown as Record<string, unknown>;
+    return runIntegrityBlock({ binary, verifier, runId: input.runId });
   }
-  return (await runGoldenOnly({
+  return runGoldenOnly({
     binary,
     verifier,
     runId: input.runId,
     goldenSet: loadGoldenSet(),
-  })) as unknown as Record<string, unknown>;
+  });
 }
 
 function publishFailure(input: {
@@ -113,7 +114,7 @@ function buildCompletedManifest(input: {
   readonly execution: RunExecution;
   readonly runId: string;
   readonly mode: "full" | "golden_only";
-  readonly blockResult: Record<string, unknown>;
+  readonly blockResult: DeterministicBlockResult;
   readonly startedAt: string;
 }): RunManifest {
   const shaped = shapeBlockResult(input.blockResult);

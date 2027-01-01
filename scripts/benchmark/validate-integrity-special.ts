@@ -1,4 +1,5 @@
-import type { IntegrityCase } from "./types.ts";
+import type { FixtureDefinition, IntegrityCase } from "./types.ts";
+import { fixtureActionRefs, fixtureRuleIds } from "./validate-fixtures.ts";
 import { checkUnreadableCase } from "./validate-integrity-helpers.ts";
 import { addError, type MutableValidation } from "./validation-types.ts";
 
@@ -7,11 +8,36 @@ const REF_ACTION_KEYS = new Set(["rev", "first", "stale", "second", "a", "b"]);
 const REF_RULE_KEYS = new Set(["rule_id", "existing_rule_id"]);
 const REF_META_KEYS = new Set(["expected_reason", "base_version", "current_version"]);
 
-export function validateCaseRefs(caseDef: IntegrityCase, errors: MutableValidation): void {
+export interface CaseRefContext {
+  readonly fixturesById: ReadonlyMap<string, FixtureDefinition>;
+  readonly corpusRuleIds: ReadonlySet<string>;
+}
+
+function resolveRefContext(input: { readonly fixtureId: string; readonly refContext: CaseRefContext }): {
+  readonly actionRefs: ReadonlySet<string>;
+  readonly ruleIds: ReadonlySet<string>;
+} {
+  const fixture = input.refContext.fixturesById.get(input.fixtureId);
+  const actionRefs = fixture === undefined ? new Set<string>() : fixtureActionRefs(fixture);
+  const ruleIds = new Set(input.refContext.corpusRuleIds);
+  if (fixture !== undefined) {
+    for (const id of fixtureRuleIds(fixture)) {
+      ruleIds.add(id);
+    }
+  }
+  return { actionRefs, ruleIds };
+}
+
+export function validateCaseRefs(input: {
+  readonly caseDef: IntegrityCase;
+  readonly errors: MutableValidation;
+  readonly refContext: CaseRefContext;
+}): void {
+  const { caseDef, errors } = input;
   if (caseDef.refs === undefined) {
     return;
   }
-  const { actionRefs, ruleIds } = resolveRefContext(caseDef);
+  const { actionRefs, ruleIds } = resolveRefContext({ fixtureId: caseDef.fixture, refContext: input.refContext });
   for (const [key, value] of Object.entries(caseDef.refs)) {
     if (REF_ACTION_KEYS.has(key)) {
       if (typeof value !== "string" || !actionRefs.has(value)) {
@@ -25,7 +51,7 @@ export function validateCaseRefs(caseDef: IntegrityCase, errors: MutableValidati
       continue;
     }
     if (REF_RULE_KEYS.has(key)) {
-      if (typeof value !== "string" || (!ruleIds.has(value) && !value.startsWith("REG-"))) {
+      if (typeof value !== "string" || !ruleIds.has(value)) {
         addError(errors, CASES_FILE, caseDef.id, `refs.${key} must be a valid rule id`);
       }
       continue;
@@ -44,24 +70,6 @@ export function validateCaseRefs(caseDef: IntegrityCase, errors: MutableValidati
       );
     }
   }
-}
-
-import { loadCorpusRules, loadFixtureDefinitions } from "./data.ts";
-import { fixtureActionRefs, fixtureRuleIds } from "./validate-fixtures.ts";
-
-function resolveRefContext(caseDef: IntegrityCase): {
-  readonly actionRefs: ReadonlySet<string>;
-  readonly ruleIds: ReadonlySet<string>;
-} {
-  const fixture = loadFixtureDefinitions().find((candidate) => candidate.id === caseDef.fixture);
-  const actionRefs = fixture === undefined ? new Set<string>() : fixtureActionRefs(fixture);
-  const ruleIds = new Set(loadCorpusRules().map((rule) => rule.id));
-  if (fixture !== undefined) {
-    for (const id of fixtureRuleIds(fixture)) {
-      ruleIds.add(id);
-    }
-  }
-  return { actionRefs, ruleIds };
 }
 
 function checkB1(cases: ReadonlyMap<string, IntegrityCase>, errors: MutableValidation): void {

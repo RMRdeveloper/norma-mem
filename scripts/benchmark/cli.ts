@@ -91,7 +91,7 @@ async function handleRun(parsed: ParsedArgs): Promise<number> {
       run_id: result.runId,
       run_dir: result.runDir,
       manifest: result.manifest,
-      gate: result.results["gate"],
+      gate: result.manifest.gate,
     });
   } else {
     writeOut(`run_id=${result.runId}`);

@@ -8,6 +8,7 @@ import {
   listHarnessRelativePaths,
   loadCorpusRules,
   loadFixtureDefinitions,
+  loadIntegrityCases,
   loadLatencyRules,
   loadManifestSchema,
 } from "../scripts/benchmark/data.ts";
@@ -22,6 +23,7 @@ import type { FixtureDefinition } from "../scripts/benchmark/types.ts";
 import { sampleValidManifest } from "../scripts/benchmark/validate-core.ts";
 import { validateAllData } from "../scripts/benchmark/validate-data.ts";
 import { collectProposalIdFields } from "../scripts/benchmark/validate-integrity-helpers.ts";
+import { validateCaseRefs } from "../scripts/benchmark/validate-integrity-special.ts";
 import {
   createValidation,
   containsProposalIdLiteral,
@@ -252,4 +254,22 @@ test("fixtures enforce corpus_ids semantics and logical refs without hardcoded P
   const badFixture = { ...mismatched, description: "referencia P-0001" };
   assert.ok(JSON.stringify(badFixture).includes("P-0001"));
   assert.equal(errors.errors.length, 0);
+});
+
+test("integrity refs only accept existing fixture actions and declared rule ids", () => {
+  const caseDef = loadIntegrityCases().find((candidate) => candidate.id === "INT-14");
+  assert.ok(caseDef !== undefined);
+  const definitions = loadFixtureDefinitions();
+  const refContext = {
+    fixturesById: new Map(definitions.map((fixture) => [fixture.id, fixture])),
+    corpusRuleIds: new Set(loadCorpusRules().map((rule) => rule.id)),
+  };
+  const validErrors = createValidation();
+  validateCaseRefs({ caseDef, errors: validErrors, refContext });
+  assert.equal(validErrors.errors.length, 0);
+  const invalidErrors = createValidation();
+  const invalidCase = { ...caseDef, refs: { ...caseDef.refs, rule_id: "REG-FAC-999" } };
+  validateCaseRefs({ caseDef: invalidCase, errors: invalidErrors, refContext });
+  assert.equal(invalidErrors.errors.length, 1);
+  assert.match(invalidErrors.errors[0]?.message ?? "", /valid rule id/u);
 });

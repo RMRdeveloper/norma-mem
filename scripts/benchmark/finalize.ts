@@ -21,10 +21,9 @@ import { archiveSanitizedTranscripts, validateTranscripts, type ArchivedTranscri
 export type { FinalizeDshOptions, FinalizeDshResult } from "./finalize-support.ts";
 
 interface ValidatedInputs {
-  readonly context: LoadedFinalizeContext;
   readonly rubricScoresPath: string;
   readonly rubricResult: RubricValidationResult & { readonly data: NonNullable<RubricValidationResult["data"]> };
-  readonly archived: ArchivedTranscripts;
+  readonly transcriptRoot: string;
 }
 
 function validateInputs(context: LoadedFinalizeContext, options: FinalizeDshOptions): ValidatedInputs {
@@ -61,11 +60,18 @@ function validateInputs(context: LoadedFinalizeContext, options: FinalizeDshOpti
       errors: transcriptValidation.errors,
     });
   }
-  const archived = archiveSanitizedTranscripts({
-    sourceRoot: transcriptValidation.root,
+  return {
+    rubricScoresPath,
+    rubricResult: { ...rubricResult, data: rubricResult.data },
+    transcriptRoot: transcriptValidation.root,
+  };
+}
+
+function archiveTranscripts(context: LoadedFinalizeContext, transcriptRoot: string): ArchivedTranscripts {
+  return archiveSanitizedTranscripts({
+    sourceRoot: transcriptRoot,
     destRoot: join(context.runDir, "transcripts"),
   });
-  return { context, rubricScoresPath, rubricResult: { ...rubricResult, data: rubricResult.data }, archived };
 }
 
 function finalizeManifest(input: {
@@ -94,6 +100,7 @@ function buildResults(input: {
   readonly context: LoadedFinalizeContext;
   readonly options: FinalizeDshOptions;
   readonly validated: ValidatedInputs;
+  readonly archived: ArchivedTranscripts;
 }): Record<string, unknown> {
   const resultsInput = resolveResultsInput(input.options.results, input.context.runDir);
   return {
@@ -109,7 +116,7 @@ function buildResults(input: {
     rubric_scores_summary: input.validated.rubricResult.summary,
     rubric_scores_file: "rubric_scores.json",
     rubric_scores_sha256: input.context.manifest.rubric_scores_sha256,
-    transcripts_sanitized_files: input.validated.archived.fileCount,
+    transcripts_sanitized_files: input.archived.fileCount,
   };
 }
 
@@ -134,8 +141,9 @@ function writeFinalizeOutputs(input: {
 export function finalizeDsh(options: FinalizeDshOptions): FinalizeDshResult {
   const context = loadFinalizeContext(options);
   const validated = validateInputs(context, options);
-  const manifest = finalizeManifest({ context, archived: validated.archived });
-  const results = buildResults({ context, options, validated });
+  const archived = archiveTranscripts(context, validated.transcriptRoot);
+  const manifest = finalizeManifest({ context, archived });
+  const results = buildResults({ context, options, validated, archived });
   const reportPath = writeFinalizeOutputs({ context, validated, manifest, results });
   return {
     runDir: context.runDir,

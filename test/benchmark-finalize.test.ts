@@ -16,6 +16,7 @@ import {
 import { finalizeDsh } from "../scripts/benchmark/finalize.ts";
 import { criteriaForTask } from "../scripts/benchmark/rubric-validation.ts";
 import { computeDatasetHashes, computeHarnessHashes, gitCommitAndTree } from "../scripts/benchmark/snapshots.ts";
+import { archiveSanitizedTranscripts } from "../scripts/benchmark/transcripts.ts";
 import { defaultTmpEvalRoot } from "../scripts/benchmark/workspace-guard.ts";
 
 function buildRubricScores(runDir: string, runId: string): { readonly path: string; readonly hash: string } {
@@ -170,5 +171,22 @@ test("finalize-dsh validates hashes, rubric and traces, sanitizes transcripts an
     assert.ok(sanitized.includes("<email>"));
   } finally {
     removePath(runsDir);
+  }
+});
+
+test("archiving sanitized transcripts removes obsolete destination files", () => {
+  const root = join(defaultTmpEvalRoot(), `test-transcripts-${randomSuffix()}`);
+  const sourceRoot = join(root, "source");
+  const destRoot = join(root, "dest");
+  try {
+    writeTextFile(join(sourceRoot, "NUEVA", "rep-1", "turn-1.events.jsonl"), "hola\n");
+    writeTextFile(join(destRoot, "OBSOLETA", "rep-1", "turn-1.events.jsonl"), "vieja\n");
+    const archived = archiveSanitizedTranscripts({ sourceRoot, destRoot });
+    assert.equal(existsSync(join(destRoot, "OBSOLETA", "rep-1", "turn-1.events.jsonl")), false);
+    assert.equal(archived.fileCount, 1);
+    assert.equal(archived.report.files["NUEVA/rep-1/turn-1.events.jsonl"] !== undefined, true);
+    assert.equal(readFileSync(join(destRoot, "NUEVA", "rep-1", "turn-1.events.jsonl"), "utf8"), "hola\n");
+  } finally {
+    removePath(root);
   }
 });

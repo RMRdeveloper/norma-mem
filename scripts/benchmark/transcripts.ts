@@ -1,11 +1,10 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 
 import { sha256Buffer, toPosix } from "./files.ts";
 import { parseEventsJsonl } from "./metrics.ts";
 import { mergeSanitizationReports, sanitizeText } from "./sanitize.ts";
 import type { SanitizationReport } from "./types.ts";
-import { isRecord } from "./validation-types.ts";
 
 export interface TranscriptTaskSpec {
   readonly taskId: string;
@@ -122,7 +121,7 @@ export function archiveSanitizedTranscripts(input: {
     for (const file of listTextFiles(destRoot)) {
       const rel = toPosix(relative(destRoot, file));
       if (!prepared.some((item) => item.relativePath === rel)) {
-        writeFileSync(file, "");
+        unlinkSync(file);
       }
     }
   }
@@ -140,25 +139,4 @@ export function archiveSanitizedTranscripts(input: {
     report: { ...merged, applied: true, files: hashes },
     fileCount: prepared.length,
   };
-}
-
-export function transcriptDirectoryMatches(input: {
-  readonly root: string;
-  readonly taskId: string;
-  readonly rep: number;
-}): boolean {
-  const target = join(input.root, input.taskId, `rep-${String(input.rep)}`);
-  return existsSync(target) && statSync(target).isDirectory();
-}
-
-export function transcriptRegistryEntry(taskId: string, rep: number, turn: number): string {
-  return `transcripts/${taskId}/rep-${String(rep)}/turn-${String(turn)}.events.jsonl`;
-}
-
-export function isTranscriptRecord(value: unknown): boolean {
-  return isRecord(value) && typeof value["task_id"] === "string";
-}
-
-export function sha256TranscriptFile(path: string): string {
-  return sha256Buffer(readFileSync(path));
 }

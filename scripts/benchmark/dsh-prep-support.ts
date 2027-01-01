@@ -5,14 +5,7 @@ import { REPO_ROOT } from "./data.ts";
 import { findOverlaySpec, overlayEntries, type OverlaySpec } from "./dsh-overlays.ts";
 import { dataError, environmentError } from "./errors.ts";
 import { modelEntrySchema } from "./manifest-schema.ts";
-import type { DshBlock, ModelEntry } from "./types.ts";
-
-export const BLOCK_RUBRICS: Readonly<Record<DshBlock, string>> = {
-  agents: "benchmarks/v0.1/rubrics/agents.md",
-  "mcp-tools": "benchmarks/v0.1/rubrics/mcp-tools.md",
-  "proposal-language": "benchmarks/v0.1/rubrics/proposal-language.md",
-  fluency: "benchmarks/v0.1/rubrics/fluency.md",
-};
+import type { DshBlock, ModelEntry, OverlayEntry } from "./types.ts";
 
 export function parseModelsFile(path: string): ModelEntry {
   const absolute = resolve(path);
@@ -99,7 +92,7 @@ export function overlaySpecFor(
   return spec;
 }
 
-export function entryForSpec(spec: OverlaySpec): ReturnType<typeof overlayEntries>[number] {
+export function entryForSpec(spec: OverlaySpec): OverlayEntry {
   const match = overlayEntries().find((entry) => entry.overlay_id === spec.overlayId);
   if (match === undefined) {
     throw dataError(`Overlay entry missing for ${spec.fileName}`);

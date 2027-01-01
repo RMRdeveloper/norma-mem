@@ -1,8 +1,8 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
+import { BLOCK_RUBRICS } from "./block-rubrics.ts";
 import { loadAgentTasks, loadFluencyData, loadMcpTasks, loadProposalTasks, REPO_ROOT } from "./data.ts";
-import { BLOCK_RUBRICS } from "./dsh-prep-support.ts";
 import { environmentError } from "./errors.ts";
 import { movePath, sha256File, writeJsonFile } from "./files.ts";
 import { runManifestSchema, type RunManifest } from "./manifest-schema.ts";

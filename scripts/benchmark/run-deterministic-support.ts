@@ -6,8 +6,11 @@ import type { BinarySpec } from "./binary.ts";
 import { REPO_ROOT } from "./data.ts";
 import { environmentError, usageError } from "./errors.ts";
 import { movePath, randomSuffix, sha256File, writeJsonFile, writeTextFile } from "./files.ts";
+import type { IntegrityBlockResult } from "./integrity-types.ts";
 import { runManifestSchema, type RunManifest } from "./manifest-schema.ts";
 import { generateReportMarkdown } from "./report.ts";
+import type { GoldenRunResult } from "./run-golden.ts";
+import type { SearchBlockResult } from "./search-types.ts";
 import {
   computeDatasetHashes,
   computeHarnessHashes,
@@ -44,6 +47,8 @@ export interface RunExecution {
   readonly prefixArgs: readonly string[];
   readonly verifier: BinaryVerifier;
 }
+
+export type DeterministicBlockResult = SearchBlockResult | IntegrityBlockResult | GoldenRunResult;
 
 function resolveRunsDir(options: DeterministicRunOptions): string {
   if (options.dev) {
@@ -220,7 +225,7 @@ export function publishStaging(input: {
   readonly staging: string;
   readonly runDir: string;
   readonly manifest: RunManifest;
-  readonly results: Readonly<Record<string, unknown>>;
+  readonly results: unknown;
 }): void {
   writeJsonFile(join(input.staging, "manifest.json"), input.manifest);
   writeJsonFile(join(input.staging, "results.json"), input.results);
@@ -272,18 +277,10 @@ export interface ShapedResult {
   readonly gate: { readonly pass: boolean; readonly failures: readonly string[] };
   readonly counts: Record<string, number>;
   readonly limitations: readonly string[];
-  readonly results: Readonly<Record<string, unknown>>;
 }
 
-export function shapeBlockResult(result: Record<string, unknown>): ShapedResult {
-  const gateRaw = result["gate"];
-  const gate =
-    typeof gateRaw === "object" && gateRaw !== null && Array.isArray((gateRaw as Record<string, unknown>)["failures"])
-      ? (gateRaw as { readonly pass: boolean; readonly failures: readonly string[] })
-      : { pass: true, failures: [] };
-  const countsRaw = result["counts"];
-  const counts = typeof countsRaw === "object" && countsRaw !== null ? (countsRaw as Record<string, number>) : {};
-  const limitationsRaw = result["limitations"];
-  const limitations = Array.isArray(limitationsRaw) ? (limitationsRaw as readonly string[]) : [];
-  return { gate, counts, limitations, results: result };
+export function shapeBlockResult(result: DeterministicBlockResult): ShapedResult {
+  const counts: Readonly<Record<string, number>> = result.counts;
+  const limitations = "limitations" in result ? result.limitations : [];
+  return { gate: result.gate, counts: { ...counts }, limitations };
 }

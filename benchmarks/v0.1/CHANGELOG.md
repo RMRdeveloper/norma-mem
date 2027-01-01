@@ -11,7 +11,7 @@ Los 50 archivos parciales sin rastrear de CUA Coder permanecieron en su sitio co
 
 No se tocaron `src/`, `package.json`, `package-lock.json`, `tsconfig.json`, `.github/workflows/`, configuración de lint/format ni dependencias; no se añadió `ajv` (`zod` 4.6.7 y `yaml` existentes). No hubo push, tags, releases, publicaciones, cuentas ni secretos. No se lanzaron sesiones DSH de evaluación, modelos, holdout ni `--golden-only` oficial sobre el golden set antes del snapshot; los dry-runs `--dev` se hicieron sobre el binario de desarrollo en un `--runs-dir` temporal fuera del repo y no son evidencia M5.
 
-Recuento de archivos de esta entrega: **Reutilizado** 1, **Reescrito** 49, **Actualizado** 2, **Nuevo** 125. El propio `benchmarks/v0.1/CHANGELOG.md` es nuevo; su SHA-256 final se registra en `master-manifest.json` del snapshot para evitar una dependencia circular de autoclasificación.
+Recuento de archivos de esta entrega: **Reutilizado** 1, **Reescrito** 49, **Actualizado** 2, **Nuevo** 126. El propio `benchmarks/v0.1/CHANGELOG.md` es nuevo; su SHA-256 final se registra en `master-manifest.json` del snapshot para evitar una dependencia circular de autoclasificación.
 
 ## Decisiones y correcciones aplicadas
 
@@ -137,16 +137,17 @@ Recuento de archivos de esta entrega: **Reutilizado** 1, **Reescrito** 49, **Act
 | `benchmarks/v0.1/rubrics/proposal-language.md`                            | `—`            | `ee6cdd1d250e5b292b6007663105702ea0b587eba56b08271dcf116f3becfb28` |
 | `scripts/benchmark.mjs`                                                   | `—`            | `349d0ddfaf953c2fa8461149267979ac81ffb11a8682da493cdce30d653f87f6` |
 | `scripts/benchmark/async-utils.ts`                                        | `—`            | `1b00ae19bc2e64cdaf249b4d91ef515323e917b1f128ef712f827a5028008fe1` |
+| `scripts/benchmark/block-rubrics.ts`                                      | `—`            | `321e233a5db6cd5478752c7fa2ea027ca7727991bbdd095f883f7e3d4d4486fa` |
 | `scripts/benchmark/cli-args.ts`                                           | `—`            | `21f03a59650b00cfe920545a792b17a84cf1292c108d7e424c03056b38c81f80` |
-| `scripts/benchmark/cli.ts`                                                | `—`            | `4a0059b351cb2f85b26c416c3d2eb8cde661a78726fc6b5a8bd5c371da469765` |
+| `scripts/benchmark/cli.ts`                                                | `—`            | `abb73f2c27c04d83685e91a7962018d094c77325eedbb05f2a044c4d875ea4f6` |
 | `scripts/benchmark/dsh-overlays.ts`                                       | `—`            | `efe805bc966a2547ec3ff25481ac565b874b6fce7f5e078f093180f4d307fb31` |
-| `scripts/benchmark/dsh-prep-support.ts`                                   | `—`            | `312e546a1279a85486a1ec9319f565514701eb5fb399f8cc1450741f5860a025` |
+| `scripts/benchmark/dsh-prep-support.ts`                                   | `—`            | `e3783471157de6b460357e9a44a8dc68ae432b1305e4da5e0d0349e593a14732` |
 | `scripts/benchmark/dsh-prep-tasks.ts`                                     | `—`            | `170f6a68ba88a5b282ffccd7504cce50640950503809bc8ced7d5b4f7bce6c2d` |
 | `scripts/benchmark/dsh-prep-types.ts`                                     | `—`            | `049e54ba9e2d88076eb80d311c8d3b4d19f6128e0f2463e343ed4e7eae714098` |
-| `scripts/benchmark/dsh-prep-write.ts`                                     | `—`            | `99047341f8a281f2459c54729d9d1ddadcfd14994c329ef54a094804e32166a6` |
+| `scripts/benchmark/dsh-prep-write.ts`                                     | `—`            | `7bd1d523a999451816446f722addc31b6ab80b93c64729d89f1631c8907e4645` |
 | `scripts/benchmark/dsh-prep.ts`                                           | `—`            | `d27ce23246433656e216724828578fe4f207a071e346589c2991b43f5f9dc6bb` |
-| `scripts/benchmark/finalize-support.ts`                                   | `—`            | `81ffa05230bad26ad41016e1efb2c845be391afb3af0ce08fb28710362cdb907` |
-| `scripts/benchmark/finalize.ts`                                           | `—`            | `08c232925927a413f7fca682c87eda31dc85efc914cbac0357c349786baa6334` |
+| `scripts/benchmark/finalize-support.ts`                                   | `—`            | `cb21385ddff7d6798a0289f05a558db8ad5e97467b87e1b3084109f6db986163` |
+| `scripts/benchmark/finalize.ts`                                           | `—`            | `0f57fe4a66f39ebcea8ff613915f67a205d188d5abec936d689111e61f743353` |
 | `scripts/benchmark/fixture-actions.ts`                                    | `—`            | `7dab1ce87b757cbd8e779d083c8704613101b21473b8a4dcd3154e41ef53b789` |
 | `scripts/benchmark/fixture-declaration.ts`                                | `—`            | `c96e6bd07e42a6cef76fb50e354b322da693a1f5ce5eb1a7db62d3538fb20e74` |
 | `scripts/benchmark/fixture-state.ts`                                      | `—`            | `50e036b320342f5d841aed618cf903fa7eb30cd978ef3f06eca49c51c2c04d41` |
@@ -172,8 +173,8 @@ Recuento de archivos de esta entrega: **Reutilizado** 1, **Reescrito** 49, **Act
 | `scripts/benchmark/report.ts`                                             | `—`            | `e1af40f6a1f575a7ab15e853dd8d1fb6096c27e564b71c2833e501e2555b89f0` |
 | `scripts/benchmark/rubric-schema.ts`                                      | `—`            | `d0b3d585ab4c5eed9038a729fb02ff5fbff1f1bfa7e163b52296ff7eefb7961b` |
 | `scripts/benchmark/rubric-validation.ts`                                  | `—`            | `06566d4d7ebe513b9ac23bb0e2cab8ad8b94fa7ca52c8f63eb3b7fea5a29a6a8` |
-| `scripts/benchmark/run-deterministic-support.ts`                          | `—`            | `9770ed13737d7d25c2c24eb4e13df2633417a42214b6ccf5ef231ff675ba7192` |
-| `scripts/benchmark/run-deterministic.ts`                                  | `—`            | `539aea891cfc9aea19598305c3a36e1786b8cb73c00f95a3cd893664234393c5` |
+| `scripts/benchmark/run-deterministic-support.ts`                          | `—`            | `02ef8765e1da583b1b510323ef5b3f10068b5284351aac476ef1d67b34bd12ff` |
+| `scripts/benchmark/run-deterministic.ts`                                  | `—`            | `48c295e8ce3f69d40226386eb496fed34a02b9384d9a04c159ac1eeafe8d8440` |
 | `scripts/benchmark/run-golden.ts`                                         | `—`            | `0bb1e33e2675cabab9cc4fdf690a259f4ae328fa3bab55f73181ff833793eff6` |
 | `scripts/benchmark/sanitize.ts`                                           | `—`            | `10c9427d65f7f1babacf0867dfbfd2fd4f347aea20b49321e02b870ea904be24` |
 | `scripts/benchmark/search-accuracy.ts`                                    | `—`            | `89b4098ab89e622374ee275dc67b22713b2846a31e00175711d707a3405d70ed` |
@@ -191,7 +192,7 @@ Recuento de archivos de esta entrega: **Reutilizado** 1, **Reescrito** 49, **Act
 | `scripts/benchmark/snapshot-manifest.ts`                                  | `—`            | `395580c5b6328502225ced5f917c72aed1603976dfe8f44c4f89d1096e387da0` |
 | `scripts/benchmark/snapshots.ts`                                          | `—`            | `fdfad34300f34d2d1fe290f9f577e6979ce6277a7e7875480c7ebfb2d364b996` |
 | `scripts/benchmark/task-types.ts`                                         | `—`            | `dc2b9827c977884710b7776b92be335989b7eb9100e00cabe2e20b1636a43052` |
-| `scripts/benchmark/transcripts.ts`                                        | `—`            | `02b262f2482e61a91881d61f405b77c35eaac83dab2d5a0382c941dcb115e30c` |
+| `scripts/benchmark/transcripts.ts`                                        | `—`            | `f01df6df5efb5c5f2c5e862097df609a2c091e802dc1f5b27b9b615360267396` |
 | `scripts/benchmark/validate-core.ts`                                      | `—`            | `ec93cc1d942847c9f45e067715bf7f213aca2c1d922dd622e90714db08e83e4a` |
 | `scripts/benchmark/validate-corpus.ts`                                    | `—`            | `a85c70477905fa53352b85c36e6951ba6fb28289b46386422a0d51ad5450fa8a` |
 | `scripts/benchmark/validate-cross.ts`                                     | `—`            | `3888bbf4bbd3b982101337db79dfdc2232c4e39abb5002b06c006a7df770055f` |
@@ -202,8 +203,8 @@ Recuento de archivos de esta entrega: **Reutilizado** 1, **Reescrito** 49, **Act
 | `scripts/benchmark/validate-fluency-meta.ts`                              | `—`            | `4d7a6b158dee702d3b88b6bd38cb4f0e501eed4ddfc29c523f685d4eeacd6148` |
 | `scripts/benchmark/validate-golden.ts`                                    | `—`            | `ebc7b03ec982f944d49a141085eb376f063becc5b22068ff3330bc20c317770e` |
 | `scripts/benchmark/validate-integrity-helpers.ts`                         | `—`            | `1b7b77ed0110e24e5d56f0a497b10f9e2cd2a3ae74139dbcb7e35fcd37bf9574` |
-| `scripts/benchmark/validate-integrity-special.ts`                         | `—`            | `8acb9fb62974c536617d9c547e03951276f5d4c0319217946e694f45278f3695` |
-| `scripts/benchmark/validate-integrity.ts`                                 | `—`            | `d2bef4e833104d26ddfdd9d3d8c2ee0ba46e81818cdca9792d3e669d77bc998d` |
+| `scripts/benchmark/validate-integrity-special.ts`                         | `—`            | `75ae3bc06d1ea647542d1f5e25f877c81409375b6f37a1af3463778d521ba1f4` |
+| `scripts/benchmark/validate-integrity.ts`                                 | `—`            | `5e0fefcf638045a538501529c6cf5fa8e31c34c354537bf559fb95cf2f995d58` |
 | `scripts/benchmark/validate-latency.ts`                                   | `—`            | `3df5b098a52fd2e9981bf91594a80c8f2bec53355484c95328d013456a358813` |
 | `scripts/benchmark/validate-queries.ts`                                   | `—`            | `4f63f247f87de49c8885dbfd8fd26926a9709eeb0200549583e61bea4875d81d` |
 | `scripts/benchmark/validate-query-pairs.ts`                               | `—`            | `338b663090e336175929f653b9a26775d905908ae8cb15d2c2b8dc483d6ad6ef` |
@@ -214,10 +215,10 @@ Recuento de archivos de esta entrega: **Reutilizado** 1, **Reescrito** 49, **Act
 | `scripts/benchmark/validate-tasks-mcp.ts`                                 | `—`            | `38a7a0ea1d9205ff2b2385baf9bb42b20b4b12ccf7d9bf85a4fb515ce11543e3` |
 | `scripts/benchmark/validate-tasks-proposals.ts`                           | `—`            | `536a85ba075f5b9407523e42104bd1d3ff1c7988e71296de08ad53315ebeac4c` |
 | `scripts/benchmark/validation-types.ts`                                   | `—`            | `81901f0c6afba953098c60a8a6373693170b42f19e162c2ffd7ce21728f0afb6` |
-| `test/benchmark-finalize.test.ts`                                         | `—`            | `e849ffdd023cac39a529b927466b7e2718d7847ee362dc727918ad0b9a35fc30` |
+| `test/benchmark-finalize.test.ts`                                         | `—`            | `4beef0a7ec6b62680960d32234280749b0827ddee1b7315fdcf927e4f53c7f97` |
 | `test/benchmark-lexical.test.ts`                                          | `—`            | `14af5be8dbb4b1d4d1a3b4f84e26a8ca973905d54dee898fba003665194e4255` |
 | `test/benchmark-runtime.test.ts`                                          | `—`            | `5bcae7d17870f93cbf6ece4d3673c3d567106c6896aaed835ccfd7c85b32b6c1` |
-| `test/benchmark-validation.test.ts`                                       | `—`            | `5a26250b1e8076e55e7b0a5019733d1560b210bd46c34b6424b3a04e2d45c2e9` |
+| `test/benchmark-validation.test.ts`                                       | `—`            | `02e541972a8b851c44d1d3b5e39d11191811983204b9708e243f023e95af9ff6` |
 | `test/benchmark-workspaces.test.ts`                                       | `—`            | `4fdf5934ee68b651b29d950594acb759231055b83d6c2a8eca5cf48bd4023ae8` |
 
 ## Decisiones abiertas

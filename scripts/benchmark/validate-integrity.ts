@@ -1,7 +1,7 @@
-import { loadFixtureDefinitions, loadIntegrityCases } from "./data.ts";
+import { loadCorpusRules, loadFixtureDefinitions, loadIntegrityCases } from "./data.ts";
 import type { IntegrityCase, IntegrityIssueExpectation, IntegrityOperation } from "./types.ts";
 import { collectProposalIdFields } from "./validate-integrity-helpers.ts";
-import { checkSpecialCases, validateCaseRefs } from "./validate-integrity-special.ts";
+import { checkSpecialCases, validateCaseRefs, type CaseRefContext } from "./validate-integrity-special.ts";
 import { addError, isStringArray, type MutableValidation } from "./validation-types.ts";
 
 const CASES_FILE = "benchmarks/v0.1/integrity/cases.json";
@@ -195,12 +195,17 @@ export function validateIntegrityCases(errors: MutableValidation): readonly Inte
     addError(errors, CASES_FILE, "", `expected 23 cases, found ${String(cases.length)}`);
   }
   const ids = new Set<string>();
-  const fixtureIds = new Set(loadFixtureDefinitions().map((fixture) => fixture.id));
+  const definitions = loadFixtureDefinitions();
+  const fixtureIds = new Set(definitions.map((fixture) => fixture.id));
+  const refContext: CaseRefContext = {
+    fixturesById: new Map(definitions.map((fixture) => [fixture.id, fixture])),
+    corpusRuleIds: new Set(loadCorpusRules().map((rule) => rule.id)),
+  };
   for (const caseDef of cases) {
     checkCaseIdentity({ caseDef, seenIds: ids, fixtureIds, errors });
     checkMutations(caseDef, errors);
     checkExpectedShape(caseDef, errors);
-    validateCaseRefs(caseDef, errors);
+    validateCaseRefs({ caseDef, errors, refContext });
     checkStandardOrRelation(caseDef, errors);
     collectProposalIdFields(caseDef, "", errors, caseDef.id);
   }

@@ -2,8 +2,9 @@ import { existsSync, mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 import { createSnapshotBinary } from "./binary.ts";
+import { BLOCK_RUBRICS } from "./block-rubrics.ts";
 import { REPO_ROOT } from "./data.ts";
-import { BLOCK_RUBRICS, parseModelsFile } from "./dsh-prep-support.ts";
+import { parseModelsFile } from "./dsh-prep-support.ts";
 import type { PrepareDshOptions, PreparedCollection } from "./dsh-prep-types.ts";
 import { environmentError } from "./errors.ts";
 import { movePath, randomSuffix, removePath, sha256File, sha256Text, writeJsonFile, writeTextFile } from "./files.ts";
