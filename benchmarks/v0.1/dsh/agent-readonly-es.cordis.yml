@@ -1,0 +1,40 @@
+- insert:
+    - id: mcp-norma
+      name: "@deepseek-ai/dsh-mcp-client"
+      config:
+        serverName: norma
+        transport: stdio
+        command: norma
+        args: ["mcp", "--read-only", "--lang", "es"]
+        cwd: !!js process.cwd()
+        env: {}
+        toolLoading: eager
+        failOnStartupError: true
+        reconnect:
+          enabled: false
+        startupTimeoutMs: 15000
+        toolCallTimeoutMs: 60000
+- id: agent-team
+  disabled: true
+- id: tool-agent-team
+  disabled: true
+- id: subagent
+  disabled: true
+- id: subagent-spawn-in-process
+  disabled: true
+- id: subagent-fork-in-process
+  disabled: true
+- id: tool-subagent-control
+  disabled: true
+- id: tool-subagent
+  disabled: true
+- id: tool-subagent-fork
+  disabled: true
+- id: tool-web
+  disabled: true
+- id: web-search-deepseek
+  disabled: true
+- id: web-deepseek-api
+  disabled: true
+- id: web-fetch-http
+  disabled: true
