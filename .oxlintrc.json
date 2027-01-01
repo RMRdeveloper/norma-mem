@@ -1,0 +1,28 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "jsPlugins": ["eslint-plugin-no-comments"],
+  "plugins": ["eslint", "typescript", "unicorn", "oxc"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error",
+    "pedantic": "error",
+    "perf": "error",
+    "style": "off",
+    "restriction": "off",
+    "nursery": "off"
+  },
+  "rules": {
+    "no-comments/disallowComments": "error",
+    "eslint/eqeqeq": "error",
+    "eslint/no-console": "error",
+    "eslint/no-var": "error",
+    "eslint/prefer-const": "error",
+    "typescript/ban-ts-comment": "error",
+    "typescript/no-explicit-any": "error"
+  },
+  "env": {
+    "node": true,
+    "builtin": true
+  },
+  "ignorePatterns": ["dist/**", "node_modules/**", "coverage/**"]
+}

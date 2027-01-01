@@ -1,0 +1,23 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 120,
+  "tabWidth": 2,
+  "useTabs": false,
+  "semi": true,
+  "singleQuote": false,
+  "trailingComma": "all",
+  "endOfLine": "lf",
+  "sortImports": true,
+  "sortPackageJson": true,
+  "proseWrap": "preserve",
+  "ignorePatterns": [
+    "docs/**",
+    "referencia/**",
+    "README.md",
+    "LICENSE",
+    ".github/**",
+    "package-lock.json",
+    "dist/**",
+    "node_modules/**"
+  ]
+}

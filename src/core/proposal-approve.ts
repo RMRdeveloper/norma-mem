@@ -1,0 +1,232 @@
+import { defaultDeps, type Deps } from "#core/deps.ts";
+import { ruleRelativePath } from "#core/ids.ts";
+import { buildLedgerEntry, serializeLedgerEntry, sha256Hex, type LedgerEntry } from "#core/ledger.ts";
+import { proposalToMarkdown } from "#core/proposal-format.ts";
+import {
+  loadPendingProposal,
+  markProposalDecided,
+  normalizeDecisionNote,
+  validateActor,
+  verifySnapshotLedger,
+} from "#core/proposal-shared.ts";
+import type { ApproveProposalInput, ApproveProposalResult } from "#core/proposals-types.ts";
+import { CONFLICT_REASONS } from "#core/reasons.ts";
+import { err, NormaError, ok, type Result } from "#core/result.ts";
+import { buildRuleFromProposal } from "#core/rule-build.ts";
+import { ruleToMarkdown } from "#core/rule-document.ts";
+import { appendLedgerLine, ruleFileExists, writeProposalAtomic, writeRuleAtomic } from "#core/store.ts";
+import {
+  ERROR_CODES,
+  ERROR_PARAM_KEYS,
+  LIMITS,
+  type Proposal,
+  type Rule,
+  type RuleId,
+  type WorkspacePaths,
+} from "#core/types.ts";
+
+interface ApprovedPlan {
+  readonly proposal: Proposal;
+  readonly rule: Rule;
+  readonly ruleMarkdown: string;
+  readonly ruleSha256: string;
+  readonly ledgerLine: string;
+  readonly ledgerSeq: number;
+  readonly decidedAt: string;
+}
+
+interface ApproveContext {
+  readonly paths: WorkspacePaths;
+  readonly deps: Deps;
+}
+
+interface ApproveIdentity {
+  readonly actor: string;
+  readonly note: string | undefined;
+}
+
+interface CreateConflictInput {
+  readonly paths: WorkspacePaths;
+  readonly proposal: Proposal;
+  readonly currentRule: Rule | null;
+}
+
+interface DecideApprovedProposalInput {
+  readonly proposal: Proposal;
+  readonly identity: ApproveIdentity;
+  readonly decidedAt: string;
+}
+
+function validateApproveIdentity(input: ApproveProposalInput): Result<ApproveIdentity> {
+  const actor = validateActor(input.by);
+  if (!actor.ok) {
+    return actor;
+  }
+  const note = normalizeDecisionNote(input.note, "decision_note", LIMITS.maxDecisionNoteLength);
+  if (!note.ok) {
+    return note;
+  }
+  return ok({ actor: actor.value, note: note.value });
+}
+
+interface BuildPlanInput {
+  readonly ctx: ApproveContext;
+  readonly identity: ApproveIdentity;
+  readonly proposal: Proposal;
+  readonly currentRule: Rule | null;
+  readonly existingRuleIds: ReadonlySet<RuleId>;
+  readonly ledgerSeq: number;
+  readonly lastHash: string;
+}
+
+interface ApprovalEntryInput {
+  readonly proposal: Proposal;
+  readonly identity: ApproveIdentity;
+  readonly ruleVersion: number;
+  readonly ruleSha256: string;
+  readonly ledgerSeq: number;
+  readonly lastHash: string;
+  readonly decidedAt: string;
+}
+
+function buildApprovalEntry({
+  proposal,
+  identity,
+  ruleVersion,
+  ruleSha256,
+  ledgerSeq,
+  lastHash,
+  decidedAt,
+}: ApprovalEntryInput): Result<LedgerEntry> {
+  return buildLedgerEntry({
+    seq: ledgerSeq,
+    ts: decidedAt,
+    action: "approve",
+    proposal_id: proposal.id,
+    kind: proposal.kind,
+    rule_id: proposal.rule_id,
+    rule_version: ruleVersion,
+    by: identity.actor,
+    ...(identity.note === undefined ? {} : { note: identity.note }),
+    rule_sha256: ruleSha256,
+    prev_hash: lastHash,
+  });
+}
+
+function findCreateConflict({ paths, proposal, currentRule }: CreateConflictInput): NormaError | undefined {
+  if (proposal.kind !== "create" || currentRule !== null || !ruleFileExists(paths, proposal.rule_id)) {
+    return undefined;
+  }
+  return new NormaError(ERROR_CODES.idConflict, {
+    [ERROR_PARAM_KEYS.id]: proposal.rule_id,
+    [ERROR_PARAM_KEYS.reason]: CONFLICT_REASONS.ruleExists,
+  });
+}
+
+function decideApprovedProposal({ proposal, identity, decidedAt }: DecideApprovedProposalInput): Proposal {
+  return markProposalDecided({
+    proposal,
+    status: "approved",
+    decidedBy: identity.actor,
+    decidedAt,
+    decisionNote: identity.note,
+  });
+}
+
+function buildApprovedPlan({
+  ctx,
+  identity,
+  proposal,
+  currentRule,
+  existingRuleIds,
+  ledgerSeq,
+  lastHash,
+}: BuildPlanInput): Result<ApprovedPlan> {
+  const conflict = findCreateConflict({ paths: ctx.paths, proposal, currentRule });
+  if (conflict !== undefined) {
+    return err(conflict);
+  }
+  const built = buildRuleFromProposal({
+    current: currentRule,
+    proposal,
+    approvedBy: identity.actor,
+    today: ctx.deps.today(),
+    existingRuleIds,
+  });
+  if (!built.ok) {
+    return built;
+  }
+  const builtRule = built.value;
+  const ruleMarkdown = ruleToMarkdown(builtRule);
+  const ruleSha256 = sha256Hex(ruleMarkdown);
+  const decidedAt = ctx.deps.nowIso();
+  const entry = buildApprovalEntry({
+    proposal,
+    identity,
+    ruleVersion: builtRule.version,
+    ruleSha256,
+    ledgerSeq,
+    lastHash,
+    decidedAt,
+  });
+  if (!entry.ok) {
+    return entry;
+  }
+  return ok({
+    proposal: decideApprovedProposal({ proposal, identity, decidedAt }),
+    rule: builtRule,
+    ruleMarkdown,
+    ruleSha256,
+    ledgerLine: serializeLedgerEntry(entry.value),
+    ledgerSeq: entry.value.seq,
+    decidedAt,
+  });
+}
+
+export function approveProposal(
+  paths: WorkspacePaths,
+  input: ApproveProposalInput,
+  deps: Deps = defaultDeps,
+): Result<ApproveProposalResult> {
+  const identity = validateApproveIdentity(input);
+  if (!identity.ok) {
+    return identity;
+  }
+  const pending = loadPendingProposal(paths, input.proposalId);
+  if (!pending.ok) {
+    return pending;
+  }
+  const { proposal, snapshot } = pending.value;
+  const ledger = verifySnapshotLedger(snapshot);
+  if (!ledger.ok) {
+    return ledger;
+  }
+  const currentRule = snapshot.rules.find((rule) => rule.id === proposal.rule_id) ?? null;
+  const existingRuleIds = new Set(snapshot.rules.map((rule) => rule.id));
+  const plan = buildApprovedPlan({
+    ctx: { paths, deps },
+    identity: identity.value,
+    proposal,
+    currentRule,
+    existingRuleIds,
+    ledgerSeq: ledger.value.nextSeq,
+    lastHash: ledger.value.lastHash,
+  });
+  if (!plan.ok) {
+    return plan;
+  }
+  const approved = plan.value;
+  writeRuleAtomic(paths, approved.rule.id, approved.ruleMarkdown);
+  appendLedgerLine(paths, approved.ledgerLine);
+  writeProposalAtomic(paths, approved.proposal.id, proposalToMarkdown(approved.proposal));
+  return ok({
+    proposalId: approved.proposal.id,
+    status: "approved",
+    ruleId: approved.rule.id,
+    ruleVersion: approved.rule.version,
+    ruleSha256: approved.ruleSha256,
+    file: ruleRelativePath(approved.rule.id),
+    ledgerSeq: approved.ledgerSeq,
+    decidedAt: approved.decidedAt,
+  });
+}

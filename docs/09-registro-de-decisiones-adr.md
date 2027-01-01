@@ -1,0 +1,427 @@
+# 09 — Registro de decisiones de arquitectura (ADR)
+
+**Versión:** 0.1 · **Fecha:** 2027-01-01.
+
+Estados usados:
+
+- **Aceptada (usuario):** decisión explícita del usuario.
+- **Propuesta base:** recomendación del diseño pendiente de validación explícita; sostiene el MVP salvo objeción.
+- **Pendiente:** requiere confirmación antes de implementar.
+- **Provisional:** nombre o detalle fácil de cambiar.
+
+---
+
+## ADR-001 — TypeScript + Node SEA
+
+**Estado:** Aceptada (usuario, 2027-01-01).
+
+**Contexto:** se evaluó Go, TypeScript con Node SEA, Bun, Deno y empaquetadores como `pkg`. El usuario trabaja en WSL y quiere un binario ligero sin Electron/Chromium, gratuito y fácil de obtener.
+
+**Decisión:** implementar en **TypeScript** y distribuir un **binario único con Node 26 LTS `--build-sea`**; esbuild genera el bundle CJS. El build SEA se hace en la plataforma anfitriona (Linux en WSL/runner Ubuntu; Windows en runner Windows).
+
+**Consecuencias:**
+
+- Binario de ~97 MiB (Node embebido); bundle de ~0,8 MiB como alternativa de desarrollo/npm.
+- `--build-sea` construye en ~0,32 s (medido en prototipo) y elimina el flujo `postject` de ~12 s.
+- Hay que firmar **después** de inyectar el SEA.
+- No hay cross-compile: hacen falta runners o máquinas por plataforma.
+- Se descarta Go, aunque produciría binarios más pequeños; el usuario priorizó TypeScript + Node SEA.
+
+**Referencias:** [02 — Arquitectura](02-arquitectura-de-sistema.md), [06 — Empaquetado y firma](06-empaquetado-firma-y-releases.md).
+
+---
+
+## ADR-002 — Repositorio público con Apache-2.0
+
+**Estado:** Aceptada (usuario, 2027-01-01: "Sí será público con la licencia sugerida").
+
+**Contexto:** la licencia condiciona la elegibilidad de SignPath Foundation (OSI, sin doble licencia comercial) y el modelo de contribución.
+
+**Decisión:** repositorio público en GitHub con licencia **Apache-2.0**, sin licencia comercial dual ni componentes propietarios.
+
+**Consecuencias:**
+
+- Cumple el requisito de licencia OSI de SignPath Foundation.
+- Permite uso comercial y contribuciones externas; no hay modelo de doble licencia.
+- Cualquier dependencia o componente futuro debe ser compatible y de código abierto.
+- El código, los formatos y las decisiones quedan públicos; los datos del usuario siguen siendo del usuario.
+
+---
+
+## ADR-003 — Local-first y gratuito en el MVP
+
+**Estado:** Aceptada (usuario).
+
+**Contexto:** el usuario exige gratuidad ("sobre todo, debemos ser gratuitos") y local-first al menos en el MVP.
+
+**Decisión:** todo el runtime funciona sin red, sin cuentas y sin servicios de pago. La sincronización, si existe, es Git del usuario. El proyecto no tiene costes obligatorios: CI gratuito en repo público, Sigstore y SignPath Foundation.
+
+**Consecuencias:**
+
+- Sin telemetría, sin nube propia, sin base de datos externa.
+- La búsqueda y la gobernanza corren en la máquina del usuario.
+- Funciones futuras de pago o nube no forman parte del MVP y no deben introducir componentes propietarios en los binarios firmados.
+
+---
+
+## ADR-004 — macOS fuera de alcance
+
+**Estado:** Aceptada (usuario, 2027-01-01: "MacOS está descartado por ahora").
+
+**Decisión:** no se firma, notariza ni empaqueta para macOS en el MVP. El diseño no depende de APIs de macOS.
+
+**Consecuencias:** sin Apple Developer Program ($99/año), sin `codesign` ni notarización; la documentación de firma se limita a Linux/WSL y Windows. Se podrá reconsiderar más adelante.
+
+---
+
+## ADR-005 — Markdown + Git como canon, sin base de datos
+
+**Estado:** Propuesta base.
+
+**Contexto:** se necesita una memoria legible, revisable y portable, sin infraestructura pesada.
+
+**Decisión:** las reglas canónicas son archivos Markdown con frontmatter YAML en `norma/rules/`, versionados en el repositorio del usuario. No hay base de datos, índice persistido, embeddings, Docker ni servidor.
+
+**Consecuencias:**
+
+- Revisión con `git diff` y `norma review`; portabilidad total.
+- Cada invocación lee todos los archivos y construye el índice léxico en memoria; adecuado para decenas–cientos de reglas, no para millones.
+- La integridad se apoya en el ledger y en Git.
+- Alternativa descartada para el MVP: SQLite, Postgres/pgvector, servicios SaaS.
+
+---
+
+## ADR-006 — Propuestas separadas y aprobación humana explícita (CLI o MCP)
+
+**Estado:** Aceptada (usuario; **revisada el 2027-01-01**). La versión inicial de este ADR limitaba la aprobación a la CLI y excluía MCP; el usuario pidió que la persona no tenga que interactuar con la CLI y que pueda gestionar todo desde el MCP de su LLM. Ver ADR-014.
+
+**Contexto:** los agentes pueden alucinar o cambiar reglas sin autorización; se necesita un punto de control humano claro, pero también una experiencia sin fricción para la persona que gestiona la memoria desde su LLM.
+
+**Decisión:** los agentes y las personas crean propuestas en `norma/proposals/` (vía MCP `propose_change` o CLI `propose`). Las reglas canónicas solo cambian con una **aprobación humana explícita**, que se ejecuta por CLI (`norma approve <id> --by "<nombre>"`) o por MCP (`approve_proposal` con `approved_by` y `confirm: true`) tras mostrar el resumen y el diff y obtener confirmación de la persona. `reject`/`reject_proposal` hacen lo análogo. No existe herramienta MCP para editar reglas ni el ledger directamente; la edición directa de archivos por un agente está prohibida por protocolo.
+
+**Consecuencias:**
+
+- Flujo en dos pasos: proponer (agente o persona) y decidir (persona, por MCP o CLI).
+- El agente no necesita permisos de escritura sobre `rules/` ni `ledger.jsonl` en el uso normal.
+- La separación proponer/decidir deja de ser una barrera técnica en MCP cuando el perfil es completo: pasa a ser protocolo (revisión + confirmación), perfiles (`--no-approve`/`--read-only`), política y auditoría (ledger + Git). Límite documentado en el documento 05.
+- La aprobación por MCP exige `confirm: true`; sin él, el servidor rechaza la operación.
+- Interfaces gráficas propias quedan fuera de v0.1; la UI es el chat del cliente LLM.
+
+---
+
+## ADR-007 — Ledger JSONL con hash encadenado
+
+**Estado:** Propuesta base.
+
+**Contexto:** se requiere trazabilidad de decisiones sin base de datos ni servicio externo.
+
+**Decisión:** `norma/ledger.jsonl` registra cada aprobación y rechazo con `seq`, timestamp, propuesta, regla, versión, `by`, nota, `rule_sha256`, `prev_hash` y `hash` (SHA-256). `check` verifica cadena, secuencia y deriva de reglas.
+
+**Consecuencias:**
+
+- Detección fiable de ediciones accidentales o locales de reglas y ledger.
+- No es una firma digital ni una blockchain: un atacante con control total del repo puede reescribir la cadena; Git y commits firmados complementan.
+- `--by` es declarativo; no autentica identidad.
+
+---
+
+## ADR-008 — Búsqueda léxica en memoria
+
+**Estado:** Propuesta base.
+
+**Contexto:** evitar coste, complejidad y dependencias de embeddings o bases vectoriales; el MVP debe ser determinista y gratuito.
+
+**Decisión:** búsqueda léxica con normalización de acentos, palabras vacías (es/en), reducción simple de plural, coincidencia exacta/prefijo, pesos por campo (título 4, etiquetas 3.5, id 3, ámbito 2.5, cuerpo 1) y cobertura. Índice construido en memoria por invocación.
+
+**Consecuencias:**
+
+- Sin dependencias de modelos ni descargas; determinista y rápida para el corpus objetivo.
+- No capta sinónimos ni semántica; se mitiga con etiquetas, títulos claros, benchmark de 40 consultas y mensajes `not_found`.
+- Embeddings podrían añadirse como extensión opcional futura, nunca como requisito del MVP.
+
+---
+
+## ADR-009 — Firma de artefactos: Sigstore en Linux y SignPath Foundation en Windows
+
+**Estado:** Parcialmente aceptada. El objetivo de coste $0 y la exclusión de macOS están aceptados; la ruta concreta es la recomendación propuesta (pendiente de ejecutar la solicitud a SignPath).
+
+**Contexto:** Windows SmartScreen penaliza binarios sin firma; los certificados comerciales cuestan; Azure Artifact Signing no está disponible para organizaciones en República Dominicana y cuesta ~$9.99/mes; el proyecto es público y Apache-2.0.
+
+**Decisión:**
+
+- Uso local en WSL/Linux sin firmar.
+- Linux: `cosign sign-blob` keyless en GitHub Actions + bundle `.sigstore.json` + `SHA256SUMS`.
+- Windows: **SignPath Foundation** (gratis, editor "SignPath Foundation", clave en HSM, aprobación manual por release, requisitos OSS).
+- Orden estricto: construir SEA → firmar → verificar → publicar.
+- Alternativas documentadas: certificado autofirmado + GPO solo para interno; Certum Open Source desde €49/año si se quiere otro editor; OV/EV descartados por coste/beneficio.
+
+**Consecuencias:**
+
+- Coste $0 y sin claves privadas de larga duración en el repositorio.
+- Dependencia de la aprobación de SignPath: el primer `.exe` puede salir sin firmar y etiquetado.
+- El editor mostrado en Windows será "SignPath Foundation", no el nombre del proyecto.
+- macOS sigue fuera.
+
+---
+
+## ADR-010 — WSL/Linux primero; Windows `.exe` después en CI
+
+**Estado:** Pendiente de confirmación del usuario.
+
+**Contexto:** el usuario trabaja normalmente en WSL y quiere usarlo rápido; el `.exe` no se puede compilar con Node Linux (sin cross-compile) y su firma depende de terceros.
+
+**Decisión propuesta:** el primer hito útil es el binario Linux x64 usable en WSL; el `.exe` se construye en CI (`windows-latest`) y se firma con SignPath cuando la solicitud esté aprobada.
+
+**Consecuencias:** la firma de Windows no bloquea el arranque; el primer release público puede ser Linux firmado + Windows sin firmar etiquetado. Si el usuario exige `.exe` firmado desde el día 1, el release se retrasa hasta la aprobación de SignPath.
+
+---
+
+## ADR-011 — Nombre de trabajo Norma
+
+**Estado:** Provisional.
+
+**Contexto:** se necesita un nombre para la documentación y el repositorio. En npm, `norma` está ocupado por un paquete ajeno; `norma-mem` estaba disponible al 2027-01-01.
+
+**Decisión:** usar **Norma** como nombre de trabajo del producto, **`norma-mem`** como nombre previsto del paquete/repositorio y **`norma`** como nombre del binario y comando.
+
+**Consecuencias:** renombrar antes de publicar es baratísimo (documentos y carpeta); después implica cambios en URLs, paquetes y firmas. El nombre definitivo queda abierto.
+
+---
+
+## ADR-012 — Protocolo de agentes en `AGENTS.md`
+
+**Estado:** Propuesta base.
+
+**Contexto:** los agentes solo respetarán la memoria si el protocolo es breve, visible y fácil de seguir; `AGENTS.md` es el punto de entrada común para OpenCode, Claude Code, Codex y DeepSeek Harness.
+
+**Decisión:** `norma init` / `init_project` insertan un bloque idempotente en `AGENTS.md` con la "Regla 0": consultar `context` antes de planificar, buscar o preguntar si falta una regla, incluir "Contexto de negocio consultado" en el plan, proponer en lugar de editar el canon, no aprobar ni rechazar por iniciativa propia (solo tras petición y confirmación explícita de la persona, mostrando antes la propuesta y el diff) y verificar con `check`. La Definición de Hecho exige citar reglas o declarar que no había.
+
+**Consecuencias:** funciona con MCP (camino principal) o con la CLI como alternativa; el bloque debe seguir siendo corto para no diluirse; los hooks (pre-commit, CI) son opcionales. Detalle en el documento 04.
+
+---
+
+## ADR-013 — Stack técnico de referencia
+
+**Estado:** Propuesta base.
+
+**Contexto:** hace falta fijar piezas concretas para implementar sin dispersión.
+
+**Decisión:** TypeScript 7.x estricto; Node 26.15.1 LTS para el SEA; esbuild 0.28.x; `@modelcontextprotocol/sdk` 1.32.x; `zod` 4.x; `yaml` 2.9.x; pruebas con `node:test` y cliente MCP oficial; CI en GitHub Actions. Los binarios se generan solo en CI o máquinas de desarrollo con Node 26.
+
+**Consecuencias:** dependencias mínimas y versiones reproducibles vía lockfile; las versiones exactas se validan al iniciar la implementación. En F1 (2027-01-01) se instalaron y verificaron TypeScript 7.1.2, esbuild 0.28.2, zod 4.6.7, yaml 2.9.1, `@modelcontextprotocol/sdk` 1.32.3 y `@types/node` 24.19.5; Node 24.18.0 en WSL y 24.11.1 en Windows. La API de `registerTool` con zod 4 se validará al implementar el adaptador MCP (F6). No se añaden frameworks de CLI ni ORM.
+
+---
+
+## ADR-014 — MCP-first: gestión completa desde el LLM y fluidez del puente
+
+**Estado:** Aceptada como requisito del usuario (2027-01-01); el diseño concreto de herramientas y salvaguardas es propuesta base.
+
+**Contexto:** el usuario planteó que la persona **no debe tener que interactuar con la CLI** para gestionar la documentación y que debe poder aprovechar el MCP de su LLM para hacer esas acciones. Añadió que el proceso debe sentirse fluido porque el puente MCP puede ser el punto de no retorno para el usuario final proactivo: si gestionar la memoria exige comandos o salir del chat, se abandona; si basta conversar y confirmar, se adopta.
+
+**Decisión:**
+
+- **MCP es la interfaz principal de gestión** con 11 herramientas: `init_project`, `context`, `search`, `get`, `list_rules`, `list_proposals`, `review_proposal`, `propose_change`, `approve_proposal`, `reject_proposal`, `check`.
+- **La persona conversa y decide; el LLM ejecuta.** El ciclo completo (inicializar, consultar, proponer, revisar con diff, aprobar, rechazar, verificar) se puede hacer sin escribir un solo comando CLI.
+- **Confirmación explícita antes de decidir:** el LLM debe llamar a `review_proposal`, mostrar resumen y diff, pedir confirmación y solo entonces invocar `approve_proposal`/`reject_proposal` con `confirm: true`, el nombre indicado por la persona y nota/motivo. Nunca aprueba por iniciativa propia.
+- **Perfiles:** `norma mcp` (completo, 11 herramientas; chat de gestión de la persona), `--no-approve` (8; agentes que proponen) y `--read-only` (7; solo lectura). La restricción es efectiva si la sesión no tiene también el servidor completo.
+- **Sin callejones sin salida:** el servidor arranca aunque no exista proyecto; `init_project` lo crea y, en la misma sesión y sin reiniciar el cliente, se habilitan las demás herramientas.
+- **CLI equivalente y opcional:** mantiene el mismo contrato y núcleo para scripts, CI o quien prefiera terminal; no es obligatoria en el uso diario.
+- **Fluidez como requisito de producto:** errores accionables, `next_steps`, resumen y diff claros, una sola confirmación por decisión, operaciones locales rápidas y tono claro en el idioma activo (`es` o `en-US`; documento 11). Se valida con la prueba de fluidez MCP-first en ambos idiomas (documento 08, sección 2.5).
+- **Sin edición directa del canon por MCP:** las únicas escrituras al canon y al ledger son las herramientas de decisión (y `init_project` para la estructura inicial); `propose_change` solo escribe en `proposals/`.
+
+**Consecuencias:**
+
+- La adopción depende de que el puente sea fluido; se mide (0 comandos CLI, < 3 min a la primera regla aprobada, ≥ 90 % tareas sin ayuda, 1 confirmación por decisión, comodidad ≥ 4/5).
+- La superficie MCP crece de 5 a 11 herramientas y debe probarse con el cliente oficial (incluidos perfiles, `init_project` sin reinicio y `confirm: true`).
+- El modelo de seguridad de aprobación deja de apoyarse en la ausencia de la herramienta: se apoya en la confirmación explícita, los perfiles restringidos, las instrucciones contractuales de las herramientas, el ledger y Git. Para control fuerte se recomienda PR/rama protegida o CLI en escenarios sensibles.
+- *Elicitation* de MCP (confirmación en la UI del cliente) es un endurecimiento opcional deseable cuando el cliente lo soporte; no bloquea el MVP.
+- La CLI permanece completamente especificada y probada (paridad funcional y automatización).
+
+**Referencias:** [04 — Contratos de CLI y MCP](04-contratos-cli-y-mcp.md) (secciones 2.12, 3 y 6), [05 — Gobernanza y seguridad](05-gobernanza-y-seguridad.md), [08 — Roadmap y validación](08-roadmap-y-validacion.md) (sección 2.5).
+
+---
+
+## ADR-015 — El workspace como unidad de memoria (proyecto único y multi-repo)
+
+**Estado:** Aceptada como requisito del usuario (2027-01-01: "debe poder usarse tanto en un folder de proyecto único como en un folder donde hay varios repos"); el diseño concreto es propuesta base.
+
+**Contexto:** muchas herramientas asumen que la persona trabaja siempre en una única carpeta de proyecto y obligan a inicializar, configurar o duplicar memoria por repo. En la práctica se trabaja en carpetas que agrupan varios repositorios relacionados (api, web, workers, mobile) y también en repos individuales. La memoria de negocio es transversal a esos repos: una regla de facturación o de descuentos aplica a varios de ellos.
+
+**Decisión:**
+
+- La **unidad de memoria es el workspace**: cualquier carpeta que contiene `norma/config.json`. Puede ser (a) un proyecto único (raíz de un repo o subcarpeta de trabajo) o (b) una carpeta madre que agrupa varios repos.
+- **Resolución automática:** desde `--root`, `NORMA_ROOT` o `cwd` se sube por el árbol de directorios hasta el primer `norma/config.json`; ese es el workspace activo. Cualquier subcarpeta y cualquier repo hijo lo hereda sin inicialización adicional. Si hay memorias anidadas, gana la más cercana.
+- **Un workspace = un canon, un conjunto de propuestas, un ledger y un flujo de aprobación.** No se duplican reglas por repo. Las reglas específicas de un repo se distinguen con `scope`/`tags` dentro del mismo canon.
+- **Multi-repo:** `norma init`/`init_project` se ejecutan en la carpeta madre. Los repos hijos siguen siendo repositorios Git independientes. Si se quiere versionar la memoria compartida, `acme/norma/` puede ser su propio repositorio Git; `init` nunca ejecuta `git init`.
+- **Aislamiento:** un servidor MCP/CLI opera sobre un solo workspace activo. Productos no relacionados usan workspaces separados (no inicializar en una carpeta global que mezcla productos); para gestionar varios workspaces desde un mismo cliente se configuran entradas MCP separadas con `--root`.
+- **Capas por repo (overlay) fuera de v0.1:** si más adelante se necesita que un repo tenga reglas propias con ciclo de aprobación separado, se diseñarán capas workspace + repo con resolución determinista de IDs y `scope` de escritura. No se incluyen ahora para mantener el modelo simple y fluido.
+
+**Consecuencias:**
+
+- El mismo modelo y las mismas 11 herramientas MCP sirven para proyecto único y multi-repo; no hay que elegir entre productos o conceptos distintos.
+- La memoria compartida de un multi-repo no viaja dentro de los repos hijos: si se clona un repo aislado fuera de la carpeta madre, no verá el `norma/` del workspace. Para memoria que deba viajar con un repo, usar el patrón de proyecto único o versionar/clonar `norma/` junto a los repos.
+- El `AGENTS.md` se crea en la raíz del workspace; en multi-repo, los agentes en repos hijos reciben el protocolo por MCP y opcionalmente se copia el bloque en el `AGENTS.md` de cada repo.
+- `init`/`init_project` deben orientar sobre dónde inicializan (raíz de la sesión) para evitar crear memoria en un repo hijo cuando se pretendía un workspace multi-repo o en una carpeta global con productos no relacionados.
+- Se añaden pruebas de aceptación específicas: resolución desde repo hijo, `--root`, aislamiento entre workspaces y prueba de fluidez en variante multi-repo (documento 08).
+
+**Referencias:** [02 — Arquitectura](02-arquitectura-de-sistema.md) (sección 5.6), [03 — Modelo de datos](03-modelo-de-datos-y-formatos.md) (sección 1), [04 — Contratos de CLI y MCP](04-contratos-cli-y-mcp.md) (sección 5.7), [08 — Roadmap y validación](08-roadmap-y-validacion.md).
+
+---
+
+## ADR-016 — Relaciones tipadas en frontmatter (grafo futuro)
+
+**Estado:** Propuesta base; requisito del usuario de que las reglas/documentos puedan vincularse o agruparse para un futuro grafo (2027-01-01).
+
+**Contexto:** el usuario preguntó si las reglas ya podían relacionarse a nivel de frontmatter. El esquema v0.1 tenía IDs estables y agrupación por `tags`/`scope`, pero **ningún enlace explícito entre reglas**. Un grafo futuro (vecinos, dependencias, excepciones, agrupadores) necesita aristas persistidas y validadas desde ahora, sin añadir base de datos ni vectores.
+
+**Decisión:**
+
+- Añadir a la regla un campo opcional **`relations`**: lista de objetos `{type, target}` (máximo 30) en el frontmatter.
+- Vocabulario cerrado v0.1 de seis tipos: `depends_on`, `exception_to`, `supersedes`, `refines`, `part_of`, `related_to`. Las cinco primeras son dirigidas; `related_to` es semánticamente simétrica y se almacena una sola vez.
+- `target` debe ser un ID de regla existente del workspace; prohibidas autorreferencias, duplicados y tipos fuera del vocabulario. Las vistas inversas se calculan al consultar, no se duplican.
+- `tags` y `scope` siguen siendo la agrupación laxa (clustering/etiquetado); `relations` es la fuente canónica de aristas. El cuerpo Markdown no se parsea para construir el grafo.
+- Las propuestas (`propose_change`/`propose`) aceptan `relations`; en `update`, omitir conserva las actuales y `[]` las elimina. `deprecate` conserva las relaciones. `check` valida y reporta `relacion_invalida`, `relacion_rota`, `relacion_autoreferencia`, `relacion_duplicada` y el aviso `relacion_con_deprecada`.
+- **Fuera de v0.1:** consulta de grafo, recorrido de vecinos, visualización, emparejador semántico. El formato queda listo para un comando/herramienta `graph`/`neighbors` de solo lectura y para agrupar por `tags`/`scope`.
+- Los documentos de negocio usan el mismo esquema que las reglas; un futuro `doc_type` opcional (política, procedimiento, glosario) no afecta a `relations`.
+
+**Consecuencias:**
+
+- El frontmatter sigue siendo la única fuente de verdad; no hay índice de grafo ni BD que mantener.
+- Reglas nuevas deben enlazar solo a reglas ya existentes; para enlazar dos reglas nuevas se crea primero una y después se actualiza la otra.
+- El vocabulario es cerrado en v0.1; ampliarlo implica cambiar `schema_version`.
+- Los costes de validación son bajos (resolver destinos contra el conjunto de reglas cargado en memoria).
+
+**Referencias:** [03 — Modelo de datos y formatos](03-modelo-de-datos-y-formatos.md) (sección 2.2.1), [04 — Contratos de CLI y MCP](04-contratos-cli-y-mcp.md), [08 — Roadmap y validación](08-roadmap-y-validacion.md).
+
+---
+
+## ADR-017 — Patrones de diseño de código
+
+**Estado:** Propuesta base (2027-01-01).
+
+**Contexto:** antes de implementar hay que fijar cómo se escribirá el código para que dos adaptadores (CLI y MCP), un almacén de archivos y una lógica de dominio creciente (relaciones, validaciones, ledger) se mantengan simples, comprobables y sin duplicar reglas. El usuario pidió definir los patrones de diseño de código del software.
+
+**Decisión:** adoptar un conjunto acotado de patrones, documentado en el documento 10:
+
+- **Functional Core, Imperative Shell:** dominio puro; E/S solo en adaptadores y almacén.
+- **Un núcleo, dos adaptadores delgados:** CLI y MCP delegan en casos de uso compartidos; toda la lógica de negocio vive en `src/core/`.
+- **Repositorio de archivos sin estado:** `store.ts` es la única puerta a `norma/`; snapshot por llamada; escritura atómica; sin singletons ni cachés.
+- **Constructores validados + uniones discriminadas + tipos branded para IDs**, con `switch` exhaustivo (`assertNever`).
+- **`Result<T, NormaError>` para errores esperados** (validación, no encontrado, conflicto, confirmación requerida, ledger inválido); excepciones solo para bugs o E/S no recuperable. `check` devuelve `CheckReport` como dato.
+- **Dependencias explícitas de tiempo/IDs (`Deps`)** para pruebas deterministas; **fs real con directorios temporales** en pruebas, sin mocks del sistema de archivos.
+- **Síncrono en el núcleo y el almacén**; asincronía solo en transporte MCP y lectura de `stdin`.
+- **Serialización canónica única** (frontmatter y ledger) y mapeo de errores centralizado por adaptador.
+- **Convenciones:** TypeScript estricto, sin `enum`/`namespace`/parameter properties, exports nombrados, sin `any`, mensajes de usuario localizados (ES/en-US) vía catálogo, identificadores y campos persistidos en inglés. El núcleo devuelve códigos + parámetros y no contiene textos de usuario; los adaptadores/renderizadores aplican `src/i18n/`.
+- **Descartados:** framework de DI, bus de eventos, plugins, interfaces/fakes del sistema de archivos, ORM/SQLite en v0.1, herencia de servicios y lógica en adaptadores.
+- La validación de `confirm === true` es política del adaptador MCP; las invariantes de negocio se validan en los casos de uso.
+
+**Consecuencias:**
+
+- Un solo lugar por regla: cambiar una validación o el flujo de aprobación afecta a CLI y MCP a la vez.
+- Las pruebas son rápidas y deterministas sin infraestructura; los contratos se prueban contra el bundle y los binarios.
+- El código será algo más explícito (Result, constructores, deps) que un script lineal, a cambio de trazabilidad y facilidad de prueba.
+- Cualquier dependencia nueva, patrón no listado o capa adicional debe justificarse en revisión (y en un ADR si es estructural).
+
+**Referencias:** [10 — Patrones de diseño de código](10-patrones-diseno-codigo.md), [02 — Arquitectura de sistema](02-arquitectura-de-sistema.md) (sección 7).
+
+---
+
+## ADR-018 — Multi-idioma ES y US desde v0.1
+
+**Estado:** Aceptada como requisito del usuario (2027-01-01: "Debe ser multi-idioma, para empezar ES y US"); diseño propuesto en el documento 11.
+
+**Contexto:** el software debe poder usarse en más de un idioma desde el inicio, empezando por ES y US. En este proyecto se interpreta **ES = español** (`es`, por defecto) y **US = inglés de Estados Unidos** (`en-US`). La interfaz, las herramientas MCP y la documentación de usuario deben estar en ambos idiomas sin añadir servicios de traducción, red ni coste.
+
+**Decisión:**
+
+- Idiomas soportados en v0.1: `es` y `en-US`; locale por defecto `es`. Los catálogos son módulos TypeScript tipados (`src/i18n/{types,es,en-US,index}.ts`) empaquetados en el binario; sin librería externa.
+- Precedencia del locale: `--lang` > `NORMA_LANG` > `config.locale` > `es`. `norma/config.json` admite `locale` opcional; `init --lang` lo guarda; `init_project locale?` por MCP; `--lang` también en `norma mcp`.
+- **Se localiza:** ayuda/mensajes/errores de CLI; instrucciones, títulos, descripciones y mensajes de MCP; plantillas `AGENTS.md` y `norma/README.md`; textos fijos del Markdown de `context`; README, guía de usuario y notas de release (ES y en-US); campo `message` legible de salidas JSON.
+- **No se localiza (contrato estable):** comandos, flags, nombres de herramientas, claves JSON/frontmatter, valores de enum, tipos de relación, códigos de error/issue, campos y valores del ledger, IDs, hashes, timestamps y el cuerpo de reglas/propuestas/snippets.
+- **Contenido de negocio independiente del idioma:** las reglas se escriben en el idioma del autor y no se traducen; el locale nunca altera reglas, propuestas, ledger ni hashes. La búsqueda léxica soporta consultas y documentos en ES y en-US (stopwords y plurales de ambos).
+- **Arquitectura:** el núcleo devuelve códigos + parámetros y define en `core/messages.ts` los puertos `ContextMessages` y `SearchMessages`; ningún módulo de `core/` importa `#i18n/` (ni como tipo). `src/i18n/` implementa esos puertos y solo los adaptadores y `context.ts` (recibiendo `ContextMessages`) renderizan con los catálogos. La paridad de catálogos se garantiza por tipos (`Messages`).
+- **Documentación:** README y guía de usuario en ES y en-US desde el primer release; la documentación de arquitectura puede seguir en español en v0.1 (su traducción queda como entregable posterior).
+- **Validación:** pruebas de paridad, precedencia, contrato estable, invariancia de hashes, CLI/MCP en ambos idiomas, plantillas y benchmark de búsqueda con 40 consultas por idioma. Revisión humana de textos `en-US` antes de publicar.
+
+**Consecuencias:**
+
+- Un catálogo nuevo (futuro `pt`, `es-419`, `fr`) solo requiere implementar `Messages`, sin cambiar el formato de datos ni la lógica.
+- Los adaptadores y renderizadores crecen en texto indirecto (catálogos), pero se elimina el riesgo de mensajes sin traducir o duplicados.
+- Los clientes MCP ven descripciones en el locale activo; si cambia tras `init_project`, se notifica `notifications/tools/list_changed` cuando el cliente lo soporta.
+- `--json` y MCP siguen siendo estables para scripts y agentes: claves y códigos no dependen del idioma.
+
+**Referencias:** [11 — Internacionalización (ES y en-US)](11-internacionalizacion.md), [04 — Contratos de CLI y MCP](04-contratos-cli-y-mcp.md), [10 — Patrones de diseño de código](10-patrones-diseno-codigo.md) (sección 6.4).
+
+---
+
+## ADR-019 — RoadMap oficial de ejecución
+
+**Estado:** Aceptada (usuario, 2027-01-01: "El roadmap es el roadmap a seguir para crear el software").
+
+**Contexto:** tras definir arquitectura, MCP-first, multi-repo, relaciones, patrones de código e i18n, hace falta un plan único y accionable que ordene la construcción y evite documentos de fases contradictorios. La implementación sigue sin iniciar hasta autorización expresa.
+
+**Decisión:** el documento **[12 — RoadMap para crear el software](12-roadmap-implementacion.md)** es el plan oficial de ejecución:
+
+- Fases ordenadas **F0–F12** con dependencias, tareas en checklist, entregables, esfuerzo orientativo y **puertas de salida**; hitos **M0–M5**.
+- F0 cierra las decisiones abiertas y requiere la orden explícita del usuario para implementar.
+- El documento 08 deja de contener fases/backlog y pasa a ser la fuente de **criterios de aceptación, benchmark y decisiones abiertas**; el 12 es el único RoadMap de construcción.
+- La i18n ES/en-US es un workstream presente desde F1 hasta F12 (no una fase final).
+- Las reglas de ejecución incluyen mantener el repo en verde, actualizar contratos antes que código, no publicar sin autorización y revisar con el usuario en cada hito.
+- El tablero de avance del documento 12 se actualiza al cerrar cada fase.
+
+**Consecuencias:**
+
+- Cualquier tarea fuera del RoadMap no entra en v0.1 sin actualizarlo primero; los cambios de alcance se anotan como candidatos v0.2 (F12).
+- Los hitos M0–M5 son los puntos de revisión y demostración con el usuario.
+- El RoadMap puede reordenarse si el usuario lo pide, manteniendo puertas y criterios del documento 08.
+
+**Referencias:** [12 — RoadMap para crear el software](12-roadmap-implementacion.md), [08 — Validación y criterios de aceptación](08-roadmap-y-validacion.md).
+
+---
+
+## ADR-020 — Tooling de calidad, validación y convenciones de código
+
+**Estado:** Aceptada (usuario, 2027-01-01).
+
+**Contexto:** al autorizar la implementación de la primera fase, el usuario fijó convenciones transversales para todo el código de Norma: commits con commitlint, linting estricto con `oxlint` y `no-comments` activo, formato con `oxfmt`, validaciones con `zod`, alias para los imports, claves de traducción en inglés y código que no se escribe en español.
+
+**Decisión:**
+
+- **Idioma del código:** identificadores, nombres de archivo, tests y claves de catálogo (`Messages`) en inglés. Los mensajes visibles se localizan en `es` y `en-US`; los códigos de error/issue del contrato conservan los valores documentados en los documentos 03 y 04 y se mapean a su clave de catálogo.
+- **Validación:** `zod` en las fronteras que lo necesiten (locale en F1; configuración, reglas y propuestas en F2–F4), sin sustituir las validaciones de dominio que devuelven `Result`.
+- **Alias de imports:** `#core/*` → `src/core/*` y `#i18n/*` → `src/i18n/*`, declarados en `package.json#imports`; compatibles con Node 24 (type stripping), TypeScript y esbuild.
+- **Lint:** `oxlint --deny-warnings` con las categorías `correctness`, `suspicious`, `pedantic` y `perf` en `error`; `style`, `restriction` y `nursery` desactivadas para no chocar con el formato (`oxfmt`) ni con los patrones del documento 10. Reglas adicionales en error: `no-comments` (plugin `eslint-plugin-no-comments`, sin comentarios en el código salvo directivas `eslint`/`global`), `no-console`, `eqeqeq`, `no-var`, `prefer-const`, `typescript/ban-ts-comment` y `typescript/no-explicit-any`.
+- **Formato:** `oxfmt` con 2 espacios, comillas dobles, punto y coma, 120 columnas, comas finales y LF; `npm run format:check` en CI. Los documentos de `docs/`, `referencia/` y `README.md` quedan fuera del formateador.
+- **Commits:** `commitlint` con `@commitlint/config-conventional` (Conventional Commits) y hook `commit-msg` de `husky`; los pull requests se validan también en CI. Sin push ni publicación automática.
+- **Gate local:** `npm run check` = typecheck + lint + format:check + tests/bundle.
+
+**Consecuencias:** el código y las claves de i18n son homogéneos en inglés aunque la documentación de arquitectura siga en español; no se permiten comentarios en el código (la explicación va a docs/ADR/README); cualquier excepción a las categorías de lint debe justificarse en esta ADR o en el documento 10. `eslint-plugin-no-comments` es un plugin JS de ESLint cargado por `oxlint` (`jsPlugins`), y las versiones de tooling quedan fijadas en `package-lock.json`.
+
+**Referencias:** [10 — Patrones de diseño de código](10-patrones-diseno-codigo.md), [11 — Internacionalización (ES y en-US)](11-internacionalizacion.md), [12 — RoadMap para crear el software](12-roadmap-implementacion.md).
+
+---
+
+## Resumen de estado
+
+| ADR | Decisión | Estado |
+|---|---|---|
+| 001 | TypeScript + Node SEA | Aceptada (usuario) |
+| 002 | Repositorio público Apache-2.0 | Aceptada (usuario) |
+| 003 | Local-first y gratuito en MVP | Aceptada (usuario) |
+| 004 | macOS fuera de alcance | Aceptada (usuario) |
+| 005 | Markdown + Git como canon, sin BD | Propuesta base |
+| 006 | Propuestas separadas + aprobación humana explícita (CLI o MCP) | Aceptada (usuario, revisada 2027-01-01) |
+| 007 | Ledger JSONL con hash encadenado | Propuesta base |
+| 008 | Búsqueda léxica en memoria | Propuesta base |
+| 009 | Firma: Sigstore Linux + SignPath Foundation Windows | Parcialmente aceptada / recomendación |
+| 010 | Linux/WSL primero; `.exe` después en CI | Pendiente de confirmación |
+| 011 | Nombre de trabajo Norma / `norma-mem` / CLI `norma` | Provisional |
+| 012 | Protocolo en `AGENTS.md` (Regla 0) | Propuesta base |
+| 013 | Stack técnico de referencia | Propuesta base (versiones validadas en F1) |
+| 014 | MCP-first: gestión completa desde el LLM + fluidez del puente | Aceptada como requisito (usuario); diseño concreto propuesto |
+| 015 | Workspace como unidad de memoria (proyecto único y multi-repo) | Aceptada como requisito (usuario); diseño concreto propuesto |
+| 016 | Relaciones tipadas en frontmatter (`relations`) para agrupación y grafo futuro | Propuesta base |
+| 017 | Patrones de diseño de código (núcleo funcional puro, adaptadores delgados, Result, repositorio de archivos, Deps inyectables) | Propuesta base |
+| 018 | Multi-idioma `es` y `en-US` desde v0.1 (catálogos tipados, locale configurable, contrato estable) | Aceptada como requisito (usuario); diseño propuesto |
+| 019 | RoadMap (documento 12) como plan oficial de ejecución; el 08 queda como criterios de validación | Aceptada (usuario) |
+| 020 | Tooling de calidad (oxlint/no-comments, oxfmt, commitlint/husky), zod, alias `#core/*`/`#i18n/*`, claves i18n y código en inglés | Aceptada (usuario, 2027-01-01) |
