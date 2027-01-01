@@ -246,7 +246,7 @@ LLM: [check]
      Sin errores ni avisos. 1 regla activa, 2 propuestas, 2 entradas de ledger.
 ```
 
-El ejemplo usa `init_project`, `propose_change`, `review_proposal`, `approve_proposal`, `list_proposals`, `reject_proposal` y `check`; la persona solo conversó y confirmó. En un workspace ya inicializado se omite `init_project`. El flujo es idéntico en `en-US`; las respuestas y descripciones del servidor salen en el idioma activo, mientras que las reglas se devuelven en su idioma original.
+El ejemplo usa `init_project`, `propose_change`, `review_proposal`, `approve_proposal`, `reject_proposal` y `check`; la persona solo conversó y confirmó. En un workspace ya inicializado se omite `init_project`. El flujo es idéntico en `en-US`; las respuestas y descripciones del servidor salen en el idioma activo, mientras que las reglas se devuelven en su idioma original.
 
 ### 5.4 Regla de confirmación
 

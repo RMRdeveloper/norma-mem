@@ -246,7 +246,7 @@ LLM: [check]
      No errors or warnings. 1 active rule, 2 proposals, 2 ledger entries.
 ```
 
-The example uses `init_project`, `propose_change`, `review_proposal`, `approve_proposal`, `list_proposals`, `reject_proposal`, and `check`; the person only chatted and confirmed. In an already initialized workspace, `init_project` is skipped. The flow is identical in `es`; server responses and descriptions use the active locale, while rules are returned in their original language.
+The example uses `init_project`, `propose_change`, `review_proposal`, `approve_proposal`, `reject_proposal`, and `check`; the person only chatted and confirmed. In an already initialized workspace, `init_project` is skipped. The flow is identical in `es`; server responses and descriptions use the active locale, while rules are returned in their original language.
 
 ### 5.4 Confirmation rule
 
@@ -346,7 +346,7 @@ Creates `norma/config.json`, `norma/README.md`, `norma/rules/`, `norma/proposals
 
 **`norma check [--json]`**
 
-Validates configuration, rules, proposals, ledger, and relations. Exits `0` when there are no errors (warnings are allowed) and `1` when there is at least one error. Human output shows `ERROR [codigo] ...` and `AVISO [codigo] ...` lines plus statistics; `--json` returns `{ "ok", "errors", "warnings", "stats" }` with `stats` (`rules`, `active`, `deprecated`, `proposals`, `pending`, `ledger_entries`). Use it after every management flow and before closing a task.
+Validates configuration, rules, proposals, ledger, and relations. Exits `0` when there are no errors (warnings are allowed) and `1` when there is at least one error. Human output shows `ERROR [code] ...` and `WARNING [code] ...` lines plus statistics; `--json` returns `{ "ok", "errors", "warnings", "stats" }` with `stats` (`rules`, `active`, `deprecated`, `proposals`, `pending`, `ledger_entries`). Use it after every management flow and before closing a task.
 
 **`norma search <query...> [--limit N] [--include-deprecated] [--json]`**
 
