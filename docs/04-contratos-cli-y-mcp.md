@@ -678,6 +678,8 @@ El ejemplo usa `init_project`, `propose_change`, `review_proposal`, `approve_pro
 | Errores documentados con mensaje accionable y recuperación dentro del chat | 100 % |
 | Percepción cualitativa del usuario proactivo ("gestionar la memoria desde el chat fue cómodo") | ≥ 4 / 5 |
 
+En F12 estas métricas se miden en DeepSeek Harness (DSH) con el MCP de Norma y un usuario simulado por el evaluador (documento 13 §5.6); la percepción es un proxy declarado y el resultado se etiqueta como simulado.
+
 ### 6.4 Riesgos de fluidez y respuesta
 
 | Riesgo | Respuesta |

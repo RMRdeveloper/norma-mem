@@ -130,7 +130,8 @@ src/i18n/
 | Cierre F7 | `test/i18n-f7.test.ts` verifica paridad estructural y de códigos, plantillas idénticas CLI/MCP en ambos idiomas, valores inválidos de `--lang`/`config.locale`/`NORMA_LANG`, precedencia, claves/códigos idénticos y hashes invariantes. |
 | Cierre F8 | `scripts/smoke-sea.mjs` ejecuta CLI y MCP en `es` y `en-US` sobre `dist/norma-linux-x64` y `dist/norma-win-x64.exe` (CI `sea-linux`/`sea-windows`), con el proceso hijo sin Node en el `PATH`; `--help`/`--version` y respuestas salen en el idioma activo. |
 | Plantillas | `init --lang es` y `init --lang en-US` generan `AGENTS.md` y `norma/README.md` en el idioma correcto, con los mismos marcadores `<!-- norma:start/end -->`. |
-| Búsqueda | El benchmark de 40 consultas por idioma (ES y en-US) cumple los umbrales de la sección 2 del documento 08. En F3 se ejecuta la prueba preliminar con corpus pequeño (`test/preliminary-benchmark.test.ts`); la validación completa es F12. |
+| Búsqueda | El benchmark de 40 consultas por idioma (ES y en-US) cumple los umbrales de la sección 2 del documento 08, con control de solapamiento en la abstención. En F3 se ejecuta la prueba preliminar con corpus pequeño (`test/preliminary-benchmark.test.ts`); la validación completa es F12. |
+| Herramientas MCP y lenguaje | Las evaluaciones con modelos débiles y del equipo se ejecutan en `es` y `en-US` según los documentos 08 §2.6 y 13 §5.4–5.5; los conjuntos declaran cobertura y resultados por idioma. |
 | Documentación | README y guía de usuario existen en ambos idiomas y sus enlaces relativos funcionan. |
 
 ## 8. Evolución futura (fuera de v0.1)

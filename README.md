@@ -473,7 +473,7 @@ Convenciones: TypeScript estricto; núcleo funcional con adaptadores delgados; `
 | F9 | Documentación bilingüe de usuario, guía, notas de release y demo | **Implementada**; pendientes la revisión humana de `en-US` y el recorrido independiente de la guía en WSL |
 | F10 | Release `v0.1.0` Linux con Sigstore y `SHA256SUMS` | Pendiente (no iniciada) |
 | F11 | Firma del `.exe` de Windows con SignPath Foundation | Pendiente |
-| F12 | Benchmarks, evaluaciones y prueba de fluidez MCP-first | Pendiente |
+| F12 | Benchmarks, evaluaciones y prueba de fluidez MCP-first | Pendiente (plan operativo en el documento 13; ejecución en DSH + MCP con usuario simulado, ADR-022) |
 
 El plan oficial, con tareas, puertas, hitos y evidencia, es [12 — RoadMap de implementación](docs/12-roadmap-implementacion.md). Los criterios de aceptación están en [08 — Validación y criterios de aceptación](docs/08-roadmap-y-validacion.md).
 
@@ -493,6 +493,7 @@ El plan oficial, con tareas, puertas, hitos y evidencia, es [12 — RoadMap de i
 | [10 — Patrones de diseño de código](docs/10-patrones-diseno-codigo.md) | Capas, convenciones, pruebas y checklist |
 | [11 — Internacionalización](docs/11-internacionalizacion.md) | Locales, catálogos, contrato estable y búsqueda bilingüe |
 | [12 — RoadMap de implementación](docs/12-roadmap-implementacion.md) | Fases F0–F12, hitos, puertas y tablero de avance |
+| [13 — Benchmarks y evaluaciones](docs/13-benchmarks-y-evaluaciones.md) | Protocolo de benchmarks, evaluaciones con modelos y evidencia reproducible (DSH + MCP, usuario simulado) |
 | [Guía de usuario (ES)](docs/usuario/guia.es.md) · [en-US](docs/usuario/guia.en-US.md) | Instalación en WSL, uso por chat MCP, referencia CLI, demo y verificación |
 | [Notas de release v0.1.0 (ES)](docs/release-notes/v0.1.0.es.md) · [en-US](docs/release-notes/v0.1.0.en-US.md) | Borrador de novedades, artefactos previstos, verificación y limitaciones |
 | [Demo de ejemplo](examples/demo/README.md) · [en-US](examples/demo/README.en-US.md) | Workspace para probar reglas ES/EN, relaciones, propuestas y ledger |

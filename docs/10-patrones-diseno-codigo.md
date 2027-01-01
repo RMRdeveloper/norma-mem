@@ -286,7 +286,10 @@ Persona → LLM → MCP tools/call approve_proposal
 |---|---|---|
 | **Unidad de dominio** | Parsers, validadores, `relations`, ranking, snippets, diff, hashes de ledger, construcción de reglas | `node:test` + `node:assert/strict`; funciones puras, casos en tabla (`for (const caso of casos)`); sin mocks |
 | **Integración de casos de uso** | `init`, `propose`, `approve`, `reject`, `check`, `search`, `context` sobre un workspace real | Directorios temporales con `mkdtemp` + `fs` real; `deps` fijos (fecha/hora/ID); limpieza en `after` |
-| **Benchmark de búsqueda** | Preliminar en F3 (corpus pequeño ES/en-US) y final en F12 (40 consultas por idioma): Top-1/Top-3, abstención, estabilidad y latencia | `test/preliminary-benchmark.test.ts`; corpus, consultas y resultados versionados en `test/preliminary-benchmark.ts` |
+| **Benchmark de búsqueda** | Preliminar en F3 (corpus pequeño ES/en-US) y final en F12 (40 consultas por idioma): Top-1/Top-3, abstención con control de solapamiento, estabilidad y latencia | `test/preliminary-benchmark.test.ts` (F3); conjuntos, arnés y manifiestos en `benchmarks/v0.1/` según [documento 13](13-benchmarks-y-evaluaciones.md) §5.1 |
+| **Evaluación de herramientas MCP** | F12: modelos débiles y del equipo, 24 tareas ES/en-US; gates de seguridad y métricas de selección, argumentos, prerrequisitos, omisión, uso innecesario y éxito final | `benchmarks/v0.1/` + rúbricas y manifiestos según documento 13 §5.4 |
+| **Evaluación de lenguaje de negocio** | F12: 24 tareas ES/en-US; fidelidad semántica, jerga técnica innecesaria, retención de términos necesarios y falsos positivos de avisos | `benchmarks/v0.1/` + rúbricas y manifiestos según documento 13 §5.5 |
+| **Evidencia de release** | F12: gates duros, manifiestos completos, trazas saneadas y go/no-go firmado | `benchmarks/runs/<run-id>/` y `docs/validacion-v0.1.md` (documento 13) |
 | **Contrato CLI** | Comandos, flags, exit codes, salida humana/`--json`, errores | Spawn del bundle `node dist/norma.cjs`; smoke tests también contra el binario SEA |
 | **Contrato MCP** | `tools/list` por perfil, ciclo completo, `confirm: true`, `init_project` sin reinicio, `--root`, mapeo de errores | Cliente MCP oficial del SDK por stdio contra `norma mcp` |
 | **Integridad inducida** | Regla alterada, ledger manipulado, relación rota, propuesta obsoleta | Fixtures + mutaciones directas de archivos; `check` debe detectar cada caso |
@@ -352,4 +355,4 @@ Reglas de prueba:
 - Contratos de CLI/MCP, errores y perfiles: [04 — Contratos de CLI y MCP](04-contratos-cli-y-mcp.md).
 - Decisiones: [09 — Registro de decisiones (ADR)](09-registro-de-decisiones-adr.md), en especial ADR-017 y ADR-018.
 - Multi-idioma: [11 — Internacionalización (ES y en-US)](11-internacionalizacion.md).
-- Criterios de aceptación y benchmark: [08 — Validación y criterios de aceptación](08-roadmap-y-validacion.md) · Plan de ejecución: [12 — RoadMap](12-roadmap-implementacion.md).
+- Criterios de aceptación y umbrales: [08 — Validación y criterios de aceptación](08-roadmap-y-validacion.md) · Protocolo de benchmarks y evaluaciones: [13 — Benchmarks y evaluaciones](13-benchmarks-y-evaluaciones.md) · Plan de ejecución: [12 — RoadMap](12-roadmap-implementacion.md).

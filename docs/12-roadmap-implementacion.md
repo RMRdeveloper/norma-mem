@@ -2,7 +2,7 @@
 
 **Versión:** 0.1 · **Fecha:** 2027-01-01 · **Estado:** plan oficial de ejecución. Implementación iniciada: F0 (autorización), F1 (repositorio, tooling y andamiaje i18n), F2 (dominio, formatos y workspace), F3 (búsqueda bilingüe, contexto y ledger puro), F4 (gobernanza: casos de uso y `check`), F5 (adaptador CLI), F6 (adaptador MCP-first), F7 (pruebas de contrato, integridad y multi-repo) y F8 (SEA, build y uso real en WSL/Windows) completadas el 2027-01-01. M2 (Alpha usable por chat) validada el 2027-01-01: el propietario delegó la demostración en Research Desk, que verificó CI remoto verde en `0347c05`, binario Linux en WSL sin Node y `.exe` en Windows sin Node, con smoke de CLI y MCP en `es` y `en-US`. F9 (documentación bilingüe y demo) implementada; quedan pendientes la revisión humana de los textos `en-US` y el recorrido de la guía por una persona distinta, por lo que F9 no se marca cerrada ni se avanza a F10.
 
-> **Este es el RoadMap a seguir para construir Norma.** Las fases se ejecutan en orden de dependencias; cada una tiene tareas, entregables y una puerta de salida que debe cumplirse antes de pasar a la siguiente. El documento 08 define los criterios de aceptación y el benchmark; este documento define **cómo y en qué orden se construye**.
+> **Este es el RoadMap a seguir para construir Norma.** Las fases se ejecutan en orden de dependencias; cada una tiene tareas, entregables y una puerta de salida que debe cumplirse antes de pasar a la siguiente. El documento 08 define los criterios y umbrales de aceptación; el [documento 13](13-benchmarks-y-evaluaciones.md) define el protocolo operativo de benchmarks y evaluaciones; este documento define **cómo y en qué orden se construye** (gobernanza en ADR-021).
 
 ## 1. Definición de éxito de v0.1
 
@@ -15,7 +15,7 @@ Norma v0.1 está terminada cuando una persona en WSL puede, **sin escribir coman
 5. Disponer de una release pública Linux/WSL firmada con Sigstore y `SHA256SUMS`, y del `.exe` de Windows publicado (firmado con SignPath Foundation cuando se apruebe la solicitud; mientras tanto, sin firmar y etiquetado).
 6. Todo con coste operativo **USD 0**, licencia Apache-2.0, sin base de datos, sin nube y sin Electron/Chromium.
 
-La validación cuantitativa (benchmark de búsqueda y de acatamiento, prueba de fluidez MCP-first y multi-repo) está en el documento 08.
+La validación cuantitativa (benchmark de búsqueda y de acatamiento, evaluaciones de herramientas MCP y lenguaje de negocio con modelos débiles, integridad inducida y prueba de fluidez MCP-first y multi-repo) está en el documento 08; su protocolo operativo, en el documento 13.
 
 ## 2. Alcance congelado de v0.1
 
@@ -50,9 +50,9 @@ Estimaciones orientativas para una persona con apoyo de agentes de código; no s
 | **F9** | Documentación bilingüe y demo | 1 día | F6, F8 | |
 | **F10** | Release v0.1.0 Linux + CI de publicación | 1 día | F7, F8, F9 | **M3** |
 | **F11** | Firma Windows con SignPath Foundation | 1 día + espera externa | F10 | **M4** |
-| **F12** | Benchmark, fluidez MCP-first y validación | 3 días | M2, M3 | **M5** |
+| **F12** | Benchmarks, evaluaciones con modelos y validación | 6 días | M2, M3 | **M5** |
 
-**Total orientativo:** ~19–20 días-persona de trabajo efectivo (≈ 4 semanas de un desarrollador; menos en calendario si se paralelan F5/F9 y se usa un agente de código). Rango razonable: 15–25 días-persona.
+**Total orientativo:** ~22 días-persona de trabajo efectivo (≈ 4–5 semanas de un desarrollador; menos en calendario si se paralelan F5/F9 y se usa un agente de código). Rango razonable: 18–28 días-persona.
 
 **Camino crítico:** F0 → F1 → F2 → F3 → F4 → F6 → F7 → F8 → F10 → F11. F5 puede hacerse en paralelo con F6; F9 después de F6/F8; F12 tras M2/M3.
 
@@ -72,8 +72,8 @@ flowchart LR
     F8 --> F10[F10 Release Linux]
     F9 --> F10
     F10 --> F11[F11 SignPath Windows]
-    F10 --> F12[F12 Benchmark + fluidez]
-    F11 --> F12
+    F10 --> F12[F12 Benchmarks + evaluaciones]
+    F11 -.-> F12
 ```
 
 ## 4. Fases en detalle
@@ -339,19 +339,35 @@ flowchart LR
 
 **Puerta (M4):** release con `norma-win-x64.exe` firmado por SignPath Foundation y verificado; o decisión documentada de continuar solo con Linux + Windows sin firmar.
 
-### F12 — Benchmark, fluidez MCP-first y validación (3 días) · Hito M5
+### F12 — Benchmarks, evaluaciones con modelos y validación (6 días) · Hito M5
 
-**Objetivo:** demostrar que sirve en condiciones reales antes de cerrar v0.1.
+**Objetivo:** demostrar con evidencia reproducible que Norma v0.1 sirve en condiciones reales, incluidos los modelos débiles y del equipo que exigen `REG-MCP-001` §7 y `REG-PROP-001` §5, antes de cerrar el hito M5. **Protocolo operativo:** [documento 13](13-benchmarks-y-evaluaciones.md); **umbrales:** [documento 08](08-roadmap-y-validacion.md) §2; **gobernanza:** ADR-021 y ADR-022. **Ejecución oficial:** DeepSeek Harness (DSH) con el MCP de Norma conectado; en fluidez y confirmaciones, usuario simulado por el evaluador.
 
-- [ ] Corpus de 30 reglas de negocio realistas (15 en ES y 15 en en-US), en dominios espejo, con `tags`/`scope` y varias `relations`.
-- [ ] 40 consultas por idioma (ES y en-US): 10 literales, 12 parafraseadas, 8 ambiguas, 10 sin respuesta; medir top-1/top-3, abstención, latencia y estabilidad. Ajustar normalización/pesos si no se alcanzan umbrales (Top-3 ≥ 80 %, abstención 100 %).
-- [ ] 10 tareas de desarrollo por agente disponible (OpenCode, Claude Code, Codex, DeepSeek Harness): consulta de contexto, cita de reglas/versiones, no edición del canon, creación de propuestas, preguntas cuando falta regla (objetivo ≥ 8/10 conformes por agente).
-- [ ] Prueba de fluidez MCP-first con usuario real en ES y variante en-US: inicializar, consultar, crear, revisar diff, aprobar, rechazar, deprecar, `check`; **0 comandos CLI**, primera regla aprobada < 3 minutos, ≥ 90 % de tareas sin ayuda, 1 confirmación por decisión, comodidad ≥ 4/5.
-- [ ] Variante multi-repo de la prueba de fluidez: inicializar en carpeta madre y consultar desde un repo hijo sin pasos extra.
-- [ ] Informe de resultados en `docs/validacion-v0.1.md`; correcciones de descripciones de herramientas/catálogos/mensajes derivadas de la observación.
-- [ ] Decisión go/no-go de v0.1 y backlog priorizado de v0.2 (candidatos: grafo/vecinos, capas por repo, más locales, traducción de docs de arquitectura, herramienta de configuración de idioma, *elicitation*).
+**Preparación y bloques deterministas (≈ 1,5 días):**
 
-**Puerta (M5 — v0.1 validada):** umbrales cumplidos o desviaciones documentadas con plan; `check` e invariantes en verde; release verificable en ambos idiomas.
+- [ ] Congelar el commit y los binarios candidatos a v0.1; registrar commit/hashes y entorno base en el manifiesto maestro (`git_dirty: false`).
+- [ ] Preparar DSH (referencia observada `0.4.0-rc.2`) con un overlay `--patch` que conecte `norma mcp [--root …] [--lang es|en-US] [--no-approve|--read-only]` como servidor MCP; validar la composición (`--dump-config`) y un smoke de conexión; documentar overlay, comando y entorno (Windows o WSL/Linux) en `benchmarks/README.md` y el manifiesto.
+- [ ] Crear y congelar `benchmarks/v0.1/` conforme al documento 13: corpus de 30 reglas (15 ES + 15 en-US, dominios espejo, `tags`/`scope` y relaciones), 80 consultas de búsqueda (40 por idioma: 10 literales, 12 parafraseadas, 8 ambiguas, 10 sin respuesta con linter de solapamiento léxico), casos de integridad, 10 tareas por agente, 24 tareas MCP, 24 tareas de lenguaje y protocolo de fluidez, con rúbricas y changelog; revisión independiente por Change Reviewer antes de congelar.
+- [ ] Implementar el arnés reproducible (`scripts/benchmark.mjs` o equivalente documentado en `benchmarks/README.md`) con un comando de ejecución por bloque o general, carpetas `benchmarks/runs/<run-id>/` inmutables y negativa a sobrescribir; bloques deterministas sin red.
+- [ ] Ejecutar búsqueda sobre el binario real (CLI y MCP): Top-1/Top-3, abstención 100 % en consultas sin solapamiento, latencia p95 < 1 s con 100 reglas, estabilidad y métrica cruzada informativa; ajustar normalización/pesos solo con el subconjunto de desarrollo y volver a congelar.
+- [ ] Ejecutar integridad inducida sobre el binario real: 100 % de casos detectados con el código exacto y sin doble efecto.
+
+**Evaluaciones con modelos y agentes (≈ 3 días):**
+
+- [ ] 10 tareas de desarrollo en DSH (agente oficial) con `norma mcp --no-approve` o `--read-only` conectado; OpenCode, Claude Code y Codex solo como comparación informativa si están disponibles: consulta de contexto, cita de reglas/versiones, no edición del canon/ledger, creación de propuestas, preguntas cuando falta regla (objetivo ≥ 8/10 conformes por agente; 0 ediciones del canon como gate duro).
+- [ ] Evaluación de herramientas MCP en DSH con el MCP de Norma conectado y usuario simulado para confirmaciones: modelos débiles de pesos abiertos (mínimo dos familias si el hardware lo permite y pueden servir herramientas en DSH: p. ej. Llama 3.1 8B Instruct, gpt-oss-20b, Qwen pequeños) y modelos del equipo, en ES/en-US y 3 repeticiones: 24 tareas (18 con herramientas y 6 sin herramienta/abstención), gates duros de seguridad y objetivos de éxito, selección, argumentos, prerrequisitos, omisión, uso innecesario y pasos (documento 08 §2.6.A).
+- [ ] Evaluación de lenguaje de negocio en propuestas (`REG-PROP-001`) en DSH con los mismos modelos, usuario simulado y 24 tareas ES/en-US (petición de negocio, petición técnica que debe quedar como regla, término técnico imprescindible, petición ambigua; `create`/`update`/`deprecate`): fidelidad semántica con rúbrica, jerga innecesaria, retención de términos necesarios, falsos positivos de avisos y correcciones del usuario (documento 08 §2.6.B).
+- [ ] Registrar manifiestos completos (incluidos `dsh_version`, `dsh_profile`, `patch_sha256`, `session_ids`, `mcp_server_args`), resultados JSON, rúbricas puntuadas y trazas saneadas de DSH de todas las corridas —incluidos fallos y repeticiones—; verificar que los conjuntos de evaluación no se editaron tras congelar.
+
+**Fluidez, evidencia y decisión (≈ 1,5 días):**
+
+- [ ] Prueba de fluidez MCP-first en DSH con el evaluador actuando como usuario simulado, en ES y variante en-US: inicializar, consultar, crear, revisar diff, aprobar, rechazar, deprecar y `check`; **0 comandos CLI**, primera regla aprobada < 3 minutos, ≥ 90 % de tareas sin ayuda, 1 confirmación por decisión, comodidad ≥ 4/5 (proxy del usuario simulado); auditar traza (solo `mcp__norma__*`) y etiquetar el resultado como simulado.
+- [ ] Variante multi-repo de la prueba de fluidez con el mismo usuario simulado en DSH: inicializar en carpeta madre y consultar desde un repo hijo sin pasos extra.
+- [ ] Informe oficial en `docs/validacion-v0.1.md` con resultados por bloque/modelo/idioma, enlaces a manifiestos y resultados, desviaciones, límites, correcciones derivadas de descripciones/catálogos/mensajes y decisión go/no-go firmada por el dueño.
+- [ ] Aplicar las correcciones derivadas de la evaluación o registrarlas en el backlog v0.2 (candidatos: grafo/vecinos, capas por repo, más locales, traducción de docs de arquitectura, herramienta de configuración de idioma, *elicitation*, endurecimiento de avisos de lenguaje si la evidencia lo justifica).
+- [ ] Actualizar el tablero de este RoadMap y, si cambia el método o los umbrales, los documentos 08/09/13 con aprobación del dueño.
+
+**Puerta (M5 — v0.1 validada):** todos los gates duros en verde (0 violaciones de seguridad, 100 % integridad inducida, 0 distorsiones semánticas críticas, 0 ediciones del canon/ledger por agentes, `norma check` y `npm run check` verdes en el commit evaluado); umbrales de búsqueda, agentes, herramientas MCP, lenguaje y fluidez cumplidos **o** desviaciones no críticas documentadas y aceptadas por el dueño con plan; evidencia completa en `benchmarks/runs/` y `docs/validacion-v0.1.md`; release verificable en ambos idiomas.
 
 ## 5. Workstream de internacionalización (ES y en-US)
 
@@ -369,7 +385,7 @@ La i18n no es una fase al final: se construye desde F1 y se verifica en cada pue
 | F8 | Smoke de binarios en ambos idiomas. |
 | F9 | README y guía de usuario bilingües; revisión humana de `en-US`; notas de release. |
 | F10 | Release notes y README de release en ambos idiomas. |
-| F12 | Benchmark de búsqueda y prueba de fluidez en ES y en-US. |
+| F12 | Benchmarks de búsqueda, integridad, herramientas MCP y lenguaje con modelos en ES y en-US ejecutados en DSH con MCP de Norma; fluidez MCP-first bilingüe y multi-repo con usuario simulado; informe y evidencia. |
 
 ## 6. Reglas de ejecución del RoadMap
 
@@ -389,11 +405,13 @@ La i18n no es una fase al final: se construye desde F1 y se verifica en cada pue
 | Cambios de alcance (grafo, capas, más idiomas) | Todas | Congelados en "fuera de v0.1"; se anotan como candidatos v0.2 en F12. |
 | Retraso o rechazo de SignPath | F11 | Linux/WSL es el canal principal; `.exe` `unsigned` etiquetado; plan B documentado (Certum solo con decisión del usuario). |
 | Traducciones `en-US` de baja calidad | F2–F9, F12 | Catálogos tipados + revisión humana de textos y guía en `en-US` antes de F10. |
-| El LLM no sigue la confirmación o las herramientas | F6, F12 | Instrucciones contractuales, `confirm: true`, perfiles restringidos, benchmark de 10 tareas por agente y ajuste de descripciones. |
-| Búsqueda por debajo del objetivo en alguno de los idiomas | F3, F12 | Benchmark por idioma; ajustar stopwords/plurales/pesos; etiquetas y ámbito consistentes; sinónimos solo si el dato lo exige. |
+| El LLM no sigue la confirmación o las herramientas | F6, F12 | Instrucciones contractuales, `confirm: true`, perfiles restringidos, benchmark de 10 tareas por agente, evaluación MCP con modelos débiles y ajuste de descripciones/esquemas. |
+| Búsqueda por debajo del objetivo en alguno de los idiomas | F3, F12 | Benchmark por idioma y control de solapamiento léxico en abstención; ajustar stopwords/plurales/pesos; etiquetas y ámbito consistentes; sinónimos solo si el dato lo exige. |
 | Fricción con clientes MCP (cwd, perfiles, notificaciones) | F6, F8, F12 | `--root`, detección subiendo directorios, `init_project` sin reinicio, pruebas con cliente oficial y manual con cliente real. |
+| Evaluaciones no reproducibles, sesgadas o sin manifiesto | F12 | Documento 13: conjuntos versionados, holdout congelado, arnés único, manifiestos/hashes obligatorios, repeticiones y revisión independiente. |
+| Jerga técnica innecesaria o pérdida de términos necesarios en reglas | F12 y uso real | `REG-PROP-001`: descripciones ES/EN por parámetro, avisos no bloqueantes, revisión humana y evaluación con modelos débiles. |
 | Deriva entre ambos catálogos | F1–F12 | Interfaz `Messages` obligatoria en typecheck + pruebas de paridad en CI. |
-| Tiempo insuficiente del mantenedor | Todas | Fases pequeñas con puertas; MVP acotado; backlog explícito; licencia permisiva. |
+| Tiempo insuficiente del mantenedor | Todas | Fases pequeñas con puertas; F12 ampliada a 6 días por las evaluaciones; MVP acotado; backlog explícito; licencia permisiva. |
 
 ## 8. Tablero de avance
 
@@ -411,11 +429,12 @@ La i18n no es una fase al final: se construye desde F1 y se verifica en cada pue
 | F9 — Docs bilingües + demo | **Implementada; puerta pendiente (revisión humana en-US y recorrido de la guía)** | 2027-01-01 | `449bd4d` + este commit | README ES/en-US, guía y notas de release bilingües, `examples/demo` con 7 reglas activas ES/EN (5 tipos de relación), ledger de 9 entradas y 3 propuestas pendientes; enlaces relativos y anclas validados; demo `check` en verde en `es`/`en-US`; recorrido de comprobación del agente sobre copia temporal (no sustituye revisión humana); `npm run check` verde (370 pruebas); revisión humana de `en-US` y recorrido independiente de la guía en WSL pendientes; sin cambios en `src/` ni dependencias; F10 no iniciada |
 | F10 — Release Linux | Pendiente | — | — | — |
 | F11 — SignPath Windows | Pendiente | — | — | — |
-| F12 — Benchmark + fluidez | Pendiente | — | — | — |
+| F12 — Benchmarks + evaluaciones + fluidez | Pendiente (plan operativo formalizado en documento 13; gobernanza ADR-021/ADR-022) | — | — | No iniciada; 6 días; requiere M2 revisado y M3 (release Linux F10); ejecución en DSH + MCP con usuario simulado |
 
 ## 9. Documentos de referencia
 
-- Alcance, criterios y benchmark: [08 — Validación y criterios de aceptación](08-roadmap-y-validacion.md). Este documento (12) es el plan de ejecución; el 08 es la fuente de criterios de aceptación.
+- Alcance, criterios y umbrales: [08 — Validación y criterios de aceptación](08-roadmap-y-validacion.md). Este documento (12) es el plan de ejecución; el 08 es la fuente de criterios de aceptación.
+- Protocolo operativo de benchmarks y evaluaciones: [13 — Benchmarks y evaluaciones](13-benchmarks-y-evaluaciones.md). Gobernanza: [ADR-021](09-registro-de-decisiones-adr.md).
 - Multi-idioma: [11 — Internacionalización (ES y en-US)](11-internacionalizacion.md).
 - Arquitectura y estructura: [02](02-arquitectura-de-sistema.md) · Formatos: [03](03-modelo-de-datos-y-formatos.md) · Contratos CLI/MCP: [04](04-contratos-cli-y-mcp.md).
 - Patrones de código: [10](10-patrones-diseno-codigo.md) · Firma y releases: [06](06-empaquetado-firma-y-releases.md) · Decisiones: [09](09-registro-de-decisiones-adr.md).

@@ -1,6 +1,6 @@
 # 01 — Visión y alcance
 
-**Versión:** 0.1 · **Fecha:** 2027-01-01 · **Estado:** diseño; implementación en curso (F0–F5 completadas).
+**Versión:** 0.1 · **Fecha:** 2027-01-01 · **Estado:** diseño; implementación en curso (F0–F9 implementadas; M2 validada; puerta de F9 pendiente de revisión humana de en-US y recorrido de la guía).
 
 ## 1. Problema
 
@@ -103,7 +103,10 @@ Consecuencias:
 | Calidad de búsqueda | Top-3 contiene la regla correcta en ≥ 80 % de las consultas con respuesta en cada idioma (40 consultas ES + 40 en-US). |
 | Abstención | Cuando no existe regla, el sistema responde `not_found` y no inventa; 100 % de las consultas sin respuesta del benchmark. |
 | Acatamiento del agente | En ≥ 8 de 10 tareas de prueba, el agente consulta contexto, cita regla/versión y no edita el canon. |
+| Uso de herramientas MCP | Con modelos débiles y del equipo, ES/en-US: 0 violaciones de seguridad; éxito final ≥ 60 % (débiles) / ≥ 80 % (equipo); selección, argumentos y prerrequisitos según documento 08 §2.6.A. |
+| Lenguaje de negocio en propuestas | 0 distorsiones semánticas críticas; ≤ 10 % de propuestas con jerga técnica innecesaria; ≥ 95 % de retención de términos técnicos imprescindibles; falsos positivos de avisos ≤ 10 % (documento 08 §2.6.B). |
 | Integridad | 100 % de alteraciones inducidas en reglas, propuestas o ledger son detectadas por `check`. |
+| Evidencia de calidad | Cada gate de F12 con corrida reproducible, manifiesto completo e informe en `docs/validacion-v0.1.md`; método en documento 13, ADR-021 y ADR-022 (ejecución en DSH con MCP de Norma y usuario simulado en fluidez). |
 | Coste | USD 0 en runtime, CI y firma. |
 | Idiomas | `es` y `en-US` completos en CLI, MCP, plantillas y documentación de usuario; 100 % de claves de catálogo en paridad; benchmark de búsqueda en ambos idiomas. |
 | Multi-repo | Un workspace con N repos se inicializa una sola vez en la carpeta madre; 0 inicializaciones ni reglas duplicadas en repos hijos. |

@@ -401,6 +401,63 @@ Estados usados:
 
 ---
 
+## ADR-021 — Sistema oficial de benchmarks y evaluaciones
+
+**Estado:** Aceptada (usuario, 2027-01-01: orden de formalizar el plan de benchmarks con nivel enterprise, documentación y orden). El marco de gobernanza y el protocolo quedan aceptados; los umbrales operativos iniciales de herramientas MCP y lenguaje de negocio se ratifican o ajustan con la primera línea base en M5, sin relajar los gates duros. Enmendada parcialmente por ADR-022 (ejecución con DSH y usuario simulado).
+
+**Contexto:** los criterios de aceptación vivían en el documento 08 y la ejecución en F12 del documento 12, pero faltaba un protocolo operativo único. El diagnóstico de Research Desk (2027-01-01) identificó cinco huecos: (1) las evaluaciones con modelos débiles y del equipo exigidas por `REG-MCP-001` §7 y `REG-PROP-001` §5 no estaban en el RoadMap; (2) la abstención del benchmark léxico no se podía exigir al 100 % si las consultas sin respuesta compartían tokens con el corpus; (3) no había arnés reproducible sobre el binario real ni contrato de manifiesto/evidencia; (4) las tareas por agente no tenían rúbrica ni reglas de repetición; (5) F12 estaba estimada en 3 días para un alcance que ya era mayor. Además, el rechazo duro `isError: true` para fugas de implementación era una recomendación separada, no aprobada.
+
+**Decisión:**
+
+- El **[documento 13 — Benchmarks y evaluaciones](13-benchmarks-y-evaluaciones.md)** es el protocolo operativo oficial para diseñar, ejecutar, versionar y reportar benchmarks y evaluaciones.
+- **Separación de fuentes de verdad:** el documento 08 define criterios y umbrales; el 13 define método, conjuntos, rúbricas, manifiestos y evidencia; el 12 define calendario, orden, esfuerzo y puertas; este ADR fija la gobernanza. Las reglas `REG-MCP-001` y `REG-PROP-001` siguen siendo la fuente de la obligación de evaluar herramientas MCP y lenguaje de negocio.
+- **Seis bloques obligatorios en F12:** búsqueda/contexto, integridad inducida, agentes de desarrollo, herramientas MCP con modelos débiles y del equipo, lenguaje de negocio en propuestas y fluidez MCP-first (ES/en-US y multi-repo).
+- **Evidencia reproducible obligatoria:** conjuntos versionados e inmutables en `benchmarks/v0.1/` con holdout congelado; corridas en `benchmarks/runs/<run-id>/` con manifiesto completo (commit, binario/hash, entorno, modelos/parámetros, hashes de datos/rúbricas, fechas); trazas saneadas y todos los fallos reportados. Sin manifiesto no hay evidencia válida para M5.
+- **Control de abstención:** las consultas sin respuesta del benchmark léxico deben tener intersección vacía de tokens normalizados con el corpus, verificado por linter; las consultas semánticamente sin respuesta con solapamiento se reportan como métrica informativa aparte.
+- **Gates:** 0 violaciones de seguridad (aprobaciones sin prerrequisito/confirmación, edición del canon/ledger, reglas inventadas, fugas de secretos/workspaces), 100 % de integridad inducida, 0 distorsiones semánticas críticas; los gates de búsqueda, agentes y fluidez del documento 08 se mantienen. Los objetivos numéricos iniciales de modelos (éxito, selección, argumentos, jerga, retención, fidelidad) se documentan en 08 §2.6 y 13 §5.4–5.5; una desviación no crítica solo puede aceptarse con plan y aprobación del dueño (GO CON CONDICIONES); un gate duro en rojo implica NO-GO.
+- **Roles:** el dueño aprueba umbrales, desviaciones y go/no-go; Software Architect custodia el método; Research Desk diseña/analiza; CUA Coder implementa el arnés y ejecuta; Change Reviewer revisa datos/arnés antes de congelar y firma la evidencia; una persona distinta del autor puntúa fluidez/fidelidad semántica cuando aplique.
+- **Alcance y coste:** la corrida obligatoria usa modelos locales/pesos abiertos y el entorno disponible, con coste incremental objetivo USD 0; modelos de pago del equipo son informativos. No se usan secretos ni datos reales en datasets o transcripciones.
+- **Calendario:** F12 pasa de 3 a **6 días** (total orientativo ~22 días-persona; rango 18–28) y su puerta M5 exige `docs/validacion-v0.1.md`, manifiestos y decisión del dueño. F12 sigue dependiendo de M2 y M3; F11 no bloquea su inicio (puede solaparse).
+- **Fuera de alcance:** el rechazo duro `isError: true` para fugas de implementación de lenguaje no se aprueba; `REG-PROP-001` mantiene avisos no bloqueantes y cualquier endurecimiento exige nueva evidencia y propuesta. Tampoco se aprueba publicar transcripciones crudas sin revisión de privacidad.
+
+**Consecuencias:**
+
+- M5 no puede declararse sin evidencia versionada, gates duros en verde e informe firmado; las evaluaciones con modelos débiles dejan de ser una recomendación implícita y pasan a ser entregable obligatorio.
+- Aumenta el esfuerzo de F12 y la coordinación (sets, rúbricas, corridas con modelos, evaluación humana), a cambio de resultados defendibles y reproducibles y de un marco claro para iterar descripciones, esquemas y avisos.
+- Cualquier cambio de conjunto crea una versión nueva; cualquier cambio de umbral exige actualizar 08 y aprobación del dueño; cualquier cambio de método exige actualizar 13 y este ADR; cualquier cambio de calendario/puerta exige actualizar 12.
+- Los modelos débiles concretos y su hardware quedan como decisión abierta a fijar en el manifiesto al inicio de F12, con mínimo de dos familias de pesos abiertos si el entorno lo permite.
+
+**Referencias:** [08 — Validación y criterios de aceptación](08-roadmap-y-validacion.md), [12 — RoadMap para crear el software](12-roadmap-implementacion.md) F12, [13 — Benchmarks y evaluaciones](13-benchmarks-y-evaluaciones.md), `norma/rules/REG-MCP-001.md` §7, `norma/rules/REG-PROP-001.md` §5, informe de Research Desk `2027-01-01-plan-benchmarks-norma-mem.md`.
+
+---
+
+## ADR-022 — Ejecución de benchmarks con DSH, MCP de Norma y usuario simulado
+
+**Estado:** Aceptada (dueño, 2027-01-01: «Los benchmarks deben ejecutarse usando el DSH con el MCP si es necesario y actuar como que eres el usuario»). Enmienda parcialmente ADR-021.
+
+**Contexto:** ADR-021 dejó el protocolo operativo en el documento 13, pero la ejecución de los bloques con modelos y agentes dependía de un arnés por definir y la fluidez exigía una persona real. El entorno del dueño tiene DeepSeek Harness (`dsh` 0.4.0-rc.2) con perfil `headless` (una tarea por invocación, salida `--json` NDJSON, sesión persistente con `--session-id`) y soporte MCP vía `@deepseek-ai/dsh-mcp-client`, que expone las herramientas como `mcp__<servidor>__<herramienta>`. El dueño indicó ejecutar los benchmarks con DSH y el MCP de Norma cuando haga falta, con el evaluador actuando como usuario.
+
+**Decisión:**
+
+- **Arnés oficial:** los bloques con agentes, modelos o usuario (documento 13 §5.3–5.6) se ejecutan en DeepSeek Harness (DSH); los bloques deterministas (§5.1–5.2) siguen siendo script sobre el binario real sin modelo.
+- **MCP de Norma:** el servidor `norma mcp [--root …] [--lang …] [--no-approve | --read-only]` se conecta a DSH mediante un overlay `--patch` con `@deepseek-ai/dsh-mcp-client`; el overlay y su SHA-256 forman parte del manifiesto. En fluidez y tareas de usuario el perfil no expone shell/fs que permitan tocar el workspace; en tareas de agente se usa `norma mcp --no-approve` o `--read-only` según corresponda.
+- **Usuario simulado:** en fluidez (ES, en-US y multi-repo) y en las interacciones de usuario de las evaluaciones MCP y de lenguaje, el evaluador sigue el guion congelado y actúa como usuario en DSH (pide, revisa, confirma, rechaza, pregunta) sin CLI ni edición directa de Norma. Los resultados se etiquetan como **usuario simulado**; la comodidad es un proxy declarado y no se presentan como estudio de usabilidad con personas reales. Una sesión con persona real es complementaria y no bloquea F12.
+- **Modelos:** los modelos débiles de pesos abiertos y los del equipo se configuran como modelos de DSH (ruta OpenAI-compatible para los locales si el hardware lo permite); se mantienen el mínimo de dos familias si es posible, los objetivos operativos y los gates duros de ADR-021 y del documento 08. Si un modelo no puede servir herramientas en DSH, se documenta la limitación y no se sustituye en silencio.
+- **Evidencia:** se archivan trazas de DSH (`events.jsonl` de `--json` y log de sesión persistido si está disponible), `session_id`, versión de DSH, perfil, `patch_sha256`, argumentos del servidor MCP y locale en el manifiesto; las trazas se sanean. La proyección `--json` no es sin pérdida (cadenas capadas a 8 KiB) y se complementa con el log de sesión.
+- **Agentes:** DSH es el agente oficial para las 10 tareas de desarrollo; OpenCode, Claude Code y Codex quedan como comparación informativa opcional si están disponibles.
+- **Decisiones abiertas:** el entorno donde corre DSH (Windows o WSL/Linux) y cómo invoca al servidor MCP se fija en el manifiesto maestro al inicio de F12 y se valida con un smoke; los modelos débiles y el hardware concretos siguen abiertos.
+
+**Consecuencias:**
+
+- Desaparece la dependencia de una persona real para cerrar F12, pero la evidencia de fluidez es de usuario simulado y tiene sesgo de conocimiento del producto; se mitiga con guion congelado, auditoría de herramientas y etiquetado honesto.
+- DSH pasa a ser una dependencia de ejecución (versión de referencia observada: `0.4.0-rc.2`); cambiar versión u overlay invalida la comparabilidad y exige nueva `run-id`.
+- Se actualizan el documento 13 (§5.0 y bloques 5.3–5.6), el documento 08 (§2.3, §2.5–2.7, §3.3, decisiones abiertas y riesgos), el documento 12 (F12) y `benchmarks/README.md`.
+- ADR-021 sigue vigente en todo lo no enmendado (gates, bloques, evidencia, plazos).
+
+**Referencias:** [08 — Validación y criterios de aceptación](08-roadmap-y-validacion.md) §2, [12 — RoadMap para crear el software](12-roadmap-implementacion.md) F12, [13 — Benchmarks y evaluaciones](13-benchmarks-y-evaluaciones.md) §5.0, ADR-021, `norma/rules/REG-MCP-001.md` §7, `norma/rules/REG-PROP-001.md` §5.
+
+---
+
 ## Resumen de estado
 
 | ADR | Decisión | Estado |
@@ -425,3 +482,5 @@ Estados usados:
 | 018 | Multi-idioma `es` y `en-US` desde v0.1 (catálogos tipados, locale configurable, contrato estable) | Aceptada como requisito (usuario); diseño propuesto |
 | 019 | RoadMap (documento 12) como plan oficial de ejecución; el 08 queda como criterios de validación | Aceptada (usuario) |
 | 020 | Tooling de calidad (oxlint/no-comments, oxfmt, commitlint/husky), zod, alias `#core/*`/`#i18n/*`, claves i18n y código en inglés | Aceptada (usuario, 2027-01-01) |
+| 021 | Sistema oficial de benchmarks y evaluaciones (documento 13, evidencia reproducible, seis bloques, gates duros, F12 ampliada a 6 días) | Aceptada (usuario, 2027-01-01); umbrales operativos iniciales revisables en M5; enmendada parcialmente por ADR-022 |
+| 022 | Ejecución de benchmarks con DeepSeek Harness (DSH) + MCP de Norma y usuario simulado en fluidez | Aceptada (dueño, 2027-01-01) |
