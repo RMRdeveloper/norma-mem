@@ -1,19 +1,11 @@
-import type { McpToolName } from "#core/mcp-contract.ts";
 import type { ApproveProposalResult, RejectProposalResult } from "#core/proposals-types.ts";
 import { approveProposal, rejectProposal, reviewProposal } from "#core/proposals.ts";
-import { NormaError, ok } from "#core/result.ts";
-import { ERROR_CODES, type ProposalKind } from "#core/types.ts";
+import { ok } from "#core/result.ts";
+import { type ProposalKind } from "#core/types.ts";
 import { defineTool, type McpToolDefinition } from "#mcp/definition.ts";
-import { exampleForTool } from "#mcp/errors.ts";
+import { confirmationRequiredError } from "#mcp/errors.ts";
 import { approveProposalSchemaFor, rejectProposalSchemaFor } from "#mcp/schemas.ts";
 import type { ToolCallContext, ToolPayload } from "#mcp/types.ts";
-
-function confirmationRequiredError(tool: McpToolName, proposalId: string): NormaError {
-  return new NormaError(ERROR_CODES.confirmationRequired, {
-    tool,
-    example: exampleForTool(tool, proposalId),
-  });
-}
 
 function approvedPayload(context: ToolCallContext, outcome: ApproveProposalResult, kind: ProposalKind): ToolPayload {
   return {

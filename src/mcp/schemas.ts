@@ -25,6 +25,9 @@ import type {
 const RULE_ID_PATTERN = /^[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+$/u;
 const PROPOSAL_ID_PATTERN = /^P-\d{4,}$/u;
 const REVIEW_TOKEN_PATTERN = /^[0-9a-f]{64}$/u;
+const MAX_QUERY_TEXT_LENGTH = 500;
+const MAX_PROPOSAL_ID_LENGTH = 64;
+const ALL_STATUS = "all";
 
 export function initProjectSchemaFor(fields: McpInitProjectParameterMessages) {
   return z.strictObject({
@@ -35,14 +38,14 @@ export function initProjectSchemaFor(fields: McpInitProjectParameterMessages) {
 
 export function contextSchemaFor(fields: McpContextParameterMessages) {
   return z.strictObject({
-    task: z.string().min(1).max(500).describe(fields.task),
+    task: z.string().min(1).max(MAX_QUERY_TEXT_LENGTH).describe(fields.task),
     limit: z.number().int().min(1).max(MCP_TOOL_LIMITS.contextMax).optional().describe(fields.limit),
   });
 }
 
 export function searchSchemaFor(fields: McpSearchRulesParameterMessages) {
   return z.strictObject({
-    query: z.string().min(1).max(500).describe(fields.query),
+    query: z.string().min(1).max(MAX_QUERY_TEXT_LENGTH).describe(fields.query),
     limit: z.number().int().min(1).max(MCP_TOOL_LIMITS.searchMax).optional().describe(fields.limit),
     include_deprecated: z.boolean().optional().describe(fields.includeDeprecated),
   });
@@ -57,7 +60,7 @@ export function getSchemaFor(fields: McpGetRuleParameterMessages) {
 export function listRulesSchemaFor(fields: McpListRulesParameterMessages) {
   return z.strictObject({
     status: z
-      .enum([...RULE_STATUSES, "all"])
+      .enum([...RULE_STATUSES, ALL_STATUS])
       .optional()
       .describe(fields.status),
     limit: z.number().int().min(1).max(MCP_TOOL_LIMITS.listRulesMax).optional().describe(fields.limit),
@@ -67,7 +70,7 @@ export function listRulesSchemaFor(fields: McpListRulesParameterMessages) {
 export function listProposalsSchemaFor(fields: McpListProposalsParameterMessages) {
   return z.strictObject({
     status: z
-      .enum([...PROPOSAL_STATUSES, "all"])
+      .enum([...PROPOSAL_STATUSES, ALL_STATUS])
       .optional()
       .describe(fields.status),
     limit: z.number().int().min(1).max(MCP_TOOL_LIMITS.listProposalsMax).optional().describe(fields.limit),
@@ -76,7 +79,7 @@ export function listProposalsSchemaFor(fields: McpListProposalsParameterMessages
 
 export function reviewProposalSchemaFor(fields: McpReviewProposalParameterMessages) {
   return z.strictObject({
-    proposal_id: z.string().min(1).max(64).regex(PROPOSAL_ID_PATTERN).describe(fields.proposalId),
+    proposal_id: z.string().min(1).max(MAX_PROPOSAL_ID_LENGTH).regex(PROPOSAL_ID_PATTERN).describe(fields.proposalId),
   });
 }
 
@@ -104,7 +107,7 @@ export type ProposeChangeSchema = ReturnType<typeof proposeChangeSchemaFor>;
 
 export function approveProposalSchemaFor(fields: McpApproveProposalParameterMessages) {
   return z.strictObject({
-    proposal_id: z.string().min(1).max(64).regex(PROPOSAL_ID_PATTERN).describe(fields.proposalId),
+    proposal_id: z.string().min(1).max(MAX_PROPOSAL_ID_LENGTH).regex(PROPOSAL_ID_PATTERN).describe(fields.proposalId),
     approved_by: z.string().min(1).max(LIMITS.maxApprovedByLength).describe(fields.approvedBy),
     review_token: z.string().regex(REVIEW_TOKEN_PATTERN).describe(fields.reviewToken),
     confirm: z.literal(true).describe(fields.confirm),
@@ -114,7 +117,7 @@ export function approveProposalSchemaFor(fields: McpApproveProposalParameterMess
 
 export function rejectProposalSchemaFor(fields: McpRejectProposalParameterMessages) {
   return z.strictObject({
-    proposal_id: z.string().min(1).max(64).regex(PROPOSAL_ID_PATTERN).describe(fields.proposalId),
+    proposal_id: z.string().min(1).max(MAX_PROPOSAL_ID_LENGTH).regex(PROPOSAL_ID_PATTERN).describe(fields.proposalId),
     rejected_by: z.string().min(1).max(LIMITS.maxApprovedByLength).describe(fields.rejectedBy),
     review_token: z.string().regex(REVIEW_TOKEN_PATTERN).describe(fields.reviewToken),
     confirm: z.literal(true).describe(fields.confirm),

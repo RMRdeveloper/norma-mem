@@ -87,9 +87,7 @@ export const esErrors: ErrorMessages = {
       `{"proposal_id":"${proposalId}","approved_by":"Ana Pérez","review_token":"<review_token>","confirm":true}`;
     return `La propuesta ${proposalId} necesita una revisión previa de su versión actual: falta el token de revisión o ya no coincide porque la propuesta o la regla cambiaron. No se escribió nada. Llama primero a \`norma_review_proposal\` con \`{"proposal_id":"${proposalId}"}\`, muestra a la persona el resumen y el diff y repite la llamada a \`${tool}\` con el \`review_token\` devuelto, \`confirm: true\` y el nombre indicado por la persona; por ejemplo \`${example}\`.`;
   },
-  validation: (params) => {
-    return renderValidationMessage(params);
-  },
+  validation: renderValidationMessage,
   invalidRelation: (params) => {
     const detail = getParam(params, ERROR_PARAM_KEYS.detail);
     if (detail !== "") {

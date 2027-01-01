@@ -4,7 +4,6 @@ import { defaultDeps, type Deps } from "#core/deps.ts";
 import { buildLedgerEntry, serializeLedgerEntry } from "#core/ledger.ts";
 import { proposalToMarkdown } from "#core/proposal-format.ts";
 import {
-  findCurrentRule,
   loadPendingProposal,
   markProposalDecided,
   normalizeDecisionNote,
@@ -100,7 +99,7 @@ function rejectUnderLock(
     return pending;
   }
   const { proposal, snapshot } = pending.value;
-  const tokenError = verifyReviewToken(proposal, findCurrentRule(snapshot, proposal), input.reviewToken);
+  const tokenError = verifyReviewToken(proposal, snapshot, input.reviewToken);
   if (tokenError !== undefined) {
     return err(tokenError);
   }

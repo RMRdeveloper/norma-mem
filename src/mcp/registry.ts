@@ -3,6 +3,7 @@ import { CallToolRequestSchema, ListToolsRequestSchema, type CallToolResult } fr
 
 import { workspacePaths } from "#core/config.ts";
 import {
+  MCP_CHECK_TOOL,
   MCP_INIT_TOOL,
   MCP_TOOL_ANNOTATIONS,
   isMcpToolName,
@@ -83,7 +84,7 @@ async function notifyToolListChange({
 
 function toolPreconditionError(definition: McpToolDefinition, state: WorkspaceState): NormaError | undefined {
   const isInit = definition.name === MCP_INIT_TOOL;
-  const isCheck = definition.name === "norma_check";
+  const isCheck = definition.name === MCP_CHECK_TOOL;
   if (!isInit && state.paths === undefined) {
     return new NormaError(ERROR_CODES.projectNotFound, { [ERROR_PARAM_KEYS.start]: state.startDir });
   }

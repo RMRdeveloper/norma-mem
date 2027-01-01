@@ -87,9 +87,7 @@ export const enUSErrors: ErrorMessages = {
       `{"proposal_id":"${proposalId}","approved_by":"Ana Perez","review_token":"<review_token>","confirm":true}`;
     return `Proposal ${proposalId} requires a prior review of its current version: the review token is missing or no longer matches because the proposal or the rule changed. Nothing was written. First call \`norma_review_proposal\` with \`{"proposal_id":"${proposalId}"}\`, show the person the summary and the diff, and repeat the call to \`${tool}\` with the returned \`review_token\`, \`confirm: true\`, and the name provided by the person; for example \`${example}\`.`;
   },
-  validation: (params) => {
-    return renderValidationMessage(params);
-  },
+  validation: renderValidationMessage,
   invalidRelation: (params) => {
     const detail = getParam(params, ERROR_PARAM_KEYS.detail);
     if (detail !== "") {

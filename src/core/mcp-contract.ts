@@ -3,6 +3,7 @@ export const MCP_PROFILE_NAMES = ["full", "no-approve", "read-only"] as const;
 export type McpProfileName = (typeof MCP_PROFILE_NAMES)[number];
 
 export const MCP_INIT_TOOL = "norma_init_project";
+export const MCP_CHECK_TOOL = "norma_check";
 
 export const MCP_WORKSPACE_TOOLS = [
   "norma_context",
@@ -14,7 +15,7 @@ export const MCP_WORKSPACE_TOOLS = [
   "norma_list_proposals",
   "norma_approve_proposal",
   "norma_reject_proposal",
-  "norma_check",
+  MCP_CHECK_TOOL,
 ] as const;
 
 export const MCP_TOOL_NAMES = [MCP_INIT_TOOL, ...MCP_WORKSPACE_TOOLS] as const;

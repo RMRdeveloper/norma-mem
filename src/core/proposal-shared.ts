@@ -90,19 +90,16 @@ export function findCurrentRule(snapshot: WorkspaceSnapshot, proposal: Proposal)
 
 export function verifyReviewToken(
   proposal: Proposal,
-  currentRule: Rule | null,
+  snapshot: WorkspaceSnapshot,
   reviewToken: string | undefined,
 ): NormaError | undefined {
   if (reviewToken === undefined) {
     return undefined;
   }
-  if (reviewToken === computeReviewToken({ proposal, currentRule })) {
+  if (reviewToken === computeReviewToken({ proposal, currentRule: findCurrentRule(snapshot, proposal) })) {
     return undefined;
   }
-  return new NormaError(ERROR_CODES.revisionRequired, {
-    [ERROR_PARAM_KEYS.proposalId]: proposal.id,
-    [ERROR_PARAM_KEYS.reason]: "mismatch",
-  });
+  return new NormaError(ERROR_CODES.revisionRequired, { [ERROR_PARAM_KEYS.proposalId]: proposal.id });
 }
 
 export interface DecidedProposalInput {

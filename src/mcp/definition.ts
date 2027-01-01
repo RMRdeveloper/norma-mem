@@ -3,7 +3,7 @@ import type { z } from "zod";
 import type { McpToolName } from "#core/mcp-contract.ts";
 import { err } from "#core/result.ts";
 import type { McpMessages } from "#i18n/mcp-types.ts";
-import { mapSchemaError } from "#mcp/errors.ts";
+import { mapSchemaError } from "#mcp/schema-errors.ts";
 import type { ToolCallContext, ToolHandlerResult } from "#mcp/types.ts";
 
 export interface McpToolDefinition {

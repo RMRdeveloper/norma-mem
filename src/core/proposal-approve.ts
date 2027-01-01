@@ -217,7 +217,7 @@ function approveUnderLock(
     return pending;
   }
   const { proposal, snapshot } = pending.value;
-  const tokenError = verifyReviewToken(proposal, findCurrentRule(snapshot, proposal), input.reviewToken);
+  const tokenError = verifyReviewToken(proposal, snapshot, input.reviewToken);
   if (tokenError !== undefined) {
     return err(tokenError);
   }

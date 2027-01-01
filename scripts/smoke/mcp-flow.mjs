@@ -42,7 +42,7 @@ function toolCall({ id, name, args }) {
   };
 }
 
-function sessionRequests(locale) {
+function initializeRequests() {
   return [
     {
       jsonrpc: JSON_RPC_VERSION,
@@ -55,6 +55,12 @@ function sessionRequests(locale) {
       },
     },
     { jsonrpc: JSON_RPC_VERSION, method: MCP_METHODS.INITIALIZED_NOTIFICATION },
+  ];
+}
+
+function sessionRequests(locale) {
+  return [
+    ...initializeRequests(),
     { jsonrpc: JSON_RPC_VERSION, id: 2, method: MCP_METHODS.TOOLS_LIST, params: {} },
     toolCall({ id: 3, name: TOOL_NAMES.INIT_PROJECT, args: { locale } }),
     { jsonrpc: JSON_RPC_VERSION, id: 4, method: MCP_METHODS.TOOLS_LIST, params: {} },
@@ -87,17 +93,7 @@ function proposeAndReviewRequests(locale) {
 function decisionAndCheckRequests(locale, reviewToken) {
   const fixture = LOCALE_FIXTURES[locale];
   return [
-    {
-      jsonrpc: JSON_RPC_VERSION,
-      id: 1,
-      method: MCP_METHODS.INITIALIZE,
-      params: {
-        protocolVersion: MCP_PROTOCOL_VERSION,
-        capabilities: {},
-        clientInfo: CLIENT_INFO,
-      },
-    },
-    { jsonrpc: JSON_RPC_VERSION, method: MCP_METHODS.INITIALIZED_NOTIFICATION },
+    ...initializeRequests(),
     toolCall({
       id: 7,
       name: TOOL_NAMES.APPROVE_PROPOSAL,
