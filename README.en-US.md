@@ -1,0 +1,515 @@
+# Norma
+
+**Persistent business-logic memory for coding agents.**
+
+[![CI](https://github.com/RMRdeveloper/norma-mem/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/RMRdeveloper/norma-mem/actions/workflows/ci.yml)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![Node.js >= 24](https://img.shields.io/badge/Node.js-%3E%3D24-339933)](package.json)
+[![MCP stdio](https://img.shields.io/badge/interface-MCP%20stdio-111827)](docs/04-contratos-cli-y-mcp.md)
+
+> **Status: technical alpha (`v0.1.0`).** The core, CLI, MCP server, multi-repo support, and self-contained binaries are implemented and reviewed (F1–F8). Milestone M2 (alpha usable through chat) was validated on 2027-01-01: the owner delegated the demonstration to Research Desk, which verified remote CI green at `0347c05`, the Linux binary on WSL without Node, and the `.exe` on Windows without Node, with CLI and MCP smoke tests in `es` and `en-US`. Bilingual documentation, release notes, and the demo were prepared in F9; human review of the `en-US` texts, an independent walkthrough of the guide, the signed public release (F10–F11), and benchmarks (F12) are still pending. Not production-ready.
+>
+> **Language:** this is the US English README; [README.md](README.md) is the Spanish version. User guides: [English (en-US)](docs/usuario/guia.en-US.md) · [Spanish (ES)](docs/usuario/guia.es.md). Release notes: [v0.1.0 (en-US)](docs/release-notes/v0.1.0.en-US.md) · [ES](docs/release-notes/v0.1.0.es.md).
+
+## Table of contents
+
+- [Why Norma](#why-norma)
+- [What's included](#whats-included)
+- [Architecture at a glance](#architecture-at-a-glance)
+- [Quick start](#quick-start)
+- [Using Norma through your LLM's MCP](#using-norma-through-your-llms-mcp)
+- [Demo and user guide](#demo-and-user-guide)
+- [Working with one project or several repos](#working-with-one-project-or-several-repos)
+- [Data model and governance](#data-model-and-governance)
+- [Relations between rules](#relations-between-rules)
+- [Internationalization](#internationalization)
+- [Release and artifact verification](#release-and-artifact-verification)
+- [Development and quality](#development-and-quality)
+- [Project status and RoadMap](#project-status-and-roadmap)
+- [Documentation](#documentation)
+- [Contributing and reporting issues](#contributing-and-reporting-issues)
+- [License](#license)
+
+## Why Norma
+
+The rules that hold a product together — how you bill, who can approve a discount, when a return is accepted — tend to live scattered across chats, documents, and tacit knowledge. Coding agents write fast, but they lack a reliable, versioned source of truth for those decisions.
+
+Norma turns business logic into a **readable canon versioned in Git** that people review and that agents consult before planning or coding. It is not a database or a cloud service: it is a file convention, a deterministic engine, and two adapters — MCP and CLI — over the same core.
+
+Design principles:
+
+- **Local-first:** everything runs on your machine; no account, no self-hosted server, and no mandatory operating cost.
+- **MCP-first:** the person manages memory from their LLM's chat. The CLI offers the same operations for scripts, CI, and diagnostics.
+- **Human governance:** agents propose; a person reviews the diff and confirms approval or rejection. Every decision is recorded.
+- **Markdown + YAML + Git:** rules are read, reviewed, and versioned like any other document in the repository.
+- **Deterministic and lightweight:** in-memory lexical search, no embeddings, no database, no LLM of its own, and no Electron/Chromium.
+- **Bilingual by design:** interface, messages, and templates in `es` and `en-US`; search understands both languages without translating rules.
+
+## What's included
+
+| Capability                                                                                                    | Status in `v0.1.0`                                                                |
+| ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Canon in `norma/rules/*.md` with YAML frontmatter and per-rule version                                        | Implemented                                                                       |
+| `create`, `update`, and `deprecate` proposals with a diff before deciding                                     | Implemented                                                                       |
+| Decision book `norma/ledger.jsonl` with a SHA-256 hash chain                                                  | Implemented                                                                       |
+| End-to-end verification with `check`: schemas, relations, ledger, and drift                                   | Implemented                                                                       |
+| Typed relations between rules: `depends_on`, `exception_to`, `supersedes`, `refines`, `part_of`, `related_to` | Implemented                                                                       |
+| Bilingual lexical search (`es` / `en-US`) and plan-ready context                                              | Implemented                                                                       |
+| Single-repo workspace or multi-repo parent folder with upward detection                                       | Implemented                                                                       |
+| MCP server over `stdio` with 11 tools and 3 permission profiles                                               | Implemented                                                                       |
+| Complete CLI with human and JSON output, exit codes, and i18n                                                 | Implemented                                                                       |
+| Typed catalogs in `es` and `en-US`; locale independent of data                                                | Implemented                                                                       |
+| Node SEA binaries for Linux x64 and Windows x64                                                               | Implemented; no published release yet                                             |
+| CI in GitHub Actions with quality gate and binary smoke tests                                                 | Configured                                                                        |
+| Bilingual README, user guide, and release notes; sample workspace                                             | Prepared in F9; human review of `en-US` and independent guide walkthrough pending |
+| Sigstore/SignPath signing, public release, and benchmark                                                      | Pending (F10–F12)                                                                 |
+
+## Architecture at a glance
+
+```mermaid
+flowchart LR
+    P["Person + LLM"] -->|"MCP stdio"| M["MCP adapter"]
+    A["Coding agents"] -->|"MCP or CLI"| C["CLI adapter"]
+    M --> N["Norma core"]
+    C --> N
+    N --> R["norma/rules/*.md"]
+    N --> Q["norma/proposals/*.md"]
+    N --> L["norma/ledger.jsonl"]
+```
+
+The **core** covers domain rules, validation, search, governance, and verification. The MCP and CLI adapters are thin: they translate the conversation or arguments into use cases and present the result in the active language. Storage is the file system; Git acts as history and distribution mechanism.
+
+More detail: [02 — System architecture](docs/02-arquitectura-de-sistema.md) and [10 — Code design patterns](docs/10-patrones-diseno-codigo.md) (in Spanish).
+
+## Quick start
+
+### Requirements
+
+- **Node.js 24 or later** for development, tests, and running the bundle.
+- **Node.js 26.15.1 LTS** to build SEA binaries with `--build-sea` (or `scripts/build.sh` on Linux x64, which downloads that version into `.cache/`).
+- **Linux x64 / WSL (Ubuntu 24.04)** or **Windows x64**. macOS is not supported in `v0.1`.
+
+> There are no binaries published on GitHub Releases yet. Until F10, the binary is built from source and runs without Node on the `PATH`.
+
+### Build, install, and verify (WSL/Linux)
+
+```bash
+git clone https://github.com/RMRdeveloper/norma-mem.git
+cd norma-mem
+npm ci
+npm run check
+
+# Linux / WSL x64: downloads Node 26.15.1 if missing and builds dist/norma-linux-x64
+./scripts/build.sh
+
+# Official binary smoke test (CLI and MCP in es and en-US, without Node on the child PATH)
+node scripts/smoke-sea.mjs dist/norma-linux-x64
+
+# Local install on the user's PATH
+install -m 755 dist/norma-linux-x64 ~/.local/bin/norma
+export PATH="$HOME/.local/bin:$PATH"
+norma --version
+```
+
+If you already have Node 26.15.1 active (Linux or Windows), you can build with `npm run build:sea`. On Windows (PowerShell):
+
+```powershell
+npm ci
+npm run build:sea
+node scripts\smoke-sea.mjs dist\norma-win-x64.exe
+.\dist\norma-win-x64.exe --version
+```
+
+Artifacts land in `dist/norma-linux-x64` or `dist/norma-win-x64.exe`. The binary bundles the runtime and requires no Node on the `PATH`. The full installation, chat, and demo walkthrough is in the [English user guide (en-US)](docs/usuario/guia.en-US.md) and the [Spanish guide (ES)](docs/usuario/guia.es.md).
+
+### First CLI flow
+
+Create a working directory and run:
+
+```bash
+norma init --lang en-US
+
+norma propose --kind create \
+  --id REG-DISC-001 \
+  --title "Maximum discount per order" \
+  --owner Sales \
+  --tags discounts --scope store \
+  --body "The maximum manual discount per order is 15% of the subtotal. Higher discounts require approval from commercial management."
+
+norma review P-0001
+norma approve P-0001 --by "Ana Perez"
+norma search "maximum discount"
+norma context "how to calculate discounts"
+norma check
+```
+
+`norma init` creates `norma/` and adds a protocol block to `AGENTS.md` at the workspace root. It is idempotent: running it again does not overwrite rules or duplicate the block. Approval applies the rule, appends the ledger entry, and updates the proposal; until then the proposal does not modify the canon. For a Spanish interface, run `norma init --lang es` and use `--lang es` on any command; rules keep their original language.
+
+## Using Norma through your LLM's MCP
+
+Norma's primary workflow is talking to your LLM. The MCP server runs over `stdio` and exposes query, proposal, review, decision, and verification operations.
+
+### Sample configuration
+
+**OpenCode** (`opencode.json`):
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "norma": {
+      "type": "local",
+      "command": ["norma", "mcp"],
+      "enabled": true
+    }
+  }
+}
+```
+
+**Claude Code**, from the workspace root:
+
+```bash
+claude mcp add norma -- norma mcp
+```
+
+**Codex** (`~/.codex/config.toml`):
+
+```toml
+[mcp_servers.norma]
+command = "norma"
+args = ["mcp"]
+```
+
+If the client launches the server outside the workspace, pass `--root "<workspace-path>"` (or set `NORMA_ROOT`). If `norma` is not on the `PATH`, use the absolute path to the binary (on Windows, the path to the `.exe`). Check the examples against the installed version of each client.
+
+### Tool profiles
+
+| Invocation               | Tools | Intended use                                                           |
+| ------------------------ | ----: | ---------------------------------------------------------------------- |
+| `norma mcp`              |    11 | Full profile: the person manages memory from chat, including approvals |
+| `norma mcp --no-approve` |     8 | Autonomous agents: read and propose, without decision capability       |
+| `norma mcp --read-only`  |     7 | Read and verify without writing to the workspace                       |
+
+Full-profile tools:
+
+| Tool               | Purpose                                                                                               |
+| ------------------ | ----------------------------------------------------------------------------------------------------- |
+| `init_project`     | Initialize `norma/` and the `AGENTS.md` block; on an existing workspace it can set or change `locale` |
+| `context`          | Return active rules relevant to a task, in Markdown                                                   |
+| `search`           | Search rules by text with deterministic lexical ranking                                               |
+| `get`              | Read a rule by ID                                                                                     |
+| `list_rules`       | List rules by status                                                                                  |
+| `list_proposals`   | List proposals; supports all or pending only                                                          |
+| `review_proposal`  | Review a proposal with its current body, diff, and next steps                                         |
+| `propose_change`   | Create a `create`, `update`, or `deprecate` proposal; supports `relations`                            |
+| `approve_proposal` | Approve a proposal; requires `confirm: true` and the person's name                                    |
+| `reject_proposal`  | Reject a proposal with a reason; requires `confirm: true` and the person's name                       |
+| `check`            | Verify integrity, relations, ledger, and drift                                                        |
+
+### Approval flow
+
+1. The agent queries with `context` or `search`. If no applicable rule exists, it must not invent one.
+2. For a change, it calls `propose_change`. The proposal becomes `pending` and the canon does not change.
+3. `review_proposal` shows the current state, the diff, and next steps.
+4. The LLM presents the summary to the person and asks for explicit confirmation.
+5. Only after that confirmation, the person gives their name and the LLM calls `approve_proposal` or `reject_proposal` with `confirm: true`.
+6. Approval writes the rule atomically, appends the decision to the ledger, and updates the proposal. Rejection does not modify the rule.
+7. `check` verifies the resulting integrity.
+
+Confirmation is a protocol and profile safeguard, not a cryptographic signature. The ledger detects later tampering, but it does not protect against an attacker who controls the whole machine. Do not store secrets in rules or proposals.
+
+### Sample conversation
+
+Without typing terminal commands, in a workspace already open in your LLM client:
+
+```text
+Person: Set up the business memory for this project.
+
+LLM: [init_project]
+     Done: I created norma/ and added the protocol block to AGENTS.md.
+     There are no rules yet. Would you like to record the first one?
+
+Person: Yes. Manual discounts never exceed 15%, except for campaigns
+        approved by commercial management.
+
+LLM: [propose_change kind=create rule_id=REG-DISC-001 owner=Sales ...]
+     I created proposal P-0001 with that rule. Would you like to review it?
+
+Person: Show it to me.
+
+LLM: [review_proposal P-0001]
+     Proposal P-0001 (create REG-DISC-001 — "Maximum discount per order"):
+     the maximum manual discount is 15% of the subtotal; higher discounts
+     require approval from commercial management. Shall I approve it? Under what name?
+
+Person: Yes, approve it as Ana Perez.
+
+LLM: [approve_proposal {proposal_id: "P-0001", approved_by: "Ana Perez", confirm: true}]
+     Approved. REG-DISC-001 is active at v1 and recorded in the ledger (seq 1).
+
+Person: Propose raising the limit to 25% only for January campaigns.
+
+LLM: [propose_change kind=update rule_id=REG-DISC-001 ...]
+     I created proposal P-0002. Would you like to see the diff?
+
+Person: Yes, show me the diff and then reject it: it lacks commercial management approval.
+
+LLM: [review_proposal P-0002] -> (shows the diff and asks for confirmation)
+     [reject_proposal {proposal_id: "P-0002", rejected_by: "Ana Perez",
+                       confirm: true, reason: "Missing commercial management approval"}]
+     Rejected and recorded in the ledger. The current rule did not change.
+
+Person: Verify the memory.
+
+LLM: [check]
+     No errors or warnings. 1 active rule, 2 proposals, 2 ledger entries.
+```
+
+The person only chats and confirms; the LLM chooses and runs the tools. The flow is identical in `es` (a Spanish sample conversation is in the [Spanish user guide](docs/usuario/guia.es.md)) and the complete tool contract is in [04 — CLI and MCP contracts](docs/04-contratos-cli-y-mcp.md) (in Spanish).
+
+## Demo and user guide
+
+- **User guide (en-US):** [docs/usuario/guia.en-US.md](docs/usuario/guia.en-US.md) · **Guía de usuario (ES):** [docs/usuario/guia.es.md](docs/usuario/guia.es.md). They cover WSL installation, the first flow, MCP client configuration, a sample conversation, CLI reference, relations, multi-repo, language, artifact verification, and troubleshooting.
+- **Release notes (F10 draft):** [v0.1.0 (en-US)](docs/release-notes/v0.1.0.en-US.md) · [v0.1.0 (ES)](docs/release-notes/v0.1.0.es.md).
+- **Sample workspace:** [`examples/demo/`](examples/demo/README.en-US.md) (in Spanish: [README.md](examples/demo/README.md)). It is a real Norma workspace outside any product `norma/` directory, with 7 active rules in Spanish and English, 5 relation types, one rule at v2, 12 proposals (3 pending), and 9 ledger entries. All data is fictional.
+
+To try the demo without changing the repository:
+
+```bash
+cp -R examples/demo /tmp/norma-demo
+cd /tmp/norma-demo
+norma check
+norma review                 # lists pending P-0010, P-0011, and P-0012
+norma review P-0010          # update diff for REG-PRE-001
+norma approve P-0010 --by "Your Name"
+norma check
+```
+
+The pending proposals are `P-0010` (update `REG-PRE-001` from 15% to 20%), `P-0011` (create `REG-FAC-003` in English with relations), and `P-0012` (deprecate `REG-PRE-002`). The demo is not placed inside `norma/` so it does not mix with the repository's local memory.
+
+## Working with one project or several repos
+
+The unit of memory is the **workspace**: any folder containing `norma/config.json`. Norma locates it by walking up the directory tree from `--root`, `NORMA_ROOT`, or the current directory; the nearest match wins.
+
+```text
+my-product/                  # workspace: one canon, proposals, and ledger
+├── AGENTS.md
+├── norma/
+│   ├── config.json
+│   ├── ledger.jsonl
+│   ├── proposals/
+│   └── rules/
+├── api/                     # child repo (may have its own .git)
+└── web/                     # child repo
+```
+
+- **Single project:** initialize at the repo root. `norma/` is versioned with the project.
+- **Parent folder with several repos:** initialize once in the parent folder. Child repos share the memory and do not need their own `norma/`. A server or command started from `api/` walks up to `acme/norma/config.json`; if the client launches the server outside the workspace, add `--root /path/to/acme` to its configuration.
+- **Isolation:** unrelated products must use separate workspaces. Do not initialize in a global folder that mixes different domains. To manage two workspaces from one client, configure two MCP entries with different `--root` paths.
+- **Scope inside the workspace:** use `scope` and `tags` to distinguish areas or repos; for example, `scope: [api]`.
+- **Git:** `init` does not run `git init`. In a multi-repo workspace, `norma/` can be its own repository to version and share memory without coupling child repos.
+
+## Data model and governance
+
+### Generated structure
+
+```text
+<workspace>/
+├── AGENTS.md                # protocol for agents; block managed by Norma
+└── norma/
+    ├── config.json          # schema_version and optional locale
+    ├── README.md            # short usage guide
+    ├── ledger.jsonl         # approved and rejected decisions
+    ├── proposals/           # P-0001.md, P-0002.md, ...
+    └── rules/               # REG-*.md
+```
+
+### Rules
+
+A rule is Markdown with YAML frontmatter. Main fields: `id`, `title`, `status`, `version`, `owner`, `tags`, `scope`, optional `relations`, `updated_at`, `approved_by`, and optional `source`.
+
+```markdown
+---
+id: REG-FAC-001
+title: Monthly invoicing
+status: active
+version: 1
+owner: Finance
+tags: [invoicing]
+scope: [billing]
+updated_at: "2027-01-01"
+approved_by: "Ana Perez"
+---
+
+Invoices are issued on the last business day of each month.
+```
+
+- Active rules are the source of truth for `search` and `context`.
+- `deprecated` rules are kept for audit and can still be viewed with `show`.
+- Hand-editing a rule outside the proposal flow causes **drift**: `check` detects it.
+- `relations` links existing rules; see [Relations between rules](#relations-between-rules).
+
+### Proposals and ledger
+
+- A proposal is a file `norma/proposals/P-XXXX.md` with status `pending`, `approved`, or `rejected`.
+- `create` creates a `v1` rule; `update` replaces the given body and metadata while preserving omitted fields and increments the version; `deprecate` marks the rule `deprecated` without deleting its content.
+- `norma/ledger.jsonl` contains one JSON entry per decision, with `seq`, action, proposal, rule, version, rule hash, and the `prev_hash`/`hash` chain (SHA-256). `check` verifies the chain, the files, and consistency across rules, proposals, and ledger.
+- Decisions are terminal: a decided proposal is not reopened; create a new proposal instead.
+
+The complete contract for formats, limits, invariants, and `check` codes is in [03 — Data model and formats](docs/03-modelo-de-datos-y-formatos.md) (in Spanish).
+
+## Relations between rules
+
+Relations are typed directed edges declared in the `relations` frontmatter of the source rule. They are validated when proposed and approved, exposed in `show`/`get` and JSON output, and form the basis for a future graph. In `v0.1` there are no graph queries or neighbor traversal.
+
+| Type           | Meaning                                     | Example                                                                   |
+| -------------- | ------------------------------------------- | ------------------------------------------------------------------------- |
+| `depends_on`   | A requires or presupposes B                 | A credit note depends on the invoicing rule.                              |
+| `exception_to` | A is an exception to B                      | The reduced sale-period deadline is an exception to the general deadline. |
+| `supersedes`   | A replaces B (usually B is deprecated)      | A new returns policy replaces the previous one.                           |
+| `refines`      | A specifies or details B                    | The special campaign discount details the general cap.                    |
+| `part_of`      | A is part of a document or framework B      | Invoice issuance is part of the billing policy.                           |
+| `related_to`   | General relation, without formal dependency | A credit note relates to the returns policy.                              |
+
+With the CLI, declare it with `--relation <type>:<target>` (repeatable) when proposing or updating:
+
+```bash
+norma propose --kind create --id REG-DEV-002 \
+  --title "Reduced deadline during sales" --owner "Customer Care" \
+  --tags returns,sales --scope store \
+  --relation exception_to:REG-DEV-001 \
+  --body "During sales, the return deadline is 15 calendar days with the original receipt."
+```
+
+Over MCP, `propose_change` accepts `relations: [{ "type": "depends_on", "target": "REG-FAC-001" }]`. Validation rules:
+
+- `target` must exist in the workspace (active or deprecated); self-references, duplicate `(type, target)` pairs, types outside the vocabulary, and more than 30 relations per rule are not allowed.
+- On `update`, providing one or more `--relation` flags replaces the list; omitting them keeps it; `--clear-relations` leaves it empty (incompatible with `--relation`).
+- Linking to a `deprecated` rule is valid (for example `supersedes`), but `check` emits the `relacion_con_deprecada` warning.
+
+The demo [`examples/demo/`](examples/demo/README.en-US.md) declares `exception_to`, `part_of`, `depends_on`, `related_to`, and `refines` across Spanish and English rules. Format details are in [03 — Data model and formats](docs/03-modelo-de-datos-y-formatos.md), section 2.2.1 (in Spanish).
+
+## Internationalization
+
+- **Locales in `v0.1`:** `es` (Spanish, default) and `en-US` (US English).
+- **Precedence:** `--lang` > `NORMA_LANG` > `config.locale` > `es`.
+- **What is localized:** CLI help and messages, errors, MCP descriptions and instructions, `AGENTS.md` and `norma/README.md` templates, human-readable output, README, user guide, and release notes.
+- **What does not change:** commands, flags, tool names, JSON/frontmatter keys, enum values, relation types, error/issue codes, IDs, hashes, and ledger fields.
+- **Rules:** a rule body is returned as-is in its original language. Lexical search supports queries and documents in `es` and `en-US`, with language-specific stopwords and plural reduction; it does not translate rules or use a model. You can mix rules in both languages in one workspace.
+- **Changing language:** edit `locale` in `norma/config.json`, use `--lang`/`NORMA_LANG`, or call `init_project` with `locale` over MCP. The change does not modify rules, proposals, ledger, or hashes. `norma init --lang es` sets the language only when creating the workspace; it does not overwrite an existing `config.json`.
+
+Guides: [English (en-US)](docs/usuario/guia.en-US.md) · [Spanish](docs/usuario/guia.es.md). Technical detail: [11 — Internationalization](docs/11-internacionalizacion.md) (in Spanish). Human review of the `en-US` texts is pending before F10.
+
+## Release and artifact verification
+
+**There are no published releases yet.** No downloadable binaries, `SHA256SUMS`, or `.sigstore.json` signatures exist. Until F10, build the binary locally and verify it with the official smoke test and its local hash:
+
+```bash
+./scripts/build.sh
+node scripts/smoke-sea.mjs dist/norma-linux-x64
+sha256sum dist/norma-linux-x64
+```
+
+Once F10 publishes `v0.1.0` (Linux/WSL with keyless Sigstore and `SHA256SUMS`) and F11 adds Windows signing through SignPath Foundation, verify downloaded artifacts in a clean folder:
+
+```bash
+# Linux/WSL: integrity against SHA256SUMS
+sha256sum -c SHA256SUMS --ignore-missing
+
+# Linux/WSL: keyless Sigstore signature; the exact workflow identity is fixed in F10
+# and documented in each release (replace <ORG>/<REPO> with the real identity)
+cosign verify-blob norma-linux-x64 \
+  --bundle norma-linux-x64.sigstore.json \
+  --certificate-identity-regexp 'https://github.com/<ORG>/<REPO>/.github/workflows/release.yml@refs/tags/.*' \
+  --certificate-oidc-issuer 'https://token.actions.githubusercontent.com'
+```
+
+On Windows: `certutil -hashfile norma-win-x64.exe SHA256` and compare with `SHA256SUMS`; if the `.exe` is signed by SignPath Foundation, run `signtool verify /pa /v norma-win-x64.exe`. If the release labels it `unsigned`, do not present it as signed (SmartScreen may warn even for signed binaries).
+
+Signing and verification documentation: [06 — Packaging, signing, and releases](docs/06-empaquetado-firma-y-releases.md) (sections 3.2, 3.3, and 4.3; in Spanish). What's new and planned artifacts: [v0.1.0 release notes (en-US)](docs/release-notes/v0.1.0.en-US.md) · [ES](docs/release-notes/v0.1.0.es.md). Step-by-step procedure in the guide: [Artifact and release verification (en-US)](docs/usuario/guia.en-US.md#12-artifact-and-release-verification).
+
+## Development and quality
+
+### Main scripts
+
+| Script                            | What it does                                                                            |
+| --------------------------------- | --------------------------------------------------------------------------------------- |
+| `npm run check`                   | Quality gate: `typecheck`, `oxlint --deny-warnings`, `oxfmt --check`, bundle, and tests |
+| `npm test`                        | Builds the bundle and runs the suite with `node:test`                                   |
+| `npm run typecheck`               | Strict TypeScript check (`tsc --noEmit`)                                                |
+| `npm run lint`                    | Strict lint with `oxlint`                                                               |
+| `npm run format` / `format:check` | Format or check with `oxfmt`                                                            |
+| `npm run bundle`                  | Generates `dist/norma.cjs` with esbuild                                                 |
+| `npm run build:sea`               | Builds the host platform's SEA binary (Node 26+)                                        |
+
+The suite covers domain, formats, workspace, search, ledger, governance, CLI and MCP contracts, `stdio` protocol, multi-repo, induced integrity, internationalization, and architecture. CI runs the quality gate on Ubuntu and Windows, builds SEA binaries for both platforms, and runs their smoke tests.
+
+### Code organization
+
+```text
+src/
+├── core/       # pure domain and use cases; only I/O gate: config.ts and store.ts
+├── cli/        # CLI adapter and commands
+├── mcp/        # MCP adapter, declarative tool registry, and schemas
+├── i18n/       # typed es/en-US catalogs and formatters
+├── main.ts     # CLI/MCP entry dispatch
+└── mcp.ts      # MCP server entry
+scripts/        # SEA build and binary smoke tests
+examples/demo/  # sample workspace with ES/EN rules, relations, and proposals
+test/           # unit, contract, integration, and integrity tests
+docs/           # architecture, contracts, governance, user guide, release notes, and RoadMap
+```
+
+Conventions: strict TypeScript; functional core with thin adapters; `Result<T, NormaError>` for expected errors; validated constructors; discriminated unions; injected clock and ID dependencies; Conventional Commits; no `any`, `enum`, or `namespace`. Contributions must keep `npm run check` green.
+
+## Project status and RoadMap
+
+| Phase | Scope                                                                                 | Status                                                                                                                                                                                                                      |
+| ----- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| F1–F4 | Tooling and i18n, domain and workspace, search/context/ledger, governance and `check` | Completed and reviewed                                                                                                                                                                                                      |
+| F5–F6 | CLI adapter and MCP-first server with profiles and human confirmation                 | Completed and reviewed                                                                                                                                                                                                      |
+| F7–F8 | Contract, integrity, multi-repo, and Linux/Windows SEA binaries                       | Completed and reviewed                                                                                                                                                                                                      |
+| M2    | Alpha usable through chat review                                                      | **Validated on 2027-01-01** through a demonstration delegated to Research Desk: remote CI green at `0347c05`, Linux binary on WSL without Node, `.exe` on Windows without Node, and CLI/MCP smoke tests in `es` and `en-US` |
+| F9    | Bilingual user documentation, guide, release notes, and demo                          | **Implemented**; human review of `en-US` and independent walkthrough of the guide on WSL pending                                                                                                                            |
+| F10   | `v0.1.0` Linux release with Sigstore and `SHA256SUMS`                                 | Pending (not started)                                                                                                                                                                                                       |
+| F11   | Windows `.exe` signing with SignPath Foundation                                       | Pending                                                                                                                                                                                                                     |
+| F12   | Benchmarks, evaluations, and MCP-first fluency test                                   | Pending                                                                                                                                                                                                                     |
+
+The official plan, including tasks, gates, milestones, and evidence, is [12 — Implementation RoadMap](docs/12-roadmap-implementacion.md) (in Spanish). Acceptance criteria are in [08 — Validation and acceptance criteria](docs/08-roadmap-y-validacion.md) (in Spanish).
+
+## Documentation
+
+| Document                                                                                                   | Content                                                                                                |
+| ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| [01 — Vision and scope](docs/01-vision-y-alcance.md)                                                       | Problem, value proposition, principles, and non-goals                                                  |
+| [02 — System architecture](docs/02-arquitectura-de-sistema.md)                                             | Components, flows, workspace, and deployment                                                           |
+| [03 — Data model and formats](docs/03-modelo-de-datos-y-formatos.md)                                       | Rules, proposals, relations, ledger, and limits                                                        |
+| [04 — CLI and MCP contracts](docs/04-contratos-cli-y-mcp.md)                                               | Commands, options, 11 tools, profiles, and errors                                                      |
+| [05 — Governance and security](docs/05-gobernanza-y-seguridad.md)                                          | Trust model, threats, and limits                                                                       |
+| [06 — Packaging, signing, and releases](docs/06-empaquetado-firma-y-releases.md)                           | SEA, CI/CD, Sigstore, SignPath, and artifact verification                                              |
+| [07 — Strategy and competition](docs/07-estrategia-y-competencia.md)                                       | Positioning and differentiators                                                                        |
+| [08 — Validation and acceptance criteria](docs/08-roadmap-y-validacion.md)                                 | Criteria, thresholds, and benchmark                                                                    |
+| [09 — Decision record (ADR)](docs/09-registro-de-decisiones-adr.md)                                        | Architecture and product decisions                                                                     |
+| [10 — Code design patterns](docs/10-patrones-diseno-codigo.md)                                             | Layers, conventions, tests, and checklist                                                              |
+| [11 — Internationalization](docs/11-internacionalizacion.md)                                               | Locales, catalogs, stable contract, and bilingual search                                               |
+| [12 — Implementation RoadMap](docs/12-roadmap-implementacion.md)                                           | Phases F0–F12, milestones, gates, and progress board                                                   |
+| [User guide (en-US)](docs/usuario/guia.en-US.md) · [ES](docs/usuario/guia.es.md)                           | WSL installation, MCP chat use, CLI reference, demo, and verification                                  |
+| [v0.1.0 release notes (en-US)](docs/release-notes/v0.1.0.en-US.md) · [ES](docs/release-notes/v0.1.0.es.md) | Draft highlights, planned artifacts, verification, and limitations                                     |
+| [Sample demo](examples/demo/README.en-US.md) · [ES](examples/demo/README.md)                               | Workspace for trying ES/EN rules, relations, proposals, and ledger                                     |
+
+Architecture documentation is in Spanish during `v0.1`. User documentation exists in `es` and `en-US`; human review of the `en-US` texts and an independent walkthrough of the guide are pending before F10.
+
+## Contributing and reporting issues
+
+Contributions are welcome through issues and pull requests. Before opening a change:
+
+1. Keep the scope aligned with the RoadMap or discuss a scope proposal first.
+2. Run `npm run check` and add tests for affected invariants, errors, and contracts.
+3. Use Conventional Commits and do not include secrets, personal data, local paths, or generated artifacts.
+4. If you change a format or contract, update the corresponding document in the same change.
+
+For vulnerabilities, use GitHub's private vulnerability reporting on this repository instead of opening a public issue. Do not publish exploitable data in issues.
+
+## License
+
+Norma is distributed under the [Apache License 2.0](LICENSE). You may use, modify, and redistribute the project under its terms.

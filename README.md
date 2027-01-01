@@ -7,9 +7,9 @@
 [![Node.js >= 24](https://img.shields.io/badge/Node.js-%3E%3D24-339933)](package.json)
 [![MCP stdio](https://img.shields.io/badge/interfaz-MCP%20stdio-111827)](docs/04-contratos-cli-y-mcp.md)
 
-> **Estado: alpha técnica (`v0.1.0`).** El núcleo, la CLI, el servidor MCP, el soporte multi-repo y los binarios autocontenidos están implementados y revisados (F1–F8). La validación del hito M2, la documentación bilingüe de usuario, la release firmada y los benchmarks están pendientes (F9–F12). No está listo para producción.
+> **Estado: alpha técnica (`v0.1.0`).** El núcleo, la CLI, el servidor MCP, el soporte multi-repo y los binarios autocontenidos están implementados y revisados (F1–F8). El hito M2 (alpha usable por chat) quedó validado el 2027-01-01: el propietario delegó la demostración en Research Desk, que verificó CI remoto verde en `0347c05`, el binario Linux en WSL sin Node y el `.exe` en Windows sin Node, con smoke de CLI y MCP en `es` y `en-US`. La documentación bilingüe, las notas de release y la demo están preparadas en F9; quedan pendientes la revisión humana de los textos `en-US`, el recorrido independiente de la guía, la release pública firmada (F10–F11) y los benchmarks (F12). No está listo para producción.
 >
-> **Idioma:** esta portada está en español. La guía de usuario en inglés de EE. UU. (`en-US`) se publicará durante F9; la interfaz del producto ya soporta `es` y `en-US`.
+> **Idioma:** esta portada está en español; [README.en-US.md](README.en-US.md) es la versión en inglés de EE. UU. Guías de usuario: [español](docs/usuario/guia.es.md) · [en-US](docs/usuario/guia.en-US.md). Notas de release: [v0.1.0 (ES)](docs/release-notes/v0.1.0.es.md) · [en-US](docs/release-notes/v0.1.0.en-US.md).
 
 ## Tabla de contenidos
 
@@ -18,9 +18,12 @@
 - [Arquitectura en una vista](#arquitectura-en-una-vista)
 - [Inicio rápido](#inicio-rápido)
 - [Uso desde el MCP de tu LLM](#uso-desde-el-mcp-de-tu-llm)
+- [Demo y guía de usuario](#demo-y-guía-de-usuario)
 - [Trabajo con un proyecto o varios repos](#trabajo-con-un-proyecto-o-varios-repos)
 - [Modelo de datos y gobernanza](#modelo-de-datos-y-gobernanza)
+- [Relaciones entre reglas](#relaciones-entre-reglas)
 - [Internacionalización](#internacionalización)
+- [Verificación de releases y artefactos](#verificación-de-releases-y-artefactos)
 - [Desarrollo y calidad](#desarrollo-y-calidad)
 - [Estado del proyecto y RoadMap](#estado-del-proyecto-y-roadmap)
 - [Documentación](#documentación)
@@ -58,7 +61,8 @@ Principios de diseño:
 | Catálogos tipados en `es` y `en-US`; locale independiente de los datos | Implementado |
 | Binarios Node SEA para Linux x64 y Windows x64 | Implementado; sin release publicada todavía |
 | CI en GitHub Actions con quality gate y smoke de binarios | Configurado |
-| Firma Sigstore/SignPath, release pública, demo y benchmark | Pendiente (F10–F12) |
+| README, guía de usuario y notas de release bilingües; workspace de ejemplo | Preparado en F9; revisión humana de `en-US` y recorrido independiente de la guía pendientes |
+| Firma Sigstore/SignPath, release pública y benchmark | Pendiente (F10–F12) |
 
 ## Arquitectura en una vista
 
@@ -85,41 +89,38 @@ Más detalle: [02 — Arquitectura de sistema](docs/02-arquitectura-de-sistema.m
 - **Node.js 26.15.1 LTS** para construir binarios SEA con `--build-sea` (o `scripts/build.sh` en Linux x64, que descarga esa versión en `.cache/`).
 - **Linux x64 / WSL (Ubuntu 24.04)** o **Windows x64**. macOS no está soportado en `v0.1`.
 
-> Todavía no hay binarios publicados en GitHub Releases. Hasta F10, el binario se construye desde el código fuente.
+> Todavía no hay binarios publicados en GitHub Releases. Hasta F10, el binario se construye desde el código fuente y funciona sin Node en el `PATH`.
 
-### Construir y verificar
+### Construir, instalar y verificar (WSL/Linux)
 
 ```bash
 git clone https://github.com/RMRdeveloper/norma-mem.git
 cd norma-mem
 npm ci
 npm run check
-```
 
-Para construir el binario autocontenido:
-
-```bash
 # Linux / WSL x64: descarga Node 26.15.1 si hace falta y genera dist/norma-linux-x64
 ./scripts/build.sh
 
-# Si ya tienes Node 26.15.1 activo (Linux o Windows)
-npm run build:sea
-```
+# Smoke oficial del binario (CLI y MCP en es y en-US, sin Node en el PATH del proceso hijo)
+node scripts/smoke-sea.mjs dist/norma-linux-x64
 
-Los artefactos quedan en `dist/norma-linux-x64` o `dist/norma-win-x64.exe`. El binario incluye el runtime y no requiere Node en el `PATH`.
-
-Instalación local en Linux/WSL:
-
-```bash
+# Instalación local en el PATH del usuario
 install -m 755 dist/norma-linux-x64 ~/.local/bin/norma
+export PATH="$HOME/.local/bin:$PATH"
 norma --version
 ```
 
-En Windows (PowerShell):
+Si ya tienes Node 26.15.1 activo (Linux o Windows), puedes construir con `npm run build:sea`. En Windows (PowerShell):
 
 ```powershell
+npm ci
+npm run build:sea
+node scripts\smoke-sea.mjs dist\norma-win-x64.exe
 .\dist\norma-win-x64.exe --version
 ```
+
+Los artefactos quedan en `dist/norma-linux-x64` o `dist/norma-win-x64.exe`. El binario incluye el runtime y no requiere Node en el `PATH`. El recorrido completo de instalación, uso por chat y demo está en la [guía de usuario (ES)](docs/usuario/guia.es.md) y en la [guía en inglés (en-US)](docs/usuario/guia.en-US.md).
 
 ### Primer flujo con la CLI
 
@@ -142,7 +143,7 @@ norma context "cómo calcular descuentos"
 norma check
 ```
 
-`norma init` crea `norma/` y añade un bloque de protocolo en `AGENTS.md` en la raíz del workspace. Es idempotente: volver a ejecutarlo no sobrescribe reglas ni duplica el bloque. La aprobación aplica la regla, anexa la entrada al ledger y actualiza la propuesta; hasta ese momento la propuesta no modifica el canon.
+`norma init` crea `norma/` y añade un bloque de protocolo en `AGENTS.md` en la raíz del workspace. Es idempotente: volver a ejecutarlo no sobrescribe reglas ni duplica el bloque. La aprobación aplica la regla, anexa la entrada al ledger y actualiza la propuesta; hasta ese momento la propuesta no modifica el canon. Para interfaces en inglés, ejecuta `norma init --lang en-US` y usa `--lang en-US` en cualquier comando; las reglas conservan su idioma original.
 
 ## Uso desde el MCP de tu LLM
 
@@ -179,7 +180,7 @@ command = "norma"
 args = ["mcp"]
 ```
 
-Si el cliente lanza el servidor fuera del workspace, pasa `--root "<ruta-del-workspace>"` (o define `NORMA_ROOT`). Si el binario no está en el `PATH`, usa su ruta absoluta. Verifica los ejemplos contra la versión instalada de cada cliente.
+Si el cliente lanza el servidor fuera del workspace, pasa `--root "<ruta-del-workspace>"` (o define `NORMA_ROOT`). Si el binario no está en el `PATH`, usa su ruta absoluta (en Windows, la del `.exe`). Verifica los ejemplos contra la versión instalada de cada cliente.
 
 ### Perfiles de herramientas
 
@@ -217,6 +218,75 @@ Las herramientas del perfil completo son:
 
 La confirmación es una salvaguarda de protocolo y de perfil, no una firma criptográfica. El ledger permite detectar alteraciones posteriores, pero no protege frente a un atacante que controle toda la máquina. No guardes secretos en reglas ni en propuestas.
 
+### Conversación de ejemplo
+
+Sin escribir comandos en la terminal, en un workspace ya abierto en tu cliente LLM:
+
+```text
+Persona: Prepara la memoria de negocio de este proyecto.
+
+LLM: [init_project]
+     Listo: creé norma/ y añadí el bloque de protocolo a AGENTS.md.
+     Todavía no hay reglas. ¿Quieres que registremos la primera?
+
+Persona: Sí. Los descuentos manuales nunca superan el 15 %, salvo campañas
+         autorizadas por dirección comercial.
+
+LLM: [propose_change kind=create rule_id=REG-DESC-001 owner=Ventas ...]
+     Creé la propuesta P-0001 con esa regla. ¿Quieres revisarla?
+
+Persona: Muéstramela.
+
+LLM: [review_proposal P-0001]
+     Propuesta P-0001 (crear REG-DESC-001 — "Descuento máximo por pedido"):
+     el descuento manual máximo es del 15 % del subtotal; los superiores
+     requieren aprobación de dirección comercial. ¿La apruebo? Si sí, ¿con qué nombre?
+
+Persona: Sí, apruébala como Ana Pérez.
+
+LLM: [approve_proposal {proposal_id: "P-0001", approved_by: "Ana Pérez", confirm: true}]
+     Aprobada. REG-DESC-001 queda activa en v1 y registrada en el ledger (seq 1).
+
+Persona: Propón subir el límite al 25 % solo en campañas de enero.
+
+LLM: [propose_change kind=update rule_id=REG-DESC-001 ...]
+     Creé la propuesta P-0002. ¿Quieres ver el diff?
+
+Persona: Sí, muéstrame el diff y luego recházala: falta la aprobación de dirección.
+
+LLM: [review_proposal P-0002] -> (muestra el diff y pide confirmación)
+     [reject_proposal {proposal_id: "P-0002", rejected_by: "Ana Pérez",
+                       confirm: true, reason: "Falta la aprobación de dirección"}]
+     Rechazada y registrada en el ledger. La regla vigente no cambió.
+
+Persona: Verifica la memoria.
+
+LLM: [check]
+     Sin errores ni avisos. 1 regla activa, 2 propuestas, 2 entradas del ledger.
+```
+
+La persona solo conversa y confirma; el LLM elige y ejecuta las herramientas. El flujo es idéntico en `en-US` (hay una conversación de ejemplo en inglés en la [guía de usuario en-US](docs/usuario/guia.en-US.md)) y el contrato completo de herramientas está en [04 — Contratos de CLI y MCP](docs/04-contratos-cli-y-mcp.md).
+
+## Demo y guía de usuario
+
+- **Guía de usuario (ES):** [docs/usuario/guia.es.md](docs/usuario/guia.es.md) · **User guide (en-US):** [docs/usuario/guia.en-US.md](docs/usuario/guia.en-US.md). Incluyen instalación en WSL, primer flujo, configuración MCP por cliente, conversación de ejemplo, referencia de la CLI, relaciones, multi-repo, idioma, verificación de artefactos y solución de problemas.
+- **Notas de release (borrador F10):** [v0.1.0 (ES)](docs/release-notes/v0.1.0.es.md) · [v0.1.0 (en-US)](docs/release-notes/v0.1.0.en-US.md).
+- **Workspace de ejemplo:** [`examples/demo/`](examples/demo/README.md) (en inglés: [README.en-US.md](examples/demo/README.en-US.md)). Es un workspace Norma real fuera de cualquier `norma/` del producto, con 7 reglas activas en español e inglés, 5 tipos de relación, una regla en v2, 12 propuestas (3 pendientes) y 9 entradas de ledger. Los datos son ficticios.
+
+Para probar la demo sin modificar el repositorio:
+
+```bash
+cp -R examples/demo /tmp/norma-demo
+cd /tmp/norma-demo
+norma check
+norma review                 # muestra P-0010, P-0011 y P-0012 pendientes
+norma review P-0010          # diff de actualización de REG-PRE-001
+norma approve P-0010 --by "Tu Nombre"
+norma check
+```
+
+Las propuestas pendientes son `P-0010` (actualizar `REG-PRE-001` del 15 % al 20 %), `P-0011` (crear `REG-FAC-003` en inglés con relaciones) y `P-0012` (deprecar `REG-PRE-002`). La demo no se coloca dentro de `norma/` para no mezclarla con la memoria local del repositorio.
+
 ## Trabajo con un proyecto o varios repos
 
 La unidad de memoria es el **workspace**: cualquier carpeta que contiene `norma/config.json`. Norma la localiza subiendo por el árbol de directorios desde `--root`, `NORMA_ROOT` o el directorio actual; gana la más cercana.
@@ -234,8 +304,8 @@ mi-producto/                 # workspace: un solo canon, propuestas y ledger
 ```
 
 - **Proyecto único:** inicializa en la raíz del repo. `norma/` se versiona con el proyecto.
-- **Carpeta madre con varios repos:** inicializa una sola vez en la carpeta madre. Los repos hijos comparten la memoria y no necesitan su propio `norma/`.
-- **Aislamiento:** productos no relacionados deben usar workspaces separados. No inicialices en una carpeta global que mezcle dominios distintos.
+- **Carpeta madre con varios repos:** inicializa una sola vez en la carpeta madre. Los repos hijos comparten la memoria y no necesitan su propio `norma/`. Un servidor o comando lanzado desde `api/` sube hasta `acme/norma/config.json`; si el cliente lanza el servidor fuera del workspace, añade `--root /ruta/a/acme` a su configuración.
+- **Aislamiento:** productos no relacionados deben usar workspaces separados. No inicialices en una carpeta global que mezcle dominios distintos. Para gestionar dos workspaces desde un mismo cliente pueden configurarse dos entradas MCP con distinto `--root`.
 - **Alcance dentro del workspace:** usa `scope` y `tags` para distinguir áreas o repos; por ejemplo, `scope: [api]`.
 - **Git:** `init` no ejecuta `git init`. En un workspace multi-repo, `norma/` puede ser un repositorio propio para versionar y compartir la memoria sin acoplar los repos hijos.
 
@@ -277,7 +347,7 @@ Las facturas se emiten el último día hábil de cada mes.
 - Las reglas activas son la fuente de verdad para `search` y `context`.
 - Las reglas `deprecated` se conservan para auditoría y pueden consultarse con `show`.
 - Editar una regla a mano sin pasar por el flujo de propuestas produce **deriva**: `check` lo detecta.
-- `relations` enlaza reglas existentes para agrupación y un futuro grafo; en `v0.1` se valida y se expone, sin consultas de grafo.
+- `relations` enlaza reglas existentes; se explica en [Relaciones entre reglas](#relaciones-entre-reglas).
 
 ### Propuestas y ledger
 
@@ -288,16 +358,75 @@ Las facturas se emiten el último día hábil de cada mes.
 
 El contrato completo de formatos, límites, invariantes y códigos de `check` está en [03 — Modelo de datos y formatos](docs/03-modelo-de-datos-y-formatos.md).
 
+## Relaciones entre reglas
+
+Las relaciones son aristas dirigidas tipadas declaradas en el frontmatter `relations` de la regla origen. Se validan al proponer y al aprobar, se exponen en `show`/`get` y en las salidas JSON, y forman la base de un futuro grafo. En `v0.1` no hay consultas de grafo ni recorrido de vecinos.
+
+| Tipo | Significado | Ejemplo |
+|---|---|---|
+| `depends_on` | A requiere o presupone B | Una nota de crédito depende de la regla de facturación. |
+| `exception_to` | A es una excepción a B | El plazo reducido en rebajas es excepción al plazo general. |
+| `supersedes` | A sustituye a B (normalmente B queda deprecada) | Una nueva política de devoluciones sustituye a la anterior. |
+| `refines` | A concreta o detalla B | El descuento extraordinario en campañas concreta el límite general. |
+| `part_of` | A forma parte de un documento o marco B | La emisión de factura forma parte de la política de facturación. |
+| `related_to` | Relación general, sin dependencia formal | Una nota de crédito se relaciona con la política de devoluciones. |
+
+Con la CLI se declara con `--relation <tipo>:<destino>` (repetible) al proponer o actualizar:
+
+```bash
+norma propose --kind create --id REG-DEV-002 \
+  --title "Plazo reducido en rebajas" --owner "Atención al Cliente" \
+  --tags devoluciones,rebajas --scope tienda \
+  --relation exception_to:REG-DEV-001 \
+  --body "Durante las rebajas, el plazo de devolución es de 15 días naturales con ticket original."
+```
+
+Por MCP, `propose_change` acepta `relations: [{ "type": "depends_on", "target": "REG-FAC-001" }]`. Reglas de validación:
+
+- El `target` debe existir en el workspace (activo o deprecado); no se permiten autorreferencias, pares `(type, target)` duplicados, tipos fuera del vocabulario ni más de 30 relaciones por regla.
+- En `update`, indicar una o más `--relation` reemplaza la lista; omitirlas las conserva; `--clear-relations` la deja vacía (incompatible con `--relation`).
+- Enlazar con una regla `deprecated` es válido (por ejemplo `supersedes`), pero `check` emite el aviso `relacion_con_deprecada`.
+
+La demo [`examples/demo/`](examples/demo/README.md) declara `exception_to`, `part_of`, `depends_on`, `related_to` y `refines` entre reglas en español e inglés. Detalle de formato en [03 — Modelo de datos y formatos](docs/03-modelo-de-datos-y-formatos.md), sección 2.2.1.
+
 ## Internacionalización
 
 - **Locales de `v0.1`:** `es` (español, por defecto) y `en-US` (inglés de EE. UU.).
 - **Precedencia:** `--lang` > `NORMA_LANG` > `config.locale` > `es`.
-- **Qué se localiza:** ayuda y mensajes de CLI, errores, descripciones e instrucciones de MCP, plantillas `AGENTS.md` y `norma/README.md`, y textos legibles de salida.
+- **Qué se localiza:** ayuda y mensajes de CLI, errores, descripciones e instrucciones de MCP, plantillas `AGENTS.md` y `norma/README.md`, textos legibles de salida, README, guía de usuario y notas de release.
 - **Qué no cambia:** comandos, flags, nombres de herramientas, claves JSON/frontmatter, valores de enum, tipos de relación, códigos de error/issue, IDs, hashes y campos del ledger.
-- **Reglas:** el cuerpo de una regla se devuelve tal cual en su idioma original. La búsqueda léxica soporta consultas y documentos en `es` y `en-US`, con stopwords y reducción de plurales propios; no traduce reglas ni usa un modelo.
-- **Cambiar el idioma:** edita `locale` en `norma/config.json`, usa `--lang`/`NORMA_LANG`, o llama a `init_project` con `locale` desde MCP. El cambio no modifica reglas, propuestas, ledger ni hashes.
+- **Reglas:** el cuerpo de una regla se devuelve tal cual en su idioma original. La búsqueda léxica soporta consultas y documentos en `es` y `en-US`, con stopwords y reducción de plurales propios; no traduce reglas ni usa un modelo. Puedes mezclar reglas en ambos idiomas en un mismo workspace.
+- **Cambiar el idioma:** edita `locale` en `norma/config.json`, usa `--lang`/`NORMA_LANG`, o llama a `init_project` con `locale` desde MCP. El cambio no modifica reglas, propuestas, ledger ni hashes. `norma init --lang en-US` fija el idioma solo al crear el workspace; no sobrescribe un `config.json` existente.
 
-Detalle: [11 — Internacionalización](docs/11-internacionalizacion.md).
+Guías: [español](docs/usuario/guia.es.md) · [en-US](docs/usuario/guia.en-US.md). Detalle técnico: [11 — Internacionalización](docs/11-internacionalizacion.md). La revisión humana de los textos `en-US` está pendiente antes de F10.
+
+## Verificación de releases y artefactos
+
+**Todavía no hay releases publicadas.** No existen binarios, `SHA256SUMS` ni firmas `.sigstore.json` descargables. Hasta F10, el binario se construye localmente y se verifica con el smoke oficial y su hash local:
+
+```bash
+./scripts/build.sh
+node scripts/smoke-sea.mjs dist/norma-linux-x64
+sha256sum dist/norma-linux-x64
+```
+
+Cuando F10 publique `v0.1.0` (Linux/WSL con Sigstore keyless y `SHA256SUMS`) y F11 añada la firma de Windows con SignPath Foundation, verifica los artefactos descargados en una carpeta limpia:
+
+```bash
+# Linux/WSL: integridad frente a SHA256SUMS
+sha256sum -c SHA256SUMS --ignore-missing
+
+# Linux/WSL: firma Sigstore keyless; la identidad exacta del workflow se fija en F10
+# y se documenta en cada release (sustituye <ORG>/<REPO> por la identidad real)
+cosign verify-blob norma-linux-x64 \
+  --bundle norma-linux-x64.sigstore.json \
+  --certificate-identity-regexp 'https://github.com/<ORG>/<REPO>/.github/workflows/release.yml@refs/tags/.*' \
+  --certificate-oidc-issuer 'https://token.actions.githubusercontent.com'
+```
+
+En Windows: `certutil -hashfile norma-win-x64.exe SHA256` y compara con `SHA256SUMS`; si el `.exe` está firmado por SignPath Foundation, ejecuta `signtool verify /pa /v norma-win-x64.exe`. Si la release lo etiqueta como `unsigned`, no lo presentes como firmado (SmartScreen puede avisar incluso en binarios firmados).
+
+Documentación de firma y verificación: [06 — Empaquetado, firma y releases](docs/06-empaquetado-firma-y-releases.md) (secciones 3.2, 3.3 y 4.3). Novedades y artefactos previstos: [notas de release v0.1.0 (ES)](docs/release-notes/v0.1.0.es.md) · [en-US](docs/release-notes/v0.1.0.en-US.md). Procedimiento paso a paso en la guía: [Verificación de artefactos y releases (ES)](docs/usuario/guia.es.md#12-verificación-de-artefactos-y-releases).
 
 ## Desarrollo y calidad
 
@@ -326,8 +455,9 @@ src/
 ├── main.ts     # despacho de entrada CLI/MCP
 └── mcp.ts      # entrada del servidor MCP
 scripts/        # build SEA y smoke tests de los binarios
+examples/demo/  # workspace de ejemplo con reglas ES/EN, relaciones y propuestas
 test/           # pruebas unitarias, de contrato, integración e integridad
-docs/           # arquitectura, contratos, gobernanza y RoadMap
+docs/           # arquitectura, contratos, gobernanza, guía de usuario, notas de release y RoadMap
 ```
 
 Convenciones: TypeScript estricto; núcleo funcional con adaptadores delgados; `Result<T, NormaError>` para errores esperados; constructores validados; uniones discriminadas; dependencias inyectadas para reloj e IDs; Conventional Commits; sin `any`, `enum` ni `namespace`. Las contribuciones deben mantener `npm run check` en verde.
@@ -339,13 +469,13 @@ Convenciones: TypeScript estricto; núcleo funcional con adaptadores delgados; `
 | F1–F4 | Tooling e i18n, dominio y workspace, búsqueda/contexto/ledger, gobernanza y `check` | Completadas y revisadas |
 | F5–F6 | Adaptador CLI y servidor MCP-first con perfiles y confirmación humana | Completadas y revisadas |
 | F7–F8 | Contrato, integridad, multi-repo y binarios SEA Linux/Windows | Completadas y revisadas |
-| M2 | Revisión de la alpha usable por chat | Pendiente de validación |
-| F9 | Documentación bilingüe de usuario, guía y demo | Pendiente |
-| F10 | Release `v0.1.0` Linux con Sigstore y `SHA256SUMS` | Pendiente |
+| M2 | Revisión de la alpha usable por chat | **Validada el 2027-01-01** por demostración delegada en Research Desk: CI remoto verde en `0347c05`, binario Linux en WSL sin Node, `.exe` en Windows sin Node y smoke CLI/MCP en `es` y `en-US` |
+| F9 | Documentación bilingüe de usuario, guía, notas de release y demo | **Implementada**; pendientes la revisión humana de `en-US` y el recorrido independiente de la guía en WSL |
+| F10 | Release `v0.1.0` Linux con Sigstore y `SHA256SUMS` | Pendiente (no iniciada) |
 | F11 | Firma del `.exe` de Windows con SignPath Foundation | Pendiente |
 | F12 | Benchmarks, evaluaciones y prueba de fluidez MCP-first | Pendiente |
 
-El plan oficial, con tareas, puertas e hitos, es [12 — RoadMap de implementación](docs/12-roadmap-implementacion.md). Los criterios de aceptación están en [08 — Validación y criterios de aceptación](docs/08-roadmap-y-validacion.md).
+El plan oficial, con tareas, puertas, hitos y evidencia, es [12 — RoadMap de implementación](docs/12-roadmap-implementacion.md). Los criterios de aceptación están en [08 — Validación y criterios de aceptación](docs/08-roadmap-y-validacion.md).
 
 ## Documentación
 
@@ -356,15 +486,18 @@ El plan oficial, con tareas, puertas e hitos, es [12 — RoadMap de implementaci
 | [03 — Modelo de datos y formatos](docs/03-modelo-de-datos-y-formatos.md) | Reglas, propuestas, relaciones, ledger y límites |
 | [04 — Contratos de CLI y MCP](docs/04-contratos-cli-y-mcp.md) | Comandos, opciones, 11 herramientas, perfiles y errores |
 | [05 — Gobernanza y seguridad](docs/05-gobernanza-y-seguridad.md) | Modelo de confianza, amenazas y límites |
-| [06 — Empaquetado, firma y releases](docs/06-empaquetado-firma-y-releases.md) | SEA, CI/CD, Sigstore, SignPath y costes |
+| [06 — Empaquetado, firma y releases](docs/06-empaquetado-firma-y-releases.md) | SEA, CI/CD, Sigstore, SignPath y verificación de artefactos |
 | [07 — Estrategia y competencia](docs/07-estrategia-y-competencia.md) | Posicionamiento y diferenciadores |
 | [08 — Validación y criterios de aceptación](docs/08-roadmap-y-validacion.md) | Criterios, umbrales y benchmark |
 | [09 — Registro de decisiones (ADR)](docs/09-registro-de-decisiones-adr.md) | Decisiones de arquitectura y producto |
 | [10 — Patrones de diseño de código](docs/10-patrones-diseno-codigo.md) | Capas, convenciones, pruebas y checklist |
 | [11 — Internacionalización](docs/11-internacionalizacion.md) | Locales, catálogos, contrato estable y búsqueda bilingüe |
 | [12 — RoadMap de implementación](docs/12-roadmap-implementacion.md) | Fases F0–F12, hitos, puertas y tablero de avance |
+| [Guía de usuario (ES)](docs/usuario/guia.es.md) · [en-US](docs/usuario/guia.en-US.md) | Instalación en WSL, uso por chat MCP, referencia CLI, demo y verificación |
+| [Notas de release v0.1.0 (ES)](docs/release-notes/v0.1.0.es.md) · [en-US](docs/release-notes/v0.1.0.en-US.md) | Borrador de novedades, artefactos previstos, verificación y limitaciones |
+| [Demo de ejemplo](examples/demo/README.md) · [en-US](examples/demo/README.en-US.md) | Workspace para probar reglas ES/EN, relaciones, propuestas y ledger |
 
-La documentación de arquitectura está en español. La documentación de usuario se publicará en `es` y `en-US` durante F9.
+La documentación de arquitectura está en español durante `v0.1`. La documentación de usuario existe en `es` y `en-US`; la revisión humana de los textos `en-US` y el recorrido independiente de la guía están pendientes antes de F10.
 
 ## Contribuir y reportar problemas
 
