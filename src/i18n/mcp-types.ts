@@ -22,6 +22,56 @@ export interface McpProposeChangeFieldMessages {
   readonly author: string;
 }
 
+export interface McpInitProjectParameterMessages {
+  readonly agents: string;
+  readonly locale: string;
+}
+
+export interface McpContextParameterMessages {
+  readonly task: string;
+  readonly limit: string;
+}
+
+export interface McpSearchRulesParameterMessages {
+  readonly query: string;
+  readonly limit: string;
+  readonly includeDeprecated: string;
+}
+
+export interface McpGetRuleParameterMessages {
+  readonly ruleId: string;
+}
+
+export interface McpListRulesParameterMessages {
+  readonly status: string;
+  readonly limit: string;
+}
+
+export interface McpReviewProposalParameterMessages {
+  readonly proposalId: string;
+}
+
+export interface McpListProposalsParameterMessages {
+  readonly status: string;
+  readonly limit: string;
+}
+
+export interface McpApproveProposalParameterMessages {
+  readonly proposalId: string;
+  readonly approvedBy: string;
+  readonly reviewToken: string;
+  readonly confirm: string;
+  readonly note: string;
+}
+
+export interface McpRejectProposalParameterMessages {
+  readonly proposalId: string;
+  readonly rejectedBy: string;
+  readonly reviewToken: string;
+  readonly confirm: string;
+  readonly reason: string;
+}
+
 export interface McpApproveDoneView {
   readonly kind: ProposalKind;
   readonly ruleId: string;
@@ -43,7 +93,16 @@ export interface McpMessages {
     readonly languageNextStep: string;
   };
   readonly parameters: {
+    readonly initProject: McpInitProjectParameterMessages;
+    readonly context: McpContextParameterMessages;
+    readonly searchParameters: McpSearchRulesParameterMessages;
+    readonly getRule: McpGetRuleParameterMessages;
+    readonly listRules: McpListRulesParameterMessages;
     readonly proposeChange: McpProposeChangeFieldMessages;
+    readonly reviewProposal: McpReviewProposalParameterMessages;
+    readonly listProposals: McpListProposalsParameterMessages;
+    readonly approveProposal: McpApproveProposalParameterMessages;
+    readonly rejectProposal: McpRejectProposalParameterMessages;
   };
   readonly approve: {
     readonly done: (view: McpApproveDoneView) => string;

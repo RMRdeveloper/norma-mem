@@ -7,15 +7,24 @@ import { callTool, connectMcp, toolText, type ClientToolResult, type McpSession 
 import { removeUnreadableFiles, UNREADABLE_FILES, writeUnreadableFiles } from "./unreadable-fixtures.ts";
 
 const MCP_FAILING_CALLS: readonly (readonly [string, Readonly<Record<string, unknown>>])[] = [
-  ["context", { task: "contenido" }],
-  ["search", { query: "contenido" }],
-  ["get", { id: "REG-GOOD-001" }],
-  ["list_rules", {}],
-  ["list_proposals", {}],
-  ["review_proposal", { proposal_id: "P-0002" }],
-  ["propose_change", { kind: "create", rule_id: "REG-NEW-002", title: "Nueva", owner: "Ventas", body: "Contenido." }],
-  ["approve_proposal", { proposal_id: "P-0002", approved_by: "Ana Pérez", confirm: true }],
-  ["reject_proposal", { proposal_id: "P-0002", rejected_by: "Ana Pérez", reason: "No", confirm: true }],
+  ["norma_context", { task: "contenido" }],
+  ["norma_search_rules", { query: "contenido" }],
+  ["norma_get_rule", { rule_id: "REG-GOOD-001" }],
+  ["norma_list_rules", {}],
+  ["norma_list_proposals", {}],
+  ["norma_review_proposal", { proposal_id: "P-0002" }],
+  [
+    "norma_propose_change",
+    { kind: "create", rule_id: "REG-NEW-002", title: "Nueva", owner: "Ventas", body: "Contenido." },
+  ],
+  [
+    "norma_approve_proposal",
+    { proposal_id: "P-0002", approved_by: "Ana Pérez", review_token: "a".repeat(64), confirm: true },
+  ],
+  [
+    "norma_reject_proposal",
+    { proposal_id: "P-0002", rejected_by: "Ana Pérez", review_token: "a".repeat(64), reason: "No", confirm: true },
+  ],
 ];
 
 function assertUnreadableTool(toolName: string, result: ClientToolResult): void {
@@ -38,10 +47,10 @@ async function assertMcpFailures(session: McpSession): Promise<void> {
 }
 
 async function assertMcpReadsRecover(session: McpSession): Promise<void> {
-  const context = await callTool(session, "context", { task: "contenido" });
+  const context = await callTool(session, "norma_context", { task: "contenido" });
   assert.equal(context.isError, false, toolText(context));
   assert.ok(toolText(context).includes("REG-GOOD-001"));
-  const search = await callTool(session, "search", { query: "contenido" });
+  const search = await callTool(session, "norma_search_rules", { query: "contenido" });
   assert.equal(search.isError, false, toolText(search));
   const searchJson = JSON.parse(toolText(search)) as {
     readonly results: readonly { readonly id: string }[];
@@ -49,10 +58,10 @@ async function assertMcpReadsRecover(session: McpSession): Promise<void> {
   };
   assert.equal(searchJson.not_found, false);
   assert.ok(searchJson.results.some((hit) => hit.id === "REG-GOOD-001"));
-  const get = await callTool(session, "get", { id: "REG-GOOD-001" });
+  const get = await callTool(session, "norma_get_rule", { rule_id: "REG-GOOD-001" });
   assert.equal(get.isError, false, toolText(get));
   assert.equal((JSON.parse(toolText(get)) as { readonly meta: { readonly id: string } }).meta.id, "REG-GOOD-001");
-  const listed = await callTool(session, "list_rules", {});
+  const listed = await callTool(session, "norma_list_rules", {});
   assert.equal(listed.isError, false, toolText(listed));
   const listedJson = JSON.parse(toolText(listed)) as {
     readonly total: number;
@@ -63,13 +72,17 @@ async function assertMcpReadsRecover(session: McpSession): Promise<void> {
 }
 
 async function assertMcpDecisionRecovers(session: McpSession): Promise<void> {
-  const approved = await callTool(session, "approve_proposal", {
+  const reviewed = await callTool(session, "norma_review_proposal", { proposal_id: "P-0002" });
+  assert.equal(reviewed.isError, false, toolText(reviewed));
+  const reviewedJson = JSON.parse(toolText(reviewed)) as { readonly review_token: string };
+  const approved = await callTool(session, "norma_approve_proposal", {
     proposal_id: "P-0002",
     approved_by: "Ana Pérez",
+    review_token: reviewedJson.review_token,
     confirm: true,
   });
   assert.equal(approved.isError, false, toolText(approved));
-  const checked = await callTool(session, "check", {});
+  const checked = await callTool(session, "norma_check", {});
   assert.equal(checked.isError, false, toolText(checked));
   assert.equal((JSON.parse(toolText(checked)) as { readonly ok: boolean }).ok, true);
 }

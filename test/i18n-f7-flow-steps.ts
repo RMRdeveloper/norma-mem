@@ -32,21 +32,25 @@ async function assertReadOnlyMcpCommands(
   before: ReturnType<typeof snapshotWorkspaceData>,
 ): Promise<void> {
   await withMcp({ cwd: root, args: ["--lang", "en-US"] }, async (session) => {
-    const got = await callToolJson<{ readonly meta: { readonly id: string } }>(session, "get", {
-      id: "REG-I18N-HASH-001",
+    const got = await callToolJson<{ readonly meta: { readonly id: string } }>(session, "norma_get_rule", {
+      rule_id: "REG-I18N-HASH-001",
     });
     assert.equal(got.meta.id, "REG-I18N-HASH-001");
-    const search = await callToolJson<{ readonly results: readonly { readonly id: string }[] }>(session, "search", {
-      query: "inmutable",
-    });
+    const search = await callToolJson<{ readonly results: readonly { readonly id: string }[] }>(
+      session,
+      "norma_search_rules",
+      {
+        query: "inmutable",
+      },
+    );
     assert.equal(search.results.length, 1);
-    await callToolJson(session, "list_rules", {});
-    await callToolJson(session, "list_proposals", {});
-    const review = await callToolJson<{ readonly diff?: string }>(session, "review_proposal", {
+    await callToolJson(session, "norma_list_rules", {});
+    await callToolJson(session, "norma_list_proposals", {});
+    const review = await callToolJson<{ readonly diff?: string }>(session, "norma_review_proposal", {
       proposal_id: "P-0002",
     });
     assert.equal(typeof review.diff, "string");
-    const context = await callToolText(session, "context", { task: "inmutable" });
+    const context = await callToolText(session, "norma_context", { task: "inmutable" });
     assert.equal(context.trim().length > 0, true);
     await mcpCheckReport(session);
   });
@@ -58,10 +62,10 @@ async function assertLocaleSwitchKeepsData(
   before: ReturnType<typeof snapshotWorkspaceData>,
 ): Promise<void> {
   await withMcp({ cwd: root }, async (session) => {
-    const english = await callToolJson<{ readonly locale: string }>(session, "init_project", { locale: "en-US" });
+    const english = await callToolJson<{ readonly locale: string }>(session, "norma_init_project", { locale: "en-US" });
     assert.equal(english.locale, "en-US");
     assert.deepEqual(snapshotWorkspaceData(root), before);
-    const spanish = await callToolJson<{ readonly locale: string }>(session, "init_project", { locale: "es" });
+    const spanish = await callToolJson<{ readonly locale: string }>(session, "norma_init_project", { locale: "es" });
     assert.equal(spanish.locale, "es");
     assert.deepEqual(snapshotWorkspaceData(root), before);
   });

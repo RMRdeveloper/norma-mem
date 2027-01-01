@@ -64,6 +64,7 @@ export interface ApproveProposalInput {
   readonly proposalId: string;
   readonly by: string;
   readonly note?: string | undefined;
+  readonly reviewToken?: string | undefined;
 }
 
 export interface ApproveProposalResult {
@@ -81,6 +82,7 @@ export interface RejectProposalInput {
   readonly proposalId: string;
   readonly by: string;
   readonly reason?: string | undefined;
+  readonly reviewToken?: string | undefined;
 }
 
 export interface RejectProposalResult {

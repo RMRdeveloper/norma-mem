@@ -39,6 +39,7 @@ interface ReviewOutput {
     readonly body: string;
   };
   readonly diff?: string;
+  readonly review_token: string;
   readonly next_steps: readonly string[];
 }
 
@@ -88,7 +89,7 @@ function assertProposalShapes(outputs: Readonly<Record<string, unknown>>): void 
 
 function assertReviewShapes(outputs: Readonly<Record<string, unknown>>): void {
   const created = outputs["reviewCreate"] as ReviewOutput;
-  assert.deepEqual(sortedKeys(created), ["next_steps", "proposal"]);
+  assert.deepEqual(sortedKeys(created), ["next_steps", "proposal", "review_token"]);
   assert.deepEqual(sortedKeys(created.proposal), [
     "author",
     "body",
@@ -105,7 +106,7 @@ function assertReviewShapes(outputs: Readonly<Record<string, unknown>>): void {
     "title",
   ]);
   const updated = outputs["reviewUpdate"] as ReviewOutput;
-  assert.deepEqual(sortedKeys(updated), ["current_rule", "diff", "next_steps", "proposal"]);
+  assert.deepEqual(sortedKeys(updated), ["current_rule", "diff", "next_steps", "proposal", "review_token"]);
   assert.deepEqual(sortedKeys(updated.current_rule ?? {}), ["body", "id", "status", "version"]);
   const rejected = outputs["reviewRejected"] as ReviewOutput;
   assert.equal(rejected.proposal.status, "rejected");

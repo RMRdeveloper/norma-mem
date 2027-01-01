@@ -95,11 +95,13 @@ export function proposalToMcpJson(proposal: Proposal) {
 
 export function reviewResultToMcpJson(
   review: ReviewProposalResult,
+  reviewToken: string,
   nextSteps: readonly string[],
   languageWarnings: readonly ProposalLanguageWarning[] = [],
 ) {
   return {
     proposal: proposalToMcpJson(review.proposal),
+    review_token: reviewToken,
     ...(review.currentRule === undefined
       ? {}
       : {

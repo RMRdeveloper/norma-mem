@@ -8,38 +8,37 @@ import { makeTempDir, makeWorkspace } from "./helpers.ts";
 import { callToolError, connectMcp, listToolDefinitions, listToolNames } from "./mcp-helpers.ts";
 
 const FULL_TOOLS = [
-  "init_project",
-  "context",
-  "search",
-  "get",
-  "list_rules",
-  "list_proposals",
-  "review_proposal",
-  "propose_change",
-  "approve_proposal",
-  "reject_proposal",
-  "check",
+  "norma_context",
+  "norma_search_rules",
+  "norma_get_rule",
+  "norma_list_rules",
+  "norma_propose_change",
+  "norma_review_proposal",
+  "norma_list_proposals",
+  "norma_approve_proposal",
+  "norma_reject_proposal",
+  "norma_check",
 ] as const;
 
 const NO_APPROVE_TOOLS = [
-  "context",
-  "search",
-  "get",
-  "list_rules",
-  "list_proposals",
-  "review_proposal",
-  "propose_change",
-  "check",
+  "norma_context",
+  "norma_search_rules",
+  "norma_get_rule",
+  "norma_list_rules",
+  "norma_propose_change",
+  "norma_review_proposal",
+  "norma_list_proposals",
+  "norma_check",
 ] as const;
 
 const READ_ONLY_TOOLS = [
-  "context",
-  "search",
-  "get",
-  "list_rules",
-  "list_proposals",
-  "review_proposal",
-  "check",
+  "norma_context",
+  "norma_search_rules",
+  "norma_get_rule",
+  "norma_list_rules",
+  "norma_review_proposal",
+  "norma_list_proposals",
+  "norma_check",
 ] as const;
 
 function withoutDescriptions(value: unknown): unknown {
@@ -56,7 +55,33 @@ function withoutDescriptions(value: unknown): unknown {
   return value;
 }
 
-test("full profile exposes the 11 tools with localized text and identical schema structure", async (t) => {
+function assertLocalizedTools(esTools: Awaited<ReturnType<typeof listToolDefinitions>>, enTools: typeof esTools): void {
+  assert.deepEqual(
+    esTools.map((tool) => tool.name),
+    [...FULL_TOOLS],
+  );
+  assert.deepEqual(
+    enTools.map((tool) => tool.name),
+    [...FULL_TOOLS],
+  );
+  assert.equal(
+    esTools.some((tool) => tool.name === "norma_init_project"),
+    false,
+  );
+  for (const [index, esTool] of esTools.entries()) {
+    const enTool = enTools[index];
+    assert.ok(enTool);
+    assert.ok(esTool.description && esTool.description.trim().length > 0);
+    assert.ok(enTool.description && enTool.description.trim().length > 0);
+    assert.notEqual(esTool.description, enTool.description, esTool.name);
+    assert.notEqual(esTool.title, enTool.title, esTool.name);
+    assert.deepEqual(withoutDescriptions(esTool.inputSchema), withoutDescriptions(enTool.inputSchema), esTool.name);
+    assert.equal(esTool.inputSchema.type, "object");
+    assert.equal(esTool.inputSchema.additionalProperties, false);
+  }
+}
+
+test("full profile exposes the 10 workspace tools with localized text and identical schema structure", async (t) => {
   const spanish = makeWorkspace({ locale: "es" });
   const english = makeWorkspace({ locale: "en-US" });
   const esSession = await connectMcp({ cwd: spanish.root });
@@ -75,34 +100,17 @@ test("full profile exposes the 11 tools with localized text and identical schema
 
   const esTools = await listToolDefinitions(esSession);
   const enTools = await listToolDefinitions(enSession);
-  assert.deepEqual(
-    esTools.map((tool) => tool.name),
-    [...FULL_TOOLS],
-  );
-  assert.deepEqual(
-    enTools.map((tool) => tool.name),
-    [...FULL_TOOLS],
-  );
-  for (const [index, esTool] of esTools.entries()) {
-    const enTool = enTools[index];
-    assert.ok(enTool);
-    assert.ok(esTool.description && esTool.description.trim().length > 0);
-    assert.ok(enTool.description && enTool.description.trim().length > 0);
-    assert.notEqual(esTool.description, enTool.description, esTool.name);
-    assert.notEqual(esTool.title, enTool.title, esTool.name);
-    assert.deepEqual(withoutDescriptions(esTool.inputSchema), withoutDescriptions(enTool.inputSchema), esTool.name);
-    assert.equal(esTool.inputSchema.type, "object");
-  }
+  assertLocalizedTools(esTools, enTools);
   const esByName = new Map(esTools.map((tool) => [tool.name, tool]));
-  assert.match(esByName.get("approve_proposal")?.description ?? "", /SOLO debe llamarse/u);
-  assert.match(esByName.get("reject_proposal")?.description ?? "", /SOLO debe llamarse/u);
+  assert.match(esByName.get("norma_approve_proposal")?.description ?? "", /Úsala cuando la persona/u);
+  assert.match(esByName.get("norma_reject_proposal")?.description ?? "", /Úsala cuando la persona/u);
   assert.match(enSession.client.getInstructions() ?? "", /confirm: true/u);
-  const proposeTool = esByName.get("propose_change");
+  const proposeTool = esByName.get("norma_propose_change");
   assert.ok(proposeTool?.inputSchema.properties?.["relations"]);
   assert.deepEqual(proposeTool.inputSchema.required, ["kind", "rule_id"]);
-  const approveTool = esByName.get("approve_proposal");
+  const approveTool = esByName.get("norma_approve_proposal");
   assert.ok(approveTool?.inputSchema.properties?.["confirm"]);
-  assert.deepEqual(approveTool.inputSchema.required, ["proposal_id", "approved_by"]);
+  assert.deepEqual(approveTool.inputSchema.required, ["proposal_id", "approved_by", "review_token", "confirm"]);
 });
 
 test("restricted profiles list only their tools and reject hidden tools", async (t) => {
@@ -117,15 +125,17 @@ test("restricted profiles list only their tools and reject hidden tools", async 
 
   assert.deepEqual(await listToolNames(noApprove), [...NO_APPROVE_TOOLS]);
   assert.deepEqual(await listToolNames(readOnly), [...READ_ONLY_TOOLS]);
-  const hiddenApprove = await callToolError(noApprove, "approve_proposal", {
+  const hiddenApprove = await callToolError(noApprove, "norma_approve_proposal", {
     proposal_id: "P-0001",
     approved_by: "Ana Pérez",
+    review_token: "a".repeat(64),
     confirm: true,
   });
   assert.match(hiddenApprove, /^Error \[herramienta_no_disponible\]:/u);
-  const hiddenInit = await callToolError(noApprove, "init_project");
+  assert.match(hiddenApprove, /norma_context/u);
+  const hiddenInit = await callToolError(noApprove, "norma_init_project");
   assert.match(hiddenInit, /^Error \[herramienta_no_disponible\]:/u);
-  const hiddenPropose = await callToolError(readOnly, "propose_change", {
+  const hiddenPropose = await callToolError(readOnly, "norma_propose_change", {
     kind: "create",
     rule_id: "REG-X-001",
     title: "No debe crearse",
@@ -133,14 +143,16 @@ test("restricted profiles list only their tools and reject hidden tools", async 
     body: "No escribe.",
   });
   assert.match(hiddenPropose, /^Error \[herramienta_no_disponible\]:/u);
-  const hiddenReject = await callToolError(readOnly, "reject_proposal", {
+  const hiddenReject = await callToolError(readOnly, "norma_reject_proposal", {
     proposal_id: "P-0001",
     rejected_by: "Ana Pérez",
+    review_token: "a".repeat(64),
     confirm: true,
   });
   assert.match(hiddenReject, /^Error \[herramienta_no_disponible\]:/u);
   const unknown = await callToolError(noApprove, "does_not_exist");
   assert.match(unknown, /^Error \[herramienta_no_disponible\]:/u);
+  assert.match(unknown, /norma_context/u);
   assert.equal(noApprove.stderr(), "");
   assert.equal(readOnly.stderr(), "");
 });
@@ -156,8 +168,8 @@ test("restricted profiles stay restricted without a workspace and report sin_pro
   });
   assert.deepEqual(await listToolNames(noApprove), [...NO_APPROVE_TOOLS]);
   assert.deepEqual(await listToolNames(readOnly), [...READ_ONLY_TOOLS]);
-  const searchError = await callToolError(noApprove, "search", { query: "descuento" });
+  const searchError = await callToolError(noApprove, "norma_search_rules", { query: "descuento" });
   assert.match(searchError, /^Error \[sin_proyecto\]:/u);
-  const checkError = await callToolError(readOnly, "check");
+  const checkError = await callToolError(readOnly, "norma_check");
   assert.match(checkError, /^Error \[sin_proyecto\]:/u);
 });

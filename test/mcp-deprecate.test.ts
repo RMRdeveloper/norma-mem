@@ -30,6 +30,7 @@ interface Reviewed {
   };
   readonly current_rule?: { readonly id: string; readonly version: number; readonly status: string };
   readonly diff?: string;
+  readonly review_token: string;
 }
 
 interface ApprovedDeprecation {
@@ -77,7 +78,7 @@ function assertDeprecatedRule(rule: RuleDetail): void {
   assert.equal(rule.body, "Contenido base.");
 }
 
-test("propose_change deprecate ignores metadata, resolves author from env, and approval preserves the rule", async (t) => {
+test("norma_propose_change deprecate ignores metadata, resolves author from env, and approval preserves the rule", async (t) => {
   const fixture = makeWorkspace({ locale: "es" });
   createApprovedRule(fixture.paths, "REG-BASE-001", "Base", "Contenido base.");
   const session = await connectMcp({ cwd: fixture.root, env: { NORMA_AUTHOR: "MCP Tester" } });
@@ -85,7 +86,7 @@ test("propose_change deprecate ignores metadata, resolves author from env, and a
     await session.close();
     fixture.cleanup();
   });
-  const created = await callToolJson<Proposed>(session, "propose_change", {
+  const created = await callToolJson<Proposed>(session, "norma_propose_change", {
     kind: "deprecate",
     rule_id: "REG-BASE-001",
     title: "Título intruso",
@@ -100,21 +101,22 @@ test("propose_change deprecate ignores metadata, resolves author from env, and a
   assert.equal(created.proposal_id, "P-0002");
   assert.equal(created.kind, "deprecate");
   assert.equal(created.status, "pending");
-  const reviewed = await callToolJson<Reviewed>(session, "review_proposal", { proposal_id: "P-0002" });
+  const reviewed = await callToolJson<Reviewed>(session, "norma_review_proposal", { proposal_id: "P-0002" });
   assertDeprecateReview(reviewed);
 
-  const approved = await callToolJson<ApprovedDeprecation>(session, "approve_proposal", {
+  const approved = await callToolJson<ApprovedDeprecation>(session, "norma_approve_proposal", {
     proposal_id: "P-0002",
     approved_by: "Ana Pérez",
+    review_token: reviewed.review_token,
     confirm: true,
   });
   assert.equal(approved.status, "approved");
   assert.equal(approved.rule_version, 2);
   assert.equal(approved.ledger_seq, 2);
   assert.equal(approved.message, "Regla REG-BASE-001 deprecada a v2 y registrada en el ledger (seq 2).");
-  const rule = await callToolJson<RuleDetail>(session, "get", { id: "REG-BASE-001" });
+  const rule = await callToolJson<RuleDetail>(session, "norma_get_rule", { rule_id: "REG-BASE-001" });
   assertDeprecatedRule(rule);
-  const checked = await callToolJson<{ readonly ok: boolean }>(session, "check");
+  const checked = await callToolJson<{ readonly ok: boolean }>(session, "norma_check");
   assert.equal(checked.ok, true);
 });
 
@@ -126,15 +128,17 @@ test("approving a deprecate proposal in en-US reports the deprecated message", a
     await session.close();
     fixture.cleanup();
   });
-  const created = await callToolJson<Proposed>(session, "propose_change", {
+  const created = await callToolJson<Proposed>(session, "norma_propose_change", {
     kind: "deprecate",
     rule_id: "REG-EN-001",
     body: "Retiring the rule.",
   });
   assert.equal(created.proposal_id, "P-0002");
-  const approved = await callToolJson<ApprovedDeprecation>(session, "approve_proposal", {
+  const reviewed = await callToolJson<Reviewed>(session, "norma_review_proposal", { proposal_id: "P-0002" });
+  const approved = await callToolJson<ApprovedDeprecation>(session, "norma_approve_proposal", {
     proposal_id: "P-0002",
     approved_by: "Ana Pérez",
+    review_token: reviewed.review_token,
     confirm: true,
   });
   assert.equal(approved.status, "approved");

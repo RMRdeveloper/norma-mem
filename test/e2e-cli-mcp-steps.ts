@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { sha256Hex, verifyLedger } from "#core/ledger.ts";
 
 import { parseJson, runNorma } from "./cli-helpers.ts";
+import { assertCreateReviewGate } from "./e2e-cli-mcp-guards.ts";
 import {
   ORIGINAL_BODY,
   RETIRED_BODY,
@@ -22,7 +23,7 @@ import {
 } from "./e2e-cli-mcp-types.ts";
 import { mcpCheckReport, runCliCheckJson } from "./f7-helpers.ts";
 import { requireOk } from "./helpers.ts";
-import { callToolError, callToolJson, callToolText, type McpSession } from "./mcp-helpers.ts";
+import { callToolJson, callToolText, type McpSession } from "./mcp-helpers.ts";
 
 function localized(locale: Locale, spanish: RegExp, english: RegExp): RegExp {
   return locale === "es" ? spanish : english;
@@ -80,7 +81,7 @@ async function assertApprovedRuleInCli(session: McpSession, root: string): Promi
 }
 
 export async function assertCreateReviewAndApprove(session: McpSession, root: string, locale: Locale): Promise<void> {
-  const created = await callToolJson<CreatedProposal>(session, "propose_change", {
+  const created = await callToolJson<CreatedProposal>(session, "norma_propose_change", {
     kind: "create",
     rule_id: "REG-E2E-001",
     title: "Descuento máximo",
@@ -95,15 +96,11 @@ export async function assertCreateReviewAndApprove(session: McpSession, root: st
   );
   assert.match(created.message, localized(locale, /^Propuesta creada\./u, /^Proposal created\./u));
   assertPendingProposalInCli(root);
-  const missingConfirm = await callToolError(session, "approve_proposal", {
+  const reviewToken = await assertCreateReviewGate(session, root);
+  const approved = await callToolJson<ApprovedProposal>(session, "norma_approve_proposal", {
     proposal_id: "P-0001",
     approved_by: "Ana Pérez",
-  });
-  assert.match(missingConfirm, /^Error \[confirmacion_requerida\]:/u);
-  assert.equal(readFileSync(ledgerPath(root), "utf8"), "");
-  const approved = await callToolJson<ApprovedProposal>(session, "approve_proposal", {
-    proposal_id: "P-0001",
-    approved_by: "Ana Pérez",
+    review_token: reviewToken,
     confirm: true,
   });
   assert.equal(approved.status, "approved");
@@ -123,13 +120,13 @@ export async function assertCliUpdateAndMcpReject(session: McpSession, root: str
   });
   assert.equal(proposed.status, 0, proposed.stderr);
   assert.match(proposed.stdout, /P-0002/u);
-  const listed = await callToolJson<ListedProposals>(session, "list_proposals", {});
+  const listed = await callToolJson<ListedProposals>(session, "norma_list_proposals", {});
   assert.equal(listed.count, 1);
   assert.deepEqual(
     listed.proposals.map((proposal) => [proposal.proposal_id, proposal.kind, proposal.status]),
     [["P-0002", "update", "pending"]],
   );
-  const reviewed = await callToolJson<ReviewedProposal>(session, "review_proposal", { proposal_id: "P-0002" });
+  const reviewed = await callToolJson<ReviewedProposal>(session, "norma_review_proposal", { proposal_id: "P-0002" });
   assert.equal(reviewed.proposal.status, "pending");
   assert.equal(reviewed.current_rule?.version, 1);
   assert.equal(reviewed.current_rule?.body, ORIGINAL_BODY);
@@ -143,9 +140,10 @@ export async function assertCliUpdateAndMcpReject(session: McpSession, root: str
   assert.match(reviewed.next_steps[0] ?? "", localized(locale, /Muestra a la persona/u, /Show the person/u));
   const ruleBeforeReject = readFileSync(ruleFilePath(root), "utf8");
   const reason = locale === "es" ? "Falta aprobación de dirección" : "Missing management approval";
-  const rejected = await callToolJson<RejectedProposal>(session, "reject_proposal", {
+  const rejected = await callToolJson<RejectedProposal>(session, "norma_reject_proposal", {
     proposal_id: "P-0002",
     rejected_by: "Ana Pérez",
+    review_token: reviewed.review_token,
     reason,
     confirm: true,
   });
@@ -177,20 +175,21 @@ export async function assertCliDeprecateAndMcpApprove(
   });
   assert.equal(proposed.status, 0, proposed.stderr);
   assert.match(proposed.stdout, /P-0003/u);
-  const pending = await callToolJson<ListedProposals>(session, "list_proposals", { status: "pending" });
+  const pending = await callToolJson<ListedProposals>(session, "norma_list_proposals", { status: "pending" });
   assert.equal(pending.count, 1);
   assert.deepEqual(
     pending.proposals.map((proposal) => [proposal.proposal_id, proposal.kind]),
     [["P-0003", "deprecate"]],
   );
-  const reviewed = await callToolJson<ReviewedProposal>(session, "review_proposal", { proposal_id: "P-0003" });
+  const reviewed = await callToolJson<ReviewedProposal>(session, "norma_review_proposal", { proposal_id: "P-0003" });
   assert.equal(reviewed.proposal.kind, "deprecate");
   assert.equal(Object.hasOwn(reviewed, "diff"), false);
   assert.equal(reviewed.current_rule?.body, ORIGINAL_BODY);
   assert.match(reviewed.next_steps[0] ?? "", localized(locale, /Muestra a la persona/u, /Show the person/u));
-  const approved = await callToolJson<ApprovedProposal>(session, "approve_proposal", {
+  const approved = await callToolJson<ApprovedProposal>(session, "norma_approve_proposal", {
     proposal_id: "P-0003",
     approved_by: "Ana Pérez",
+    review_token: reviewed.review_token,
     confirm: true,
   });
   assert.deepEqual(
@@ -201,7 +200,7 @@ export async function assertCliDeprecateAndMcpApprove(
     approved.message,
     localized(locale, /^Regla REG-E2E-001 deprecada a v2/u, /^Rule REG-E2E-001 deprecated at v2/u),
   );
-  const got = await callToolJson<GetResult>(session, "get", { id: "REG-E2E-001" });
+  const got = await callToolJson<GetResult>(session, "norma_get_rule", { rule_id: "REG-E2E-001" });
   assert.deepEqual(
     { status: got.meta.status, version: got.meta.version, owner: got.meta.owner, body: got.body },
     { status: "deprecated", version: 2, owner: "Ventas", body: ORIGINAL_BODY },
@@ -228,7 +227,7 @@ async function assertDeprecatedQueries(session: McpSession, root: string, locale
   const defaultCliSearch = cliJson<SearchResult>(root, ["search", "descuento", "--json"]);
   assert.deepEqual(defaultCliSearch.results, []);
   assert.equal(defaultCliSearch.not_found, true);
-  const defaultMcpSearch = await callToolJson<SearchResult>(session, "search", { query: "descuento" });
+  const defaultMcpSearch = await callToolJson<SearchResult>(session, "norma_search_rules", { query: "descuento" });
   assert.deepEqual(defaultMcpSearch.results, []);
   assert.equal(defaultMcpSearch.not_found, true);
   assert.match(
@@ -239,7 +238,7 @@ async function assertDeprecatedQueries(session: McpSession, root: string, locale
       /There are no rules in memory for this query/u,
     ),
   );
-  const mcpSearchAll = await callToolJson<SearchResult>(session, "search", {
+  const mcpSearchAll = await callToolJson<SearchResult>(session, "norma_search_rules", {
     query: "descuento",
     include_deprecated: true,
   });
@@ -256,7 +255,7 @@ async function assertDeprecatedQueries(session: McpSession, root: string, locale
   const cliContext = cliJson<ContextResult>(root, ["context", "descuento", "--json"]);
   assert.equal(cliContext.not_found, true);
   assert.deepEqual(cliContext.results, []);
-  const mcpContext = await callToolText(session, "context", { task: "descuento" });
+  const mcpContext = await callToolText(session, "norma_context", { task: "descuento" });
   assert.match(
     mcpContext,
     localized(locale, /No hay reglas en la memoria para esta tarea/u, /There are no rules in memory for this task/u),

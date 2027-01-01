@@ -1,6 +1,7 @@
 import { parseProposalId, proposalFileName } from "#core/ids.ts";
 import { verifyLedger, type VerifiedLedger } from "#core/ledger.ts";
 import { parseProposal } from "#core/proposal-document.ts";
+import { computeReviewToken } from "#core/proposal-review-token.ts";
 import { err, NormaError, ok, type Result } from "#core/result.ts";
 import { loadReadableSnapshot, type WorkspaceSnapshot } from "#core/snapshot.ts";
 import { listProposalFiles } from "#core/store.ts";
@@ -11,6 +12,7 @@ import {
   VALIDATION_REASONS,
   type Proposal,
   type ProposalId,
+  type Rule,
   type WorkspacePaths,
 } from "#core/types.ts";
 import { validateMaxLength, validateRequiredText, validationError } from "#core/validation.ts";
@@ -80,6 +82,27 @@ export function loadPendingProposal(paths: WorkspacePaths, rawProposalId: string
 
 export function verifySnapshotLedger(snapshot: WorkspaceSnapshot): Result<VerifiedLedger> {
   return verifyLedger(snapshot.ledgerLines);
+}
+
+export function findCurrentRule(snapshot: WorkspaceSnapshot, proposal: Proposal): Rule | null {
+  return snapshot.rules.find((rule) => rule.id === proposal.rule_id) ?? null;
+}
+
+export function verifyReviewToken(
+  proposal: Proposal,
+  currentRule: Rule | null,
+  reviewToken: string | undefined,
+): NormaError | undefined {
+  if (reviewToken === undefined) {
+    return undefined;
+  }
+  if (reviewToken === computeReviewToken({ proposal, currentRule })) {
+    return undefined;
+  }
+  return new NormaError(ERROR_CODES.revisionRequired, {
+    [ERROR_PARAM_KEYS.proposalId]: proposal.id,
+    [ERROR_PARAM_KEYS.reason]: "mismatch",
+  });
 }
 
 export interface DecidedProposalInput {

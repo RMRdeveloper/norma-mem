@@ -37,6 +37,7 @@ export interface ReviewJson {
   };
   readonly diff?: string;
   readonly current_rule?: unknown;
+  readonly review_token?: string;
   readonly language_warnings?: readonly ProposalLanguageWarning[];
   readonly next_steps: readonly string[];
 }
@@ -64,47 +65,54 @@ export const PROPOSE_CHANGE_PROPERTIES = [
 export const EXPECTED_PARAMETER_DESCRIPTIONS: Readonly<Record<Locale, Readonly<Record<string, string>>>> = {
   es: {
     title:
-      "Título breve en lenguaje de negocio (máximo 200 caracteres); resume la regla para una persona, no la tarea técnica ni un identificador de ticket.",
-    body: "Texto completo de la regla en lenguaje de negocio: qué debe cumplirse, para quién, alcance, límites y excepciones. Incluye términos técnicos solo si son imprescindibles para entender o aplicar la regla; no describas la implementación (endpoints, tablas, clases, frameworks o archivos) ni inventes detalles que la persona no haya indicado.",
+      'Título breve en lenguaje de negocio (máximo 200 caracteres); resume la regla para una persona, no la tarea técnica ni un identificador de ticket; en `create` es obligatorio y en `update`/`deprecate` si se omite se conserva el actual; ejemplo: "Descuento máximo por pedido".',
+    body: "Texto completo de la regla en lenguaje de negocio (máximo 65536 caracteres): qué debe cumplirse, para quién, alcance, límites y excepciones; incluye términos técnicos solo si son imprescindibles para entender o aplicar la regla, no describas la implementación (endpoints, tablas, clases, frameworks o archivos) ni inventes detalles que la persona no haya indicado; es obligatorio en `create` y `update` y opcional como motivo en `deprecate`.",
     rationale:
-      "Motivo de negocio del cambio: por qué se propone o qué problema resuelve, sin convertirlo en una especificación técnica.",
-    owner: "Rol o equipo responsable de la regla (por ejemplo, Ventas o Finanzas), no una persona ni un alias técnico.",
-    tags: "Etiquetas de negocio en minúsculas para agrupar la regla (por ejemplo, descuentos, facturacion); no uses nombres de tablas, clases ni repositorios.",
+      "Motivo de negocio del cambio (máximo 2000 caracteres): por qué se propone o qué problema resuelve, sin convertirlo en una especificación técnica; opcional.",
+    owner:
+      "Rol o equipo responsable de la regla (por ejemplo, Ventas o Finanzas), no una persona ni un alias técnico; máximo 120 caracteres, obligatorio en `create` y si se omite en `update` se conserva el actual.",
+    tags: 'Lista de hasta 30 etiquetas de negocio en minúsculas para agrupar la regla (por ejemplo, `["descuentos","facturacion"]`); no uses nombres de tablas, clases ni repositorios; si se omite en `update`, se conservan las actuales.',
     scope:
-      "Áreas o dominios de negocio donde aplica la regla (por ejemplo, ventas, facturacion); describe alcance de negocio, no componentes técnicos.",
+      'Lista de hasta 30 áreas o dominios de negocio donde aplica la regla (por ejemplo, `["ventas","facturacion"]`); describe alcance de negocio, no componentes técnicos; si se omite en `update`, se conserva el actual.',
     source:
-      "Referencia breve a la política o documento de negocio de origen; no pegues rutas de código, logs ni credenciales.",
+      "Referencia breve a la política o documento de negocio de origen (máximo 500 caracteres); no pegues rutas de código, logs ni credenciales; opcional y en `update` si se omite se conserva el valor actual.",
   },
   "en-US": {
     title:
-      "Short business-language title (max 200 characters); summarize the rule for a person, not the technical task or a ticket ID.",
-    body: "Full rule text in business language: what must be met, for whom, scope, limits, and exceptions. Include technical terms only when essential to understand or apply the rule; do not describe the implementation (endpoints, tables, classes, frameworks, or files) or invent details the person did not provide.",
+      'Short business-language title (max 200 characters); summarize the rule for a person, not the technical task or a ticket ID; in `create` it is required, and in `update`/`deprecate` omitting it keeps the current title; example: "Maximum discount per order".',
+    body: "Full rule text in business language (max 65536 characters): what must be met, for whom, scope, limits, and exceptions; include technical terms only when essential to understand or apply the rule, do not describe the implementation (endpoints, tables, classes, frameworks, or files), and do not invent details the person did not provide; it is required in `create` and `update` and optional as a reason in `deprecate`.",
     rationale:
-      "Business reason for the change: why it is proposed or what problem it solves, without turning it into a technical specification.",
-    owner: "Role or team accountable for the rule (for example, Sales or Finance), not a person or technical alias.",
-    tags: "Lowercase business tags to group the rule (for example, discounts, billing); do not use table, class, or repository names.",
+      "Business reason for the change (max 2000 characters): why it is proposed or what problem it solves, without turning it into a technical specification; optional.",
+    owner:
+      "Role or team accountable for the rule (for example, Sales or Finance), not a person or technical alias; max 120 characters, required in `create`, and in `update` omitting it keeps the current owner.",
+    tags: 'List of up to 30 lowercase business tags to group the rule (for example, `["discounts","billing"]`); do not use table, class, or repository names; in `update`, omitting it keeps the current tags.',
     scope:
-      "Business areas or domains where the rule applies (for example, sales, billing); describe business scope, not technical components.",
-    source: "Brief reference to the source business policy or document; do not paste code paths, logs, or credentials.",
+      'List of up to 30 business areas or domains where the rule applies (for example, `["sales","billing"]`); describe business scope, not technical components; in `update`, omitting it keeps the current scope.',
+    source:
+      "Brief reference to the source business policy or document (max 500 characters); do not paste code paths, logs, or credentials; optional, and in `update` omitting it keeps the current value.",
   },
 };
 
 export const EXPECTED_PROPOSE_DESCRIPTION_PHRASES: Readonly<Record<Locale, readonly string[]>> = {
   es: [
-    "Crea una propuesta pendiente para crear, actualizar o deprecar una regla de negocio, sin modificar el canon ni el ledger.",
-    "Úsala cuando la persona pida cambiar la memoria o cuando detectes un hueco; no la uses para editar reglas directamente ni para aprobar o rechazar.",
-    "Redacta `title`, `body` y `rationale` en lenguaje de negocio: qué debe cumplirse, para quién, alcance, límites y excepciones; incluye términos técnicos solo si son imprescindibles para entender o aplicar la regla y no describas la implementación (endpoints, tablas, clases, frameworks o archivos).",
-    "Si la persona no dio un detalle técnico, no lo inventes; si un término técnico es necesario, explícalo en lenguaje de negocio.",
-    "Después llama a `review_proposal`, muestra el resumen y el diff a la persona y pide confirmación antes de aprobar o rechazar.",
-    'Ejemplo: `{"kind":"create","rule_id":"REG-DESC-001","title":"Descuento máximo por pedido","owner":"Ventas","body":"El descuento manual no supera el 15 % del subtotal; los descuentos superiores requieren autorización de dirección comercial."}`',
+    "Crea una propuesta `pending` para crear (`create`), actualizar (`update`) o deprecar (`deprecate`) una regla de negocio sin modificar el canon ni el ledger",
+    "`language_warnings` no bloqueantes que no reescriben ni guardan la propuesta",
+    "Úsala cuando la persona pida añadir, cambiar o retirar una regla de negocio o cuando detectes un hueco en la memoria",
+    "No la uses para editar reglas o el ledger directamente ni para aprobar o rechazar",
+    "Redacta `title`, `body` y `rationale` en lenguaje de negocio",
+    "no describas la implementación (endpoints, tablas, clases, frameworks o archivos)",
+    "Después llama a `norma_review_proposal`",
+    'ejemplo de argumentos: `{"kind":"create","rule_id":"REG-DESC-001","title":"Descuento máximo por pedido","owner":"Ventas","body":"El descuento manual no supera el 15 % del subtotal"}`',
   ],
   "en-US": [
-    "Creates a pending proposal to create, update, or deprecate a business rule without modifying the canon or ledger.",
-    "Use it when the person asks to change memory or when you detect a gap; do not use it to edit rules directly or to approve or reject.",
-    "Write `title`, `body`, and `rationale` in business language: what must be met, for whom, scope, limits, and exceptions; include technical terms only when essential to understand or apply the rule, and do not describe the implementation (endpoints, tables, classes, frameworks, or files).",
-    "If the person did not provide a technical detail, do not invent it; if a technical term is essential, explain it in business language.",
-    "Then call `review_proposal`, show the summary and diff to the person, and ask for confirmation before approving or rejecting.",
-    'Example: `{"kind":"create","rule_id":"REG-DESC-001","title":"Maximum discount per order","owner":"Sales","body":"Manual discounts may not exceed 15% of the subtotal; higher discounts require authorization from commercial management."}`',
+    "Creates a `pending` proposal to create (`create`), update (`update`), or deprecate (`deprecate`) a business rule without modifying the canon or ledger",
+    "non-blocking `language_warnings` that do not rewrite or store the proposal",
+    "Use it when the person asks to add, change, or retire a business rule or when you detect a gap in memory",
+    "Do not use it for editing rules or the ledger directly or for approving or rejecting",
+    "Write `title`, `body`, and `rationale` in business language",
+    "do not describe the implementation (endpoints, tables, classes, frameworks, or files)",
+    "Then call `norma_review_proposal`",
+    'argument example: `{"kind":"create","rule_id":"REG-DISC-001","title":"Maximum discount per order","owner":"Sales","body":"Manual discounts do not exceed 15% of the subtotal"}`',
   ],
 };
 

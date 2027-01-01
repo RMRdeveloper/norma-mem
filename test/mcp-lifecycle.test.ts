@@ -42,7 +42,7 @@ async function assertSecondInitIsIdempotent(session: Awaited<ReturnType<typeof c
   const agentsBefore = readOptional(join(root, "AGENTS.md"));
   const readmeBefore = readOptional(join(root, "norma", "README.md"));
   const changesBefore = session.toolListChanges();
-  const second = await callToolJson<InitJson>(session, "init_project");
+  const second = await callToolJson<InitJson>(session, "norma_init_project");
   assert.equal(second.locale, "en-US");
   assert.equal(second.agents_updated, false);
   assert.deepEqual(second.created, []);
@@ -53,7 +53,7 @@ async function assertSecondInitIsIdempotent(session: Awaited<ReturnType<typeof c
   assert.equal(readOptional(join(root, "norma", "README.md")), readmeBefore);
 }
 
-test("server starts without project, shows only init_project, and switches to full mode in the same session", async (t) => {
+test("server starts without project, shows only norma_init_project, and switches to full mode in the same session", async (t) => {
   const root = makeTempDir("norma-mcp-init-");
   const session = await connectMcp({ cwd: root });
   t.after(async () => {
@@ -61,15 +61,15 @@ test("server starts without project, shows only init_project, and switches to fu
     rmSync(root, { recursive: true, force: true });
   });
   assert.match(session.client.getInstructions() ?? "", /memoria de lógica de negocio/u);
-  assert.deepEqual(await listToolNames(session), ["init_project"]);
-  const missing = await callToolError(session, "search", { query: "descuento" });
+  assert.deepEqual(await listToolNames(session), ["norma_init_project"]);
+  const missing = await callToolError(session, "norma_search_rules", { query: "descuento" });
   assert.match(missing, /^Error \[sin_proyecto\]:/u);
-  assert.match(missing, /init_project/u);
-  const missingCheck = await callToolError(session, "check");
+  assert.match(missing, /norma_init_project/u);
+  const missingCheck = await callToolError(session, "norma_check");
   assert.match(missingCheck, /^Error \[sin_proyecto\]:/u);
 
   const changed = session.waitForToolListChange();
-  const init = await callToolJson<InitJson>(session, "init_project", { locale: "en-US" });
+  const init = await callToolJson<InitJson>(session, "norma_init_project", { locale: "en-US" });
   await changed;
   assert.equal(init.ok, true);
   assert.equal(init.root, root);
@@ -83,21 +83,25 @@ test("server starts without project, shows only init_project, and switches to fu
   assert.equal(readFileSync(join(root, "norma", "ledger.jsonl"), "utf8"), "");
 
   const tools = await listToolDefinitions(session);
-  assert.equal(tools.length, 11);
-  assert.equal(tools.find((tool) => tool.name === "context")?.title, "Business context");
-  const notFound = await callToolJson<{ readonly not_found: boolean; readonly message: string }>(session, "search", {
-    query: "descuento",
-  });
+  assert.equal(tools.length, 10);
+  assert.equal(tools.find((tool) => tool.name === "norma_context")?.title, "Business context");
+  const notFound = await callToolJson<{ readonly not_found: boolean; readonly message: string }>(
+    session,
+    "norma_search_rules",
+    {
+      query: "descuento",
+    },
+  );
   assert.equal(notFound.not_found, true);
   assert.match(notFound.message, /There are no rules in memory/u);
-  const getError = await callToolError(session, "get", { id: "REG-NOPE-001" });
+  const getError = await callToolError(session, "norma_get_rule", { rule_id: "REG-NOPE-001" });
   assert.match(getError, /^Error \[regla_no_encontrada\]: Rule not found: REG-NOPE-001\./u);
 
   await assertSecondInitIsIdempotent(session, root);
   assert.equal(session.stderr(), "");
 });
 
-test("init_project on an existing workspace updates only config.locale and notifies on active language change", async (t) => {
+test("norma_init_project on an existing workspace updates only config.locale and notifies on active language change", async (t) => {
   const fixture = makeWorkspace({ locale: "es" });
   createApprovedRule(fixture.paths, "REG-KEEP-001", "Regla conservada", "Contenido conservado.");
   const before = readWorkspaceData(fixture.paths);
@@ -107,10 +111,10 @@ test("init_project on an existing workspace updates only config.locale and notif
     fixture.cleanup();
   });
   const initialTools = await listToolDefinitions(session);
-  assert.equal(initialTools.find((tool) => tool.name === "context")?.title, "Contexto de negocio");
+  assert.equal(initialTools.find((tool) => tool.name === "norma_context")?.title, "Contexto de negocio");
 
   const changed = session.waitForToolListChange();
-  const updated = await callToolJson<InitJson>(session, "init_project", { locale: "en-US" });
+  const updated = await callToolJson<InitJson>(session, "norma_init_project", { locale: "en-US" });
   await changed;
   assert.equal(updated.locale, "en-US");
   assert.match(updated.message, /^Norma project initialized\./u);
@@ -122,18 +126,18 @@ test("init_project on an existing workspace updates only config.locale and notif
   };
   assert.equal(config.locale, "en-US");
   const englishTools = await listToolDefinitions(session);
-  assert.equal(englishTools.find((tool) => tool.name === "context")?.title, "Business context");
+  assert.equal(englishTools.find((tool) => tool.name === "norma_context")?.title, "Business context");
 
-  const unchanged = await callToolJson<InitJson>(session, "init_project", { locale: "en-US" });
+  const unchanged = await callToolJson<InitJson>(session, "norma_init_project", { locale: "en-US" });
   assert.equal(unchanged.locale, "en-US");
   assert.equal(session.toolListChanges(), 1);
-  const noLocale = await callToolJson<InitJson>(session, "init_project", { agents: false });
+  const noLocale = await callToolJson<InitJson>(session, "norma_init_project", { agents: false });
   assert.equal(noLocale.locale, "en-US");
   assert.equal(noLocale.agents_updated, false);
   assert.equal(session.toolListChanges(), 1);
   assert.deepEqual(readWorkspaceData(fixture.paths), before);
 
-  const invalidLocale = await callToolError(session, "init_project", { locale: "fr" });
+  const invalidLocale = await callToolError(session, "norma_init_project", { locale: "fr" });
   assert.match(invalidLocale, /^Error \[validacion\]:/u);
   assert.equal(JSON.parse(readFileSync(join(fixture.root, "norma", "config.json"), "utf8")).locale, "en-US");
   assert.equal(session.toolListChanges(), 1);
@@ -153,13 +157,13 @@ test("MCP locale follows --lang > NORMA_LANG > config.locale and warns on invali
     fixture.cleanup();
   });
   assert.match(defaultSession.client.getInstructions() ?? "", /business logic memory/u);
-  assert.equal((await listToolDefinitions(defaultSession))[0]?.title, "Initialize project");
+  assert.equal((await listToolDefinitions(defaultSession))[0]?.title, "Business context");
   assert.match(flagSession.client.getInstructions() ?? "", /memoria de lógica de negocio/u);
-  assert.equal((await listToolDefinitions(flagSession))[0]?.title, "Inicializar proyecto");
+  assert.equal((await listToolDefinitions(flagSession))[0]?.title, "Contexto de negocio");
   assert.match(envSession.client.getInstructions() ?? "", /memoria de lógica de negocio/u);
-  assert.equal((await listToolDefinitions(envSession))[0]?.title, "Inicializar proyecto");
+  assert.equal((await listToolDefinitions(envSession))[0]?.title, "Contexto de negocio");
   assert.match(invalidEnvSession.stderr(), /NORMA_LANG="fr"/u);
-  assert.equal((await listToolDefinitions(invalidEnvSession))[0]?.title, "Initialize project");
+  assert.equal((await listToolDefinitions(invalidEnvSession))[0]?.title, "Business context");
 });
 
 test("workspace resolution is per call across child directories, --root, and NORMA_ROOT", async (t) => {
@@ -178,16 +182,16 @@ test("workspace resolution is per call across child directories, --root, and NOR
     parent.cleanup();
     rmSync(outside, { recursive: true, force: true });
   });
-  const childRule = await callToolJson<GetJson>(childSession, "get", { id: "REG-RES-001" });
-  assert.equal((await listToolNames(childSession)).length, 11);
+  const childRule = await callToolJson<GetJson>(childSession, "norma_get_rule", { rule_id: "REG-RES-001" });
+  assert.equal((await listToolNames(childSession)).length, 10);
   assert.equal(childRule.meta.id, "REG-RES-001");
   assert.equal(childRule.body, "Contenido compartido.");
-  const rootRule = await callToolJson<GetJson>(rootSession, "get", { id: "REG-RES-001" });
-  assert.equal((await listToolNames(rootSession)).length, 11);
+  const rootRule = await callToolJson<GetJson>(rootSession, "norma_get_rule", { rule_id: "REG-RES-001" });
+  assert.equal((await listToolNames(rootSession)).length, 10);
   assert.equal(rootRule.meta.id, "REG-RES-001");
   assert.equal(rootRule.body, "Contenido compartido.");
-  const envRule = await callToolJson<GetJson>(envSession, "get", { id: "REG-RES-001" });
-  assert.equal((await listToolNames(envSession)).length, 11);
+  const envRule = await callToolJson<GetJson>(envSession, "norma_get_rule", { rule_id: "REG-RES-001" });
+  assert.equal((await listToolNames(envSession)).length, 10);
   assert.equal(envRule.meta.id, "REG-RES-001");
   assert.equal(envRule.body, "Contenido compartido.");
 });
@@ -199,15 +203,15 @@ test("workspace initialized externally is detected without restarting the MCP se
     await externalSession.close();
     rmSync(empty, { recursive: true, force: true });
   });
-  assert.deepEqual(await listToolNames(externalSession), ["init_project"]);
+  assert.deepEqual(await listToolNames(externalSession), ["norma_init_project"]);
   const cliInit = runNorma(["init", "--lang", "en-US"], { cwd: empty });
   assert.equal(cliInit.status, 0, cliInit.stderr);
   const toolsAfter = await listToolDefinitions(externalSession);
-  assert.equal(toolsAfter.length, 11);
-  assert.equal(toolsAfter.find((tool) => tool.name === "context")?.title, "Business context");
+  assert.equal(toolsAfter.length, 10);
+  assert.equal(toolsAfter.find((tool) => tool.name === "norma_context")?.title, "Business context");
   const created = await callToolJson<{ readonly proposal_id: string; readonly file: string }>(
     externalSession,
-    "propose_change",
+    "norma_propose_change",
     {
       kind: "create",
       rule_id: "REG-EXT-001",
@@ -221,18 +225,18 @@ test("workspace initialized externally is detected without restarting the MCP se
   assert.ok(existsSync(join(empty, "norma", "proposals", "P-0001.md")));
 });
 
-test("AGENTS.md is untouched when init_project receives agents: false", async (t) => {
+test("AGENTS.md is untouched when norma_init_project receives agents: false", async (t) => {
   const root = makeTempDir("norma-mcp-noagents-");
   const session = await connectMcp({ cwd: root });
   t.after(async () => {
     await session.close();
     rmSync(root, { recursive: true, force: true });
   });
-  const created = await callToolJson<InitJson>(session, "init_project", { agents: false, locale: "es" });
+  const created = await callToolJson<InitJson>(session, "norma_init_project", { agents: false, locale: "es" });
   assert.equal(created.agents_updated, false);
   assert.equal(existsSync(join(root, "AGENTS.md")), false);
   assert.equal(existsSync(join(root, "norma", "config.json")), true);
-  const text = await callToolText(session, "check");
+  const text = await callToolText(session, "norma_check");
   assert.equal(JSON.parse(text).ok, true);
 });
 
@@ -244,9 +248,9 @@ test("config.json corruption makes non-check tools fail while check reports conf
     fixture.cleanup();
   });
   writeFileSync(join(fixture.root, "norma", "config.json"), "{ broken", "utf8");
-  const searchError = await callToolError(session, "search", { query: "factura" });
+  const searchError = await callToolError(session, "norma_search_rules", { query: "factura" });
   assert.match(searchError, /^Error \[config_invalida\]:/u);
-  const checkResult = await callTool(session, "check");
+  const checkResult = await callTool(session, "norma_check");
   assert.equal(checkResult.isError, false);
   const report = JSON.parse(toolText(checkResult)) as {
     readonly ok: boolean;

@@ -18,12 +18,7 @@ import type { McpMessages } from "#i18n/mcp-types.ts";
 
 export { LOCALE_WARNING_CODES, SUPPORTED_LOCALES, type Locale, type LocaleWarning, type LocaleWarningCode };
 export type { ContextMessages, SearchMessages };
-export type {
-  McpApproveDoneView,
-  McpMessages,
-  McpProposeChangeFieldMessages,
-  McpToolMessages,
-} from "#i18n/mcp-types.ts";
+export type * from "#i18n/mcp-types.ts";
 
 export type ErrorMessageKey = ErrorCodeKey;
 
@@ -38,6 +33,7 @@ export const ERROR_MESSAGE_KEY_BY_CODE: Readonly<Record<ErrorCode, ErrorMessageK
   [ERROR_CODES.proposalNotFound]: "proposalNotFound",
   [ERROR_CODES.proposalNotPending]: "proposalNotPending",
   [ERROR_CODES.confirmationRequired]: "confirmationRequired",
+  [ERROR_CODES.revisionRequired]: "revisionRequired",
   [ERROR_CODES.validation]: "validation",
   [ERROR_CODES.invalidRelation]: "invalidRelation",
   [ERROR_CODES.brokenRelation]: "brokenRelation",

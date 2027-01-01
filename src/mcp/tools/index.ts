@@ -5,15 +5,15 @@ import { listProposalsTool, proposeChangeTool, reviewProposalTool } from "#mcp/t
 import { checkTool, contextTool, getTool, listRulesTool, searchTool } from "#mcp/tools/query.ts";
 
 export const MCP_TOOL_DEFINITIONS: readonly McpToolDefinition[] = [
-  initProjectTool,
   contextTool,
   searchTool,
   getTool,
   listRulesTool,
-  listProposalsTool,
-  reviewProposalTool,
   proposeChangeTool,
+  reviewProposalTool,
+  listProposalsTool,
   approveProposalTool,
   rejectProposalTool,
   checkTool,
+  initProjectTool,
 ];

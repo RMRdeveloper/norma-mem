@@ -17,7 +17,7 @@ test("norma mcp warns about an invalid NORMA_LANG once in the active locale with
   });
 
   const englishTools = await listToolDefinitions(englishSession);
-  assert.equal(englishTools.find((tool) => tool.name === "context")?.title, "Business context");
+  assert.equal(englishTools.find((tool) => tool.name === "norma_context")?.title, "Business context");
   assert.match(englishSession.client.getInstructions() ?? "", /business logic memory/u);
   const englishWarning = englishSession.stderr();
   assert.equal(englishWarning, 'Warning: NORMA_LANG="fr" is not supported; using locale "en-US".\n');
@@ -25,6 +25,6 @@ test("norma mcp warns about an invalid NORMA_LANG once in the active locale with
   assert.equal(englishWarning.includes('locale "es"'), false);
 
   const spanishTools = await listToolDefinitions(spanishSession);
-  assert.equal(spanishTools.find((tool) => tool.name === "context")?.title, "Contexto de negocio");
+  assert.equal(spanishTools.find((tool) => tool.name === "norma_context")?.title, "Contexto de negocio");
   assert.equal(spanishSession.stderr(), 'Aviso: NORMA_LANG="fr" no está soportado; se usa el locale "es".\n');
 });

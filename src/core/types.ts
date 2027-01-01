@@ -1,8 +1,6 @@
 export const APP_NAME = "norma";
 export const APP_VERSION = "0.1.0";
-
 export const SUPPORTED_LOCALES = ["es", "en-US"] as const;
-
 export type Locale = (typeof SUPPORTED_LOCALES)[number];
 
 export const ERROR_CODES = {
@@ -12,6 +10,7 @@ export const ERROR_CODES = {
   proposalNotFound: "propuesta_no_encontrada",
   proposalNotPending: "propuesta_no_pendiente",
   confirmationRequired: "confirmacion_requerida",
+  revisionRequired: "revision_requerida",
   validation: "validacion",
   invalidRelation: "relacion_invalida",
   brokenRelation: "relacion_rota",
@@ -52,6 +51,10 @@ export const ERROR_PARAM_KEYS = {
   baseSha256: "base_sha256",
   currentSha256: "current_sha256",
   timeoutMs: "timeout_ms",
+  proposalId: "proposal_id",
+  ruleId: "rule_id",
+  example: "example",
+  profile: "profile",
 } as const;
 
 export type ErrorParamKey = (typeof ERROR_PARAM_KEYS)[keyof typeof ERROR_PARAM_KEYS];

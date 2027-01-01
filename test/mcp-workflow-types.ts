@@ -57,6 +57,7 @@ export interface ReviewResult {
     readonly body: string;
   };
   readonly diff?: string;
+  readonly review_token: string;
   readonly next_steps: readonly string[];
 }
 

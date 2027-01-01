@@ -41,7 +41,7 @@ async function createTechnicalProposal(
   fixture: WorkspaceFixture,
   before: WorkspaceData,
 ): Promise<{ readonly expectedWarnings: readonly ProposalLanguageWarning[]; readonly proposalPath: string }> {
-  const created = await callToolJson<CreatedJson>(session, "propose_change", {
+  const created = await callToolJson<CreatedJson>(session, "norma_propose_change", {
     kind: "create",
     rule_id: "REG-TEC-001",
     title: TECH_TITLE,
@@ -88,10 +88,10 @@ async function assertReviewKeepsFiles(
   fixture: WorkspaceFixture,
   expectedWarnings: readonly ProposalLanguageWarning[],
   proposalPath: string,
-): Promise<void> {
+): Promise<string> {
   const proposalHexBeforeReview = readFileSync(proposalPath).toString("hex");
   const ledgerHexBeforeReview = readFileSync(fixture.paths.ledgerPath).toString("hex");
-  const reviewed = await callToolJson<ReviewJson>(session, "review_proposal", { proposal_id: "P-0001" });
+  const reviewed = await callToolJson<ReviewJson>(session, "norma_review_proposal", { proposal_id: "P-0001" });
   assert.deepEqual(reviewed.language_warnings, expectedWarnings);
   assert.deepEqual(reviewed.next_steps, [
     ...getMessages(locale).mcp.review.nextSteps,
@@ -105,19 +105,25 @@ async function assertReviewKeepsFiles(
   assert.equal(Object.hasOwn(reviewed, "current_rule"), false);
   assert.equal(readFileSync(proposalPath).toString("hex"), proposalHexBeforeReview);
   assert.equal(readFileSync(fixture.paths.ledgerPath).toString("hex"), ledgerHexBeforeReview);
-  const check = await callToolJson<CheckJson>(session, "check");
+  const check = await callToolJson<CheckJson>(session, "norma_check");
   assert.equal(check.ok, true);
   assert.deepEqual(check.errors, []);
   assert.deepEqual(check.warnings, []);
   assert.equal(readFileSync(proposalPath).toString("hex"), proposalHexBeforeReview);
   assert.equal(readFileSync(fixture.paths.ledgerPath).toString("hex"), ledgerHexBeforeReview);
+  assert.match(reviewed.review_token ?? "", /^[0-9a-f]{64}$/u);
+  return reviewed.review_token ?? "";
 }
 
-async function assertApprovalPreservesTechnicalText(session: McpSession, fixture: WorkspaceFixture): Promise<void> {
+async function assertApprovalPreservesTechnicalText(
+  session: McpSession,
+  fixture: WorkspaceFixture,
+  reviewToken: string,
+): Promise<void> {
   const approved = await callToolJson<{ readonly status: string; readonly rule_id: string }>(
     session,
-    "approve_proposal",
-    { proposal_id: "P-0001", approved_by: "Ana Pérez", confirm: true },
+    "norma_approve_proposal",
+    { proposal_id: "P-0001", approved_by: "Ana Pérez", review_token: reviewToken, confirm: true },
   );
   assert.equal(approved.status, "approved");
   assert.equal(approved.rule_id, "REG-TEC-001");
@@ -126,14 +132,14 @@ async function assertApprovalPreservesTechnicalText(session: McpSession, fixture
   assert.equal(rule.title, TECH_TITLE);
   assert.equal(rule.body, TECH_BODY);
   assert.equal(ruleText.includes("language_warnings"), false);
-  const check = await callToolJson<CheckJson>(session, "check");
+  const check = await callToolJson<CheckJson>(session, "norma_check");
   assert.equal(check.ok, true);
   assert.deepEqual(check.errors, []);
   assert.deepEqual(check.warnings, []);
 }
 
 async function assertCleanProposalHasNoWarnings(locale: Locale, session: McpSession): Promise<void> {
-  const clean = await callToolJson<CreatedJson>(session, "propose_change", {
+  const clean = await callToolJson<CreatedJson>(session, "norma_propose_change", {
     kind: "create",
     rule_id: "REG-LIMP-001",
     title: CLEAN_TITLE,
@@ -147,7 +153,7 @@ async function assertCleanProposalHasNoWarnings(locale: Locale, session: McpSess
   assert.equal(clean.proposal_id, "P-0002");
   assert.equal(clean.status, "pending");
   assert.equal(Object.hasOwn(clean, "language_warnings"), false);
-  const review = await callToolJson<ReviewJson>(session, "review_proposal", { proposal_id: "P-0002" });
+  const review = await callToolJson<ReviewJson>(session, "norma_review_proposal", { proposal_id: "P-0002" });
   assert.equal(Object.hasOwn(review, "language_warnings"), false);
   assert.deepEqual(review.next_steps, getMessages(locale).mcp.review.nextSteps);
   assert.equal(review.next_steps.includes(EXPECTED_LANGUAGE_NEXT_STEP[locale]), false);
@@ -159,8 +165,8 @@ async function runLanguageFlow(locale: Locale): Promise<void> {
   try {
     const before = readWorkspaceData(fixture.paths);
     const { expectedWarnings, proposalPath } = await createTechnicalProposal(session, fixture, before);
-    await assertReviewKeepsFiles(locale, session, fixture, expectedWarnings, proposalPath);
-    await assertApprovalPreservesTechnicalText(session, fixture);
+    const reviewToken = await assertReviewKeepsFiles(locale, session, fixture, expectedWarnings, proposalPath);
+    await assertApprovalPreservesTechnicalText(session, fixture, reviewToken);
     await assertCleanProposalHasNoWarnings(locale, session);
   } finally {
     await session.close();
@@ -168,10 +174,10 @@ async function runLanguageFlow(locale: Locale): Promise<void> {
   }
 }
 
-test("propose_change and review_proposal warn without blocking or rewriting proposals in es", async () => {
+test("norma_propose_change and norma_review_proposal warn without blocking or rewriting proposals in es", async () => {
   await runLanguageFlow("es");
 });
 
-test("propose_change and review_proposal warn without blocking or rewriting proposals in en-US", async () => {
+test("norma_propose_change and norma_review_proposal warn without blocking or rewriting proposals in en-US", async () => {
   await runLanguageFlow("en-US");
 });

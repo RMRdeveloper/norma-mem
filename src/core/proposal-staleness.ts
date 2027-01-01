@@ -11,6 +11,7 @@ interface StaleConflictInput {
 function staleProposalError(proposal: Proposal, currentRule: Rule, reason: string): NormaError {
   return new NormaError(ERROR_CODES.staleProposal, {
     [ERROR_PARAM_KEYS.id]: proposal.id,
+    [ERROR_PARAM_KEYS.ruleId]: proposal.rule_id,
     [ERROR_PARAM_KEYS.reason]: reason,
     ...(proposal.base_version === undefined ? {} : { [ERROR_PARAM_KEYS.baseVersion]: proposal.base_version }),
     ...(proposal.base_sha256 === undefined ? {} : { [ERROR_PARAM_KEYS.baseSha256]: proposal.base_sha256 }),

@@ -15,7 +15,7 @@ import {
 } from "./proposal-language-expectations.ts";
 
 function findProposeTool(tools: readonly ListedTool[]): ListedTool {
-  const propose = tools.find((tool) => tool.name === "propose_change");
+  const propose = tools.find((tool) => tool.name === "norma_propose_change");
   assert.ok(propose !== undefined);
   return propose;
 }
@@ -25,7 +25,7 @@ function assertProposeDescription(locale: Locale, propose: ListedTool): void {
   for (const phrase of EXPECTED_PROPOSE_DESCRIPTION_PHRASES[locale]) {
     assert.equal(description.includes(phrase), true, `${locale}: ${phrase}`);
   }
-  assert.equal(description.includes("norma_review_proposal"), false);
+  assert.equal(description.includes("norma_review_proposal"), true);
 }
 
 function assertParameterDescriptions(locale: Locale, propose: ListedTool): void {
@@ -75,7 +75,7 @@ function assertLocalizedSchemaParity(esPropose: ListedTool, enPropose: ListedToo
   assert.notEqual(esRelationProperties["target"]?.description, enRelationProperties["target"]?.description);
 }
 
-test("tools/list publishes localized propose_change descriptions and parameter descriptions", async (t) => {
+test("tools/list publishes localized norma_propose_change descriptions and parameter descriptions", async (t) => {
   const spanish = makeWorkspace({ locale: "es" });
   const english = makeWorkspace({ locale: "en-US" });
   const esSession = await connectMcp({ cwd: spanish.root });

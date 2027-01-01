@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { MCP_TOOL_NAMES } from "#core/mcp-contract.ts";
+import { MCP_WORKSPACE_TOOLS } from "#core/mcp-contract.ts";
 
 import { makeCliWorkspace, parseJson, runNorma } from "./cli-helpers.ts";
 import { mcpCheckReport, runCliCheckJson, withMcp } from "./f7-helpers.ts";
@@ -91,11 +91,11 @@ function assertCliSharedRuleVisible(root: string, repos: ThreeRepos): void {
 async function assertMcpFromChildAndRoot(root: string, repos: ThreeRepos, outside: string): Promise<void> {
   const [api] = repos;
   await withMcp({ cwd: api.src }, async (session) => {
-    assert.deepEqual(await listToolNames(session), [...MCP_TOOL_NAMES]);
-    const got = await callToolJson<GetJson>(session, "get", { id: "REG-MULTI-001" });
+    assert.deepEqual(await listToolNames(session), [...MCP_WORKSPACE_TOOLS]);
+    const got = await callToolJson<GetJson>(session, "norma_get_rule", { rule_id: "REG-MULTI-001" });
     assert.equal(got.meta.version, 2);
     assert.equal(got.body, "Contenido compartido actualizado.");
-    const created = await callToolJson<ProposalJson>(session, "propose_change", {
+    const created = await callToolJson<ProposalJson>(session, "norma_propose_change", {
       kind: "create",
       rule_id: "REG-MULTI-002",
       title: "Regla del hijo",
@@ -103,10 +103,18 @@ async function assertMcpFromChildAndRoot(root: string, repos: ThreeRepos, outsid
       body: "Creada desde el repo hijo.",
     });
     assert.equal(created.proposal_id, "P-0003");
+    const reviewed = await callToolJson<{ readonly review_token: string }>(session, "norma_review_proposal", {
+      proposal_id: "P-0003",
+    });
     const approved = await callToolJson<{ readonly ledger_seq: number; readonly rule_version: number }>(
       session,
-      "approve_proposal",
-      { proposal_id: "P-0003", approved_by: "Ana Pérez", confirm: true },
+      "norma_approve_proposal",
+      {
+        proposal_id: "P-0003",
+        approved_by: "Ana Pérez",
+        review_token: reviewed.review_token,
+        confirm: true,
+      },
     );
     assert.deepEqual({ seq: approved.ledger_seq, version: approved.rule_version }, { seq: 3, version: 1 });
     const mcpReport = await mcpCheckReport(session);
@@ -122,9 +130,9 @@ async function assertMcpFromChildAndRoot(root: string, repos: ThreeRepos, outsid
     });
   });
   await withMcp({ cwd: outside, args: ["--root", root] }, async (session) => {
-    assert.deepEqual(await listToolNames(session), [...MCP_TOOL_NAMES]);
-    const first = await callToolJson<GetJson>(session, "get", { id: "REG-MULTI-001" });
-    const second = await callToolJson<GetJson>(session, "get", { id: "REG-MULTI-002" });
+    assert.deepEqual(await listToolNames(session), [...MCP_WORKSPACE_TOOLS]);
+    const first = await callToolJson<GetJson>(session, "norma_get_rule", { rule_id: "REG-MULTI-001" });
+    const second = await callToolJson<GetJson>(session, "norma_get_rule", { rule_id: "REG-MULTI-002" });
     assert.equal(first.meta.version, 2);
     assert.equal(second.body, "Creada desde el repo hijo.");
   });

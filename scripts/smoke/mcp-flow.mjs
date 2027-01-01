@@ -61,7 +61,7 @@ function sessionRequests(locale) {
   ];
 }
 
-function workflowRequests(locale) {
+function proposeAndReviewRequests(locale) {
   const fixture = LOCALE_FIXTURES[locale];
   return [
     toolCall({
@@ -81,10 +81,27 @@ function workflowRequests(locale) {
       name: TOOL_NAMES.REVIEW_PROPOSAL,
       args: { proposal_id: PROPOSAL_ID },
     }),
+  ];
+}
+
+function decisionAndCheckRequests(locale, reviewToken) {
+  const fixture = LOCALE_FIXTURES[locale];
+  return [
+    {
+      jsonrpc: JSON_RPC_VERSION,
+      id: 1,
+      method: MCP_METHODS.INITIALIZE,
+      params: {
+        protocolVersion: MCP_PROTOCOL_VERSION,
+        capabilities: {},
+        clientInfo: CLIENT_INFO,
+      },
+    },
+    { jsonrpc: JSON_RPC_VERSION, method: MCP_METHODS.INITIALIZED_NOTIFICATION },
     toolCall({
       id: 7,
       name: TOOL_NAMES.APPROVE_PROPOSAL,
-      args: { proposal_id: PROPOSAL_ID, approved_by: APPROVER, confirm: true },
+      args: { proposal_id: PROPOSAL_ID, approved_by: APPROVER, review_token: reviewToken, confirm: true },
     }),
     toolCall({ id: 8, name: TOOL_NAMES.SEARCH, args: { query: fixture.query } }),
     toolCall({ id: 9, name: TOOL_NAMES.CONTEXT, args: { task: fixture.query } }),
@@ -92,8 +109,8 @@ function workflowRequests(locale) {
   ];
 }
 
-function buildMcpRequests(locale) {
-  return [...sessionRequests(locale), ...workflowRequests(locale)].map((request) => JSON.stringify(request));
+function buildRequests(requests) {
+  return requests.map((request) => JSON.stringify(request));
 }
 
 function parseMcpFrames(stdout, locale) {
@@ -146,7 +163,10 @@ function assertProjectInitialized({ frames, workDir, locale }) {
   assert.equal(readWorkspaceLocale(workDir), locale);
   const afterInit = frames.get(4);
   assert.ok(afterInit !== undefined, `Missing post-init tools/list response for ${locale}`);
-  assert.deepEqual(afterInit.result.tools.map((tool) => tool.name).toSorted(), [...REQUIRED_TOOLS].toSorted());
+  assert.deepEqual(
+    afterInit.result.tools.map((tool) => tool.name),
+    [...REQUIRED_TOOLS],
+  );
 }
 
 function assertProposalCreated({ frames, locale }) {
@@ -168,6 +188,8 @@ function assertProposalReviewed({ frames, locale }) {
   assert.equal(reviewed.proposal.id, PROPOSAL_ID);
   assert.equal(reviewed.proposal.status, PROPOSAL_STATUS.PENDING);
   assert.ok(Array.isArray(reviewed.next_steps) && reviewed.next_steps.length > 0);
+  assert.match(reviewed.review_token, /^[0-9a-f]{64}$/u);
+  return reviewed.review_token;
 }
 
 function assertProposalApproved({ frames, locale }) {
@@ -215,21 +237,32 @@ function assertMcpCheckClean({ frames, locale }) {
 export function smokeMcpLocale({ binaryPath, workRoot, env, locale }) {
   const workDir = join(workRoot, `mcp-${locale}`);
   mkdirSync(workDir);
-  const stdout = expectSuccess(
+  const firstPhase = expectSuccess(
     runBinary({
       binaryPath,
       args: ["mcp"],
       cwd: workDir,
       env,
-      input: `${buildMcpRequests(locale).join("\n")}\n`,
+      input: `${buildRequests([...sessionRequests(locale), ...proposeAndReviewRequests(locale)]).join("\n")}\n`,
     }),
     `MCP session (${locale})`,
   );
-  const frames = parseMcpFrames(stdout, locale);
-  assertSessionReady({ frames, locale });
-  assertProjectInitialized({ frames, workDir, locale });
-  assertProposalCreated({ frames, locale });
-  assertProposalReviewed({ frames, locale });
+  const firstFrames = parseMcpFrames(firstPhase, locale);
+  assertSessionReady({ frames: firstFrames, locale });
+  assertProjectInitialized({ frames: firstFrames, workDir, locale });
+  assertProposalCreated({ frames: firstFrames, locale });
+  const reviewToken = assertProposalReviewed({ frames: firstFrames, locale });
+  const secondPhase = expectSuccess(
+    runBinary({
+      binaryPath,
+      args: ["mcp"],
+      cwd: workDir,
+      env,
+      input: `${buildRequests(decisionAndCheckRequests(locale, reviewToken)).join("\n")}\n`,
+    }),
+    `MCP decision session (${locale})`,
+  );
+  const frames = parseMcpFrames(secondPhase, locale);
   assertProposalApproved({ frames, locale });
   assertSearchFound({ frames, locale });
   assertContextIncludesRule({ frames, locale });

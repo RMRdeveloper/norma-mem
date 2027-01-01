@@ -4,14 +4,16 @@ import { defaultDeps, type Deps } from "#core/deps.ts";
 import { buildLedgerEntry, serializeLedgerEntry } from "#core/ledger.ts";
 import { proposalToMarkdown } from "#core/proposal-format.ts";
 import {
+  findCurrentRule,
   loadPendingProposal,
   markProposalDecided,
   normalizeDecisionNote,
   validateActor,
+  verifyReviewToken,
   verifySnapshotLedger,
 } from "#core/proposal-shared.ts";
 import type { RejectProposalInput, RejectProposalResult } from "#core/proposals-types.ts";
-import { ok, type Result } from "#core/result.ts";
+import { err, ok, type Result } from "#core/result.ts";
 import { LIMITS, type Proposal, type WorkspacePaths } from "#core/types.ts";
 
 interface RejectIdentity {
@@ -98,6 +100,10 @@ function rejectUnderLock(
     return pending;
   }
   const { proposal, snapshot } = pending.value;
+  const tokenError = verifyReviewToken(proposal, findCurrentRule(snapshot, proposal), input.reviewToken);
+  if (tokenError !== undefined) {
+    return err(tokenError);
+  }
   const ledger = verifySnapshotLedger(snapshot);
   if (!ledger.ok) {
     return ledger;

@@ -4,13 +4,14 @@ import { proposalFileName } from "#core/ids.ts";
 import { PROPOSALS_RELATIVE_DIR } from "#core/layout.ts";
 import { MCP_TOOL_LIMITS } from "#core/mcp-contract.ts";
 import { detectProposalLanguageWarnings, type ProposalLanguageInput } from "#core/proposal-language.ts";
+import { computeReviewToken } from "#core/proposal-review-token.ts";
 import { createProposal, listProposals, resolveAuthor, reviewProposal } from "#core/proposals.ts";
 import type { CreateProposalInput, ReviewProposalResult } from "#core/proposals.ts";
 import { ok } from "#core/result.ts";
 import type { Proposal } from "#core/types.ts";
 import type { McpMessages } from "#i18n/mcp-types.ts";
 import { defineTool, type McpToolDefinition } from "#mcp/definition.ts";
-import { listProposalsSchema, proposeChangeSchemaFor, reviewProposalSchema } from "#mcp/schemas.ts";
+import { listProposalsSchemaFor, proposeChangeSchemaFor, reviewProposalSchemaFor } from "#mcp/schemas.ts";
 import type { ToolCallContext } from "#mcp/types.ts";
 import { proposalSummaryToMcpJson, reviewResultToMcpJson } from "#mcp/views.ts";
 
@@ -85,8 +86,8 @@ function createProposalInput(context: ToolCallContext, args: ProposeChangeArgs):
 }
 
 export const listProposalsTool: McpToolDefinition = defineTool(
-  "list_proposals",
-  listProposalsSchema,
+  "norma_list_proposals",
+  (messages) => listProposalsSchemaFor(messages.parameters.listProposals),
   (context, args) => {
     const listed = listProposals(context.paths, {
       status: args.status ?? "pending",
@@ -106,8 +107,8 @@ export const listProposalsTool: McpToolDefinition = defineTool(
 );
 
 export const reviewProposalTool: McpToolDefinition = defineTool(
-  "review_proposal",
-  reviewProposalSchema,
+  "norma_review_proposal",
+  (messages) => reviewProposalSchemaFor(messages.parameters.reviewProposal),
   (context, args) => {
     const reviewed = reviewProposal(context.paths, {
       proposalId: args.proposal_id,
@@ -124,15 +125,19 @@ export const reviewProposalTool: McpToolDefinition = defineTool(
       warnings.length === 0
         ? context.messages.mcp.review.nextSteps
         : [...context.messages.mcp.review.nextSteps, context.messages.mcp.review.languageNextStep];
+    const reviewToken = computeReviewToken({
+      proposal: reviewed.value.proposal,
+      currentRule: reviewed.value.currentRule ?? null,
+    });
     return ok({
       kind: "json",
-      value: reviewResultToMcpJson(reviewed.value, nextSteps, warnings),
+      value: reviewResultToMcpJson(reviewed.value, reviewToken, nextSteps, warnings),
     });
   },
 );
 
 export const proposeChangeTool: McpToolDefinition = defineTool(
-  "propose_change",
+  "norma_propose_change",
   proposeChangeSchema,
   (context, args) => {
     const created = createProposal(context.paths, createProposalInput(context, args), context.runtime.deps);

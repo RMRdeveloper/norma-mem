@@ -22,10 +22,16 @@ test("stale proposal messages are actionable in Spanish and English", () => {
   const english = formatError("en-US", versionMismatch);
   assert.match(spanish, /^Error \[propuesta_desactualizada\]: La propuesta P-0002 está desactualizada/u);
   assert.match(spanish, /v2 y la propuesta se creó sobre v1/u);
-  assert.match(spanish, /No se aplicó nada; revisa la regla actual y crea una nueva propuesta\.$/u);
+  assert.match(
+    spanish,
+    /No se aplicó nada; llama a `norma_get_rule` con `\{"rule_id":"REG-FAC-001"\}` para revisar la regla actual y crea una nueva propuesta con `norma_propose_change`\.$/u,
+  );
   assert.match(english, /^Error \[propuesta_desactualizada\]: Proposal P-0002 is stale/u);
   assert.match(english, /v2 and the proposal was created against v1/u);
-  assert.match(english, /Nothing was applied; review the current rule and create a new proposal\.$/u);
+  assert.match(
+    english,
+    /Nothing was applied; call `norma_get_rule` with `\{"rule_id":"REG-FAC-001"\}` to review the current rule and create a new proposal with `norma_propose_change`\.$/u,
+  );
   const baseMissing = new NormaError(ERROR_CODES.staleProposal, {
     id: "P-0003",
     reason: STALE_REASONS.baseMissing,

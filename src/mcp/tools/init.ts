@@ -5,11 +5,12 @@ import { isLocale, resolveLocale } from "#core/locale.ts";
 import { ok } from "#core/result.ts";
 import { ENV_VARS, type Locale } from "#core/types.ts";
 import { getMessages } from "#i18n/index.ts";
+import type { McpMessages } from "#i18n/mcp-types.ts";
 import { defineTool, type McpToolDefinition } from "#mcp/definition.ts";
-import { initProjectSchema } from "#mcp/schemas.ts";
+import { initProjectSchemaFor } from "#mcp/schemas.ts";
 import type { ToolCallContext, ToolPayload } from "#mcp/types.ts";
 
-type InitProjectArgs = z.infer<typeof initProjectSchema>;
+type InitProjectArgs = z.infer<ReturnType<typeof initProjectSchemaFor>>;
 
 function buildInitProjectInput(context: ToolCallContext, args: InitProjectArgs): InitProjectInput {
   const explicitLocale = args.locale;
@@ -58,4 +59,12 @@ function handleInitProject(context: ToolCallContext, args: InitProjectArgs) {
   return ok(initProjectPayload(context, outcome.value));
 }
 
-export const initProjectTool: McpToolDefinition = defineTool("init_project", initProjectSchema, handleInitProject);
+function initProjectSchema(messages: McpMessages) {
+  return initProjectSchemaFor(messages.parameters.initProject);
+}
+
+export const initProjectTool: McpToolDefinition = defineTool(
+  "norma_init_project",
+  initProjectSchema,
+  handleInitProject,
+);

@@ -5,10 +5,12 @@ import { ruleRelativePath } from "#core/ids.ts";
 import { buildLedgerEntry, serializeLedgerEntry, sha256Hex, type LedgerEntry } from "#core/ledger.ts";
 import { proposalToMarkdown } from "#core/proposal-format.ts";
 import {
+  findCurrentRule,
   loadPendingProposal,
   markProposalDecided,
   normalizeDecisionNote,
   validateActor,
+  verifyReviewToken,
   verifySnapshotLedger,
 } from "#core/proposal-shared.ts";
 import { findStaleConflict } from "#core/proposal-staleness.ts";
@@ -215,11 +217,15 @@ function approveUnderLock(
     return pending;
   }
   const { proposal, snapshot } = pending.value;
+  const tokenError = verifyReviewToken(proposal, findCurrentRule(snapshot, proposal), input.reviewToken);
+  if (tokenError !== undefined) {
+    return err(tokenError);
+  }
   const ledger = verifySnapshotLedger(snapshot);
   if (!ledger.ok) {
     return ledger;
   }
-  const currentRule = snapshot.rules.find((rule) => rule.id === proposal.rule_id) ?? null;
+  const currentRule = findCurrentRule(snapshot, proposal);
   const existingRuleIds = new Set(snapshot.rules.map((rule) => rule.id));
   const plan = buildApprovedPlan({
     ctx: { paths, deps },

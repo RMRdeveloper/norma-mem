@@ -2,13 +2,20 @@ import type { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { CallToolRequestSchema, ListToolsRequestSchema, type CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 
 import { workspacePaths } from "#core/config.ts";
-import { isMcpToolName, isToolInProfile, visibleToolsForProfile, type McpToolName } from "#core/mcp-contract.ts";
+import {
+  MCP_INIT_TOOL,
+  MCP_TOOL_ANNOTATIONS,
+  isMcpToolName,
+  isToolInProfile,
+  visibleToolsForProfile,
+  type McpToolName,
+} from "#core/mcp-contract.ts";
 import { NormaError } from "#core/result.ts";
 import { ENV_VARS, ERROR_CODES, ERROR_PARAM_KEYS } from "#core/types.ts";
 import { getMessages } from "#i18n/index.ts";
 import type { Locale } from "#i18n/types.ts";
 import type { McpToolDefinition } from "#mcp/definition.ts";
-import { toMcpErrorResult, toMcpSuccessResult } from "#mcp/errors.ts";
+import { enrichMcpError, toMcpErrorResult, toMcpSuccessResult } from "#mcp/errors.ts";
 import { schemaToJsonSchema } from "#mcp/schemas.ts";
 import { MCP_TOOL_DEFINITIONS } from "#mcp/tools/index.ts";
 import type { McpRuntime, ToolCallContext, WorkspaceState } from "#mcp/types.ts";
@@ -47,8 +54,11 @@ function internalError(error: unknown, runtime: McpRuntime): NormaError {
   return new NormaError(ERROR_CODES.internal, {}, { cause: error });
 }
 
-function toolUnavailableError(name: string): NormaError {
-  return new NormaError(ERROR_CODES.toolUnavailable, { [ERROR_PARAM_KEYS.tool]: name });
+function toolUnavailableError(name: string, profile: string): NormaError {
+  return new NormaError(ERROR_CODES.toolUnavailable, {
+    [ERROR_PARAM_KEYS.tool]: name,
+    [ERROR_PARAM_KEYS.profile]: profile,
+  });
 }
 
 async function notifyToolListChange({
@@ -72,8 +82,8 @@ async function notifyToolListChange({
 }
 
 function toolPreconditionError(definition: McpToolDefinition, state: WorkspaceState): NormaError | undefined {
-  const isInit = definition.name === "init_project";
-  const isCheck = definition.name === "check";
+  const isInit = definition.name === MCP_INIT_TOOL;
+  const isCheck = definition.name === "norma_check";
   if (!isInit && state.paths === undefined) {
     return new NormaError(ERROR_CODES.projectNotFound, { [ERROR_PARAM_KEYS.start]: state.startDir });
   }
@@ -98,19 +108,19 @@ async function invokeTool({ server, runtime, definitions, name, rawArgs }: ToolC
   const beforeState = locateWorkspace(runtime);
   const beforeLocale = activeLocale(beforeState, runtime);
   if (definition === undefined || !isToolInProfile(runtime.profile, definition.name)) {
-    return toMcpErrorResult(beforeLocale, toolUnavailableError(name));
+    return toMcpErrorResult(beforeLocale, toolUnavailableError(name, runtime.profile));
   }
   const preconditionError = toolPreconditionError(definition, beforeState);
   if (preconditionError !== undefined) {
-    return toMcpErrorResult(beforeLocale, preconditionError);
+    return toMcpErrorResult(beforeLocale, enrichMcpError(preconditionError, definition.name));
   }
   const context = buildToolCallContext(runtime, beforeState, beforeLocale);
   try {
     const outcome = definition.invoke(context, rawArgs);
     if (!outcome.ok) {
-      return toMcpErrorResult(beforeLocale, outcome.error);
+      return toMcpErrorResult(beforeLocale, enrichMcpError(outcome.error, definition.name));
     }
-    if (definition.name === "init_project") {
+    if (definition.name === MCP_INIT_TOOL) {
       await notifyToolListChange({ server, runtime, beforeState, beforeLocale });
     }
     return toMcpSuccessResult(outcome.value);
@@ -135,6 +145,7 @@ function listTools(runtime: McpRuntime, definitions: ReadonlyMap<McpToolName, Mc
       title: text.title,
       description: text.description,
       inputSchema: schemaToJsonSchema(definition.schemaFor(mcpMessages)),
+      annotations: { ...MCP_TOOL_ANNOTATIONS[name] },
     };
   });
 }

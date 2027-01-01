@@ -20,7 +20,7 @@ function assertLanguageWarnings(value: CreatedJson | ReviewJson, expected: reado
   assert.deepEqual(value.language_warnings, expected);
 }
 
-test("deprecate ignores the inherited technical title on propose_change and review_proposal", async (t) => {
+test("deprecate ignores the inherited technical title on norma_propose_change and norma_review_proposal", async (t) => {
   const fixture = makeWorkspace({ locale: "es" });
   createApprovedRule(
     fixture.paths,
@@ -34,7 +34,7 @@ test("deprecate ignores the inherited technical title on propose_change and revi
     fixture.cleanup();
   });
 
-  const omitted = await callToolJson<CreatedJson>(session, "propose_change", {
+  const omitted = await callToolJson<CreatedJson>(session, "norma_propose_change", {
     kind: "deprecate",
     rule_id: "REG-DEP-001",
     body: "La regla deja de aplicarse porque la política comercial cambió.",
@@ -42,14 +42,14 @@ test("deprecate ignores the inherited technical title on propose_change and revi
   });
   assert.equal(omitted.proposal_id, "P-0002");
   assertNoLanguageWarnings(omitted);
-  const omittedReview = await callToolJson<ReviewJson>(session, "review_proposal", { proposal_id: "P-0002" });
+  const omittedReview = await callToolJson<ReviewJson>(session, "norma_review_proposal", { proposal_id: "P-0002" });
   assert.equal(omittedReview.proposal.title, "Endpoint de descuentos");
   assert.equal(omittedReview.proposal.body, "La regla deja de aplicarse porque la política comercial cambió.");
   assert.equal(omittedReview.proposal.rationale, "Alinea la memoria con la política vigente.");
   assertNoLanguageWarnings(omittedReview);
   assert.deepEqual(omittedReview.next_steps, BASE_NEXT_STEPS);
 
-  const supplied = await callToolJson<CreatedJson>(session, "propose_change", {
+  const supplied = await callToolJson<CreatedJson>(session, "norma_propose_change", {
     kind: "deprecate",
     rule_id: "REG-DEP-001",
     title: "Endpoint de facturación",
@@ -58,13 +58,13 @@ test("deprecate ignores the inherited technical title on propose_change and revi
   });
   assert.equal(supplied.proposal_id, "P-0003");
   assertNoLanguageWarnings(supplied);
-  const suppliedReview = await callToolJson<ReviewJson>(session, "review_proposal", { proposal_id: "P-0003" });
+  const suppliedReview = await callToolJson<ReviewJson>(session, "norma_review_proposal", { proposal_id: "P-0003" });
   assert.equal(suppliedReview.proposal.title, "Endpoint de descuentos");
   assertNoLanguageWarnings(suppliedReview);
   assert.deepEqual(suppliedReview.next_steps, BASE_NEXT_STEPS);
 });
 
-test("update without title ignores the inherited technical title on propose_change and review_proposal", async (t) => {
+test("update without title ignores the inherited technical title on norma_propose_change and norma_review_proposal", async (t) => {
   const fixture = makeWorkspace({ locale: "es" });
   createApprovedRule(fixture.paths, "REG-UPD-001", "Endpoint de facturación", "Las facturas se revisan cada mes.");
   const session = await connectMcp({ cwd: fixture.root });
@@ -73,7 +73,7 @@ test("update without title ignores the inherited technical title on propose_chan
     fixture.cleanup();
   });
 
-  const created = await callToolJson<CreatedJson>(session, "propose_change", {
+  const created = await callToolJson<CreatedJson>(session, "norma_propose_change", {
     kind: "update",
     rule_id: "REG-UPD-001",
     body: "Las facturas se revisan cada semana.",
@@ -81,7 +81,7 @@ test("update without title ignores the inherited technical title on propose_chan
   });
   assert.equal(created.proposal_id, "P-0002");
   assertNoLanguageWarnings(created);
-  const reviewed = await callToolJson<ReviewJson>(session, "review_proposal", { proposal_id: "P-0002" });
+  const reviewed = await callToolJson<ReviewJson>(session, "norma_review_proposal", { proposal_id: "P-0002" });
   assert.equal(reviewed.proposal.title, "Endpoint de facturación");
   assert.equal(reviewed.proposal.body, "Las facturas se revisan cada semana.");
   assert.equal(reviewed.proposal.rationale, "Ajusta la frecuencia de revisión.");
@@ -90,7 +90,7 @@ test("update without title ignores the inherited technical title on propose_chan
   assert.deepEqual(reviewed.next_steps, BASE_NEXT_STEPS);
 });
 
-test("update with an authored technical title still warns on propose_change and review_proposal", async (t) => {
+test("update with an authored technical title still warns on norma_propose_change and norma_review_proposal", async (t) => {
   const fixture = makeWorkspace({ locale: "es" });
   createApprovedRule(fixture.paths, "REG-UPD-002", "Reglas de cobro", "Los cobros se revisan cada mes.");
   const session = await connectMcp({ cwd: fixture.root });
@@ -100,7 +100,7 @@ test("update with an authored technical title still warns on propose_change and 
   });
   const expected: readonly ProposalLanguageWarning[] = [{ code: "technical_term", field: "title", term: "Endpoint" }];
 
-  const created = await callToolJson<CreatedJson>(session, "propose_change", {
+  const created = await callToolJson<CreatedJson>(session, "norma_propose_change", {
     kind: "update",
     rule_id: "REG-UPD-002",
     title: "Endpoint de cobros",
@@ -109,7 +109,7 @@ test("update with an authored technical title still warns on propose_change and 
   });
   assert.equal(created.proposal_id, "P-0002");
   assertLanguageWarnings(created, expected);
-  const reviewed = await callToolJson<ReviewJson>(session, "review_proposal", { proposal_id: "P-0002" });
+  const reviewed = await callToolJson<ReviewJson>(session, "norma_review_proposal", { proposal_id: "P-0002" });
   assert.equal(reviewed.proposal.title, "Endpoint de cobros");
   assertLanguageWarnings(reviewed, expected);
   assert.deepEqual(reviewed.next_steps, LANGUAGE_NEXT_STEPS);
@@ -133,7 +133,7 @@ test("deprecate still warns about technical terms authored in body and rationale
     { code: "technical_term", field: "rationale", term: "frontend" },
   ];
 
-  const created = await callToolJson<CreatedJson>(session, "propose_change", {
+  const created = await callToolJson<CreatedJson>(session, "norma_propose_change", {
     kind: "deprecate",
     rule_id: "REG-DEP-002",
     body: "El endpoint de descuentos se retira tras la revisión anual.",
@@ -141,7 +141,7 @@ test("deprecate still warns about technical terms authored in body and rationale
   });
   assert.equal(created.proposal_id, "P-0002");
   assertLanguageWarnings(created, expected);
-  const reviewed = await callToolJson<ReviewJson>(session, "review_proposal", { proposal_id: "P-0002" });
+  const reviewed = await callToolJson<ReviewJson>(session, "norma_review_proposal", { proposal_id: "P-0002" });
   assertLanguageWarnings(reviewed, expected);
   assert.deepEqual(reviewed.next_steps, LANGUAGE_NEXT_STEPS);
 });
@@ -160,7 +160,7 @@ test("update without title still warns about technical terms authored in body an
     { code: "technical_term", field: "rationale", term: "frontend" },
   ];
 
-  const created = await callToolJson<CreatedJson>(session, "propose_change", {
+  const created = await callToolJson<CreatedJson>(session, "norma_propose_change", {
     kind: "update",
     rule_id: "REG-UPD-003",
     body: "El endpoint de facturación valida el payload antes de emitir.",
@@ -168,7 +168,7 @@ test("update without title still warns about technical terms authored in body an
   });
   assert.equal(created.proposal_id, "P-0002");
   assertLanguageWarnings(created, expected);
-  const reviewed = await callToolJson<ReviewJson>(session, "review_proposal", { proposal_id: "P-0002" });
+  const reviewed = await callToolJson<ReviewJson>(session, "norma_review_proposal", { proposal_id: "P-0002" });
   assertLanguageWarnings(reviewed, expected);
   assert.deepEqual(reviewed.next_steps, LANGUAGE_NEXT_STEPS);
 });

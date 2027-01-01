@@ -128,7 +128,7 @@ test("templates include the business-language rule in both locales", () => {
   assert.equal(en.templates.normaReadme().includes(esRule), false);
 });
 
-test("propose_change parameter descriptions have parity and are localized", () => {
+test("norma_propose_change parameter descriptions have parity and are localized", () => {
   const esParameters = getMessages("es").mcp.parameters.proposeChange;
   const enParameters = getMessages("en-US").mcp.parameters.proposeChange;
   assert.deepEqual(Object.keys(enParameters), Object.keys(esParameters));

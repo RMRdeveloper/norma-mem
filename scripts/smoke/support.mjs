@@ -32,19 +32,30 @@ export const LOCALE_FIXTURES = Object.freeze({
   }),
 });
 export const TOOL_NAMES = Object.freeze({
-  INIT_PROJECT: "init_project",
-  CONTEXT: "context",
-  SEARCH: "search",
-  GET: "get",
-  LIST_RULES: "list_rules",
-  LIST_PROPOSALS: "list_proposals",
-  REVIEW_PROPOSAL: "review_proposal",
-  PROPOSE_CHANGE: "propose_change",
-  APPROVE_PROPOSAL: "approve_proposal",
-  REJECT_PROPOSAL: "reject_proposal",
-  CHECK: "check",
+  INIT_PROJECT: "norma_init_project",
+  CONTEXT: "norma_context",
+  SEARCH: "norma_search_rules",
+  GET: "norma_get_rule",
+  LIST_RULES: "norma_list_rules",
+  LIST_PROPOSALS: "norma_list_proposals",
+  REVIEW_PROPOSAL: "norma_review_proposal",
+  PROPOSE_CHANGE: "norma_propose_change",
+  APPROVE_PROPOSAL: "norma_approve_proposal",
+  REJECT_PROPOSAL: "norma_reject_proposal",
+  CHECK: "norma_check",
 });
-export const REQUIRED_TOOLS = Object.freeze(Object.values(TOOL_NAMES));
+export const REQUIRED_TOOLS = Object.freeze([
+  TOOL_NAMES.CONTEXT,
+  TOOL_NAMES.SEARCH,
+  TOOL_NAMES.GET,
+  TOOL_NAMES.LIST_RULES,
+  TOOL_NAMES.PROPOSE_CHANGE,
+  TOOL_NAMES.REVIEW_PROPOSAL,
+  TOOL_NAMES.LIST_PROPOSALS,
+  TOOL_NAMES.APPROVE_PROPOSAL,
+  TOOL_NAMES.REJECT_PROPOSAL,
+  TOOL_NAMES.CHECK,
+]);
 export const EXPECTED_STATS = Object.freeze({
   rules: 1,
   active: 1,

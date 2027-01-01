@@ -2,7 +2,12 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { callToolError, callToolJson, callToolText, jsonShape } from "./mcp-helpers.ts";
+import { callToolJson, callToolText, jsonShape } from "./mcp-helpers.ts";
+import {
+  assertConfirmationRequiredForApprove,
+  assertConfirmationRequiredForReject,
+  assertReviewRequiredForApprove,
+} from "./mcp-workflow-guards.ts";
 import type {
   ApproveResult,
   CheckResult,
@@ -35,8 +40,8 @@ function workspaceFile(state: WorkflowState, ...segments: readonly string[]): st
   return join(state.root, "norma", ...segments);
 }
 
-export async function createFirstProposal(state: WorkflowState): Promise<void> {
-  const created = await recordJson<ProposalCreated>(state, "proposeCreate", "propose_change", {
+export async function createFirstProposal(state: WorkflowState): Promise<string> {
+  const created = await recordJson<ProposalCreated>(state, "proposeCreate", "norma_propose_change", {
     kind: "create",
     rule_id: "REG-DESC-001",
     title: "Descuento máximo por pedido",
@@ -56,11 +61,11 @@ export async function createFirstProposal(state: WorkflowState): Promise<void> {
   assert.deepEqual(readdirSync(workspaceFile(state, "rules")), []);
   assert.equal(readFileSync(workspaceFile(state, "ledger.jsonl"), "utf8"), "");
 
-  const listed = await recordJson<ProposalList>(state, "listPendingCreate", "list_proposals");
+  const listed = await recordJson<ProposalList>(state, "listPendingCreate", "norma_list_proposals");
   assert.equal(listed.count, 1);
   assert.equal(listed.proposals[0]?.proposal_id, "P-0001");
   assert.equal(Object.hasOwn(listed.proposals[0] ?? {}, "decided_by"), false);
-  const reviewed = await recordJson<ReviewResult>(state, "reviewCreate", "review_proposal", {
+  const reviewed = await recordJson<ReviewResult>(state, "reviewCreate", "norma_review_proposal", {
     proposal_id: "P-0001",
   });
   assert.equal(reviewed.proposal.kind, "create");
@@ -68,13 +73,16 @@ export async function createFirstProposal(state: WorkflowState): Promise<void> {
   assert.equal(Object.hasOwn(reviewed, "diff"), false);
   assert.equal(Object.hasOwn(reviewed, "current_rule"), false);
   assert.equal(reviewed.next_steps.length, 3);
+  return reviewed.review_token;
 }
 
 export async function inspectBeforeApproval(
   state: WorkflowState,
 ): Promise<{ contextEmpty: string; searchEmpty: SearchResult }> {
-  const contextEmpty = await callToolText(state.session, "context", { task: "descuento máximo por pedido" });
-  const searchEmpty = await recordJson<SearchResult>(state, "searchNotFound", "search", { query: "descuento" });
+  const contextEmpty = await callToolText(state.session, "norma_context", { task: "descuento máximo por pedido" });
+  const searchEmpty = await recordJson<SearchResult>(state, "searchNotFound", "norma_search_rules", {
+    query: "descuento",
+  });
   assert.equal(searchEmpty.results.length, 0);
   assert.equal(searchEmpty.not_found, true);
   assert.equal(typeof searchEmpty.message, "string");
@@ -83,27 +91,15 @@ export async function inspectBeforeApproval(
   return { contextEmpty, searchEmpty };
 }
 
-async function assertConfirmationRequiredForApprove(state: WorkflowState): Promise<void> {
-  const absent = await callToolError(state.session, "approve_proposal", {
-    proposal_id: "P-0001",
-    approved_by: "Ana Pérez",
-  });
-  assert.match(absent, /^Error \[confirmacion_requerida\]:/u);
-  const rejected = await callToolError(state.session, "approve_proposal", {
-    proposal_id: "P-0001",
-    approved_by: "Ana Pérez",
-    confirm: false,
-  });
-  assert.match(rejected, /^Error \[confirmacion_requerida\]:/u);
-}
-
-export async function approveFirstProposal(state: WorkflowState): Promise<void> {
-  await assertConfirmationRequiredForApprove(state);
+export async function approveFirstProposal(state: WorkflowState, reviewToken: string): Promise<void> {
+  await assertReviewRequiredForApprove(state);
+  await assertConfirmationRequiredForApprove(state, reviewToken);
   assert.deepEqual(readdirSync(workspaceFile(state, "rules")), []);
   assert.equal(readFileSync(workspaceFile(state, "ledger.jsonl"), "utf8"), "");
-  const approved = await recordJson<ApproveResult>(state, "approveCreate", "approve_proposal", {
+  const approved = await recordJson<ApproveResult>(state, "approveCreate", "norma_approve_proposal", {
     proposal_id: "P-0001",
     approved_by: "Ana Pérez",
+    review_token: reviewToken,
     confirm: true,
     note: "Revisada",
   });
@@ -124,12 +120,14 @@ interface RuleDetail {
 }
 
 export async function inspectApprovedRule(state: WorkflowState): Promise<{ contextFound: string }> {
-  const contextFound = await callToolText(state.session, "context", { task: "descuento máximo por pedido" });
-  const search = await recordJson<SearchResult>(state, "searchFound", "search", { query: "descuento máximo" });
+  const contextFound = await callToolText(state.session, "norma_context", { task: "descuento máximo por pedido" });
+  const search = await recordJson<SearchResult>(state, "searchFound", "norma_search_rules", {
+    query: "descuento máximo",
+  });
   assert.equal(search.not_found, false);
   assert.equal(search.results[0]?.id, "REG-DESC-001");
   assert.equal(search.results[0]?.version, 1);
-  const rule = await recordJson<RuleDetail>(state, "get", "get", { id: "REG-DESC-001" });
+  const rule = await recordJson<RuleDetail>(state, "get", "norma_get_rule", { rule_id: "REG-DESC-001" });
   assert.equal(rule.meta["id"], "REG-DESC-001");
   assert.equal(rule.meta["title"], "Descuento máximo por pedido");
   assert.equal(rule.meta["status"], "active");
@@ -145,11 +143,11 @@ export async function inspectApprovedRule(state: WorkflowState): Promise<{ conte
   const listed = await recordJson<{ readonly total: number; readonly rules: readonly { readonly id: string }[] }>(
     state,
     "listRules",
-    "list_rules",
+    "norma_list_rules",
   );
   assert.equal(listed.total, 1);
   assert.equal(listed.rules[0]?.id, "REG-DESC-001");
-  const checked = await recordJson<CheckResult>(state, "checkAfterApprove", "check");
+  const checked = await recordJson<CheckResult>(state, "checkAfterApprove", "norma_check");
   assert.equal(checked.ok, true);
   assert.deepEqual(checked.errors, []);
   assert.deepEqual(checked.warnings, []);
@@ -165,7 +163,7 @@ export async function inspectApprovedRule(state: WorkflowState): Promise<{ conte
 }
 
 export async function updateRule(state: WorkflowState): Promise<void> {
-  const proposed = await recordJson<ProposalCreated>(state, "proposeUpdate", "propose_change", {
+  const proposed = await recordJson<ProposalCreated>(state, "proposeUpdate", "norma_propose_change", {
     kind: "update",
     rule_id: "REG-DESC-001",
     body: UPDATED_BODY,
@@ -173,7 +171,7 @@ export async function updateRule(state: WorkflowState): Promise<void> {
   });
   assert.equal(proposed.proposal_id, "P-0002");
   assert.equal(proposed.kind, "update");
-  const reviewed = await recordJson<ReviewResult>(state, "reviewUpdate", "review_proposal", {
+  const reviewed = await recordJson<ReviewResult>(state, "reviewUpdate", "norma_review_proposal", {
     proposal_id: "P-0002",
   });
   assert.equal(reviewed.proposal.kind, "update");
@@ -184,9 +182,10 @@ export async function updateRule(state: WorkflowState): Promise<void> {
   assert.equal(reviewed.current_rule?.body, FIRST_BODY);
   assert.equal(typeof reviewed.diff, "string");
   assert.equal(reviewed.next_steps.length, 3);
-  const approved = await recordJson<ApproveResult>(state, "approveUpdate", "approve_proposal", {
+  const approved = await recordJson<ApproveResult>(state, "approveUpdate", "norma_approve_proposal", {
     proposal_id: "P-0002",
     approved_by: "Ana Pérez",
+    review_token: reviewed.review_token,
     confirm: true,
   });
   assert.equal(approved.rule_version, 2);
@@ -194,8 +193,8 @@ export async function updateRule(state: WorkflowState): Promise<void> {
   const rule = await recordJson<{ readonly meta: Record<string, unknown>; readonly body: string }>(
     state,
     "getUpdated",
-    "get",
-    { id: "REG-DESC-001" },
+    "norma_get_rule",
+    { rule_id: "REG-DESC-001" },
   );
   assert.equal(rule.meta["version"], 2);
   assert.equal(rule.meta["title"], "Descuento máximo por pedido");
@@ -203,22 +202,8 @@ export async function updateRule(state: WorkflowState): Promise<void> {
   assert.equal(rule.body, UPDATED_BODY);
 }
 
-async function assertConfirmationRequiredForReject(state: WorkflowState): Promise<void> {
-  const absent = await callToolError(state.session, "reject_proposal", {
-    proposal_id: "P-0003",
-    rejected_by: "Ana Pérez",
-  });
-  assert.match(absent, /^Error \[confirmacion_requerida\]:/u);
-  const falseConfirm = await callToolError(state.session, "reject_proposal", {
-    proposal_id: "P-0003",
-    rejected_by: "Ana Pérez",
-    confirm: false,
-  });
-  assert.match(falseConfirm, /^Error \[confirmacion_requerida\]:/u);
-}
-
 export async function rejectSecondRule(state: WorkflowState): Promise<void> {
-  const proposed = await recordJson<ProposalCreated>(state, "proposeRejected", "propose_change", {
+  const proposed = await recordJson<ProposalCreated>(state, "proposeRejected", "norma_propose_change", {
     kind: "create",
     rule_id: "REG-FAC-001",
     title: "Facturación mensual",
@@ -227,10 +212,15 @@ export async function rejectSecondRule(state: WorkflowState): Promise<void> {
     author: "Ana Pérez",
   });
   assert.equal(proposed.proposal_id, "P-0003");
-  await assertConfirmationRequiredForReject(state);
-  const rejected = await recordJson<RejectResult>(state, "reject", "reject_proposal", {
+  const reviewed = await recordJson<ReviewResult>(state, "reviewPendingReject", "norma_review_proposal", {
+    proposal_id: "P-0003",
+  });
+  assert.equal(reviewed.proposal.kind, "create");
+  await assertConfirmationRequiredForReject(state, reviewed.review_token);
+  const rejected = await recordJson<RejectResult>(state, "reject", "norma_reject_proposal", {
     proposal_id: "P-0003",
     rejected_by: "Ana Pérez",
+    review_token: reviewed.review_token,
     confirm: true,
     reason: REJECT_REASON,
   });
@@ -243,7 +233,7 @@ export async function rejectSecondRule(state: WorkflowState): Promise<void> {
 }
 
 export async function inspectRejectedAndFinish(state: WorkflowState): Promise<void> {
-  const reviewed = await recordJson<ReviewResult>(state, "reviewRejected", "review_proposal", {
+  const reviewed = await recordJson<ReviewResult>(state, "reviewRejected", "norma_review_proposal", {
     proposal_id: "P-0003",
   });
   assert.equal(reviewed.proposal.status, "rejected");
@@ -251,21 +241,21 @@ export async function inspectRejectedAndFinish(state: WorkflowState): Promise<vo
   assert.equal(reviewed.proposal.decision_note, REJECT_REASON);
   assert.equal(Object.hasOwn(reviewed, "diff"), false);
   assert.equal(Object.hasOwn(reviewed, "current_rule"), false);
-  const rejectedList = await recordJson<ProposalList>(state, "listRejected", "list_proposals", {
+  const rejectedList = await recordJson<ProposalList>(state, "listRejected", "norma_list_proposals", {
     status: "rejected",
   });
   assert.equal(rejectedList.count, 1);
   assert.equal(rejectedList.proposals[0]?.decided_by, "Ana Pérez");
   assert.equal(rejectedList.proposals[0]?.decision_note, REJECT_REASON);
-  const all = await recordJson<ProposalList>(state, "listAll", "list_proposals", { status: "all" });
+  const all = await recordJson<ProposalList>(state, "listAll", "norma_list_proposals", { status: "all" });
   assert.equal(all.count, 3);
   assert.deepEqual(
     all.proposals.map((proposal) => proposal.proposal_id),
     ["P-0001", "P-0002", "P-0003"],
   );
-  const pending = await recordJson<ProposalList>(state, "listPendingFinal", "list_proposals");
+  const pending = await recordJson<ProposalList>(state, "listPendingFinal", "norma_list_proposals");
   assert.equal(pending.count, 0);
-  const checked = await recordJson<CheckResult>(state, "checkFinal", "check");
+  const checked = await recordJson<CheckResult>(state, "checkFinal", "norma_check");
   assert.equal(checked.ok, true);
   assert.deepEqual(checked.errors, []);
   assert.deepEqual(checked.warnings, []);

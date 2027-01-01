@@ -208,7 +208,7 @@ test("approving a proposal twice through MCP is rejected without a second effect
   const fixture = createCliWorkspace("en-US");
   t.after(fixture.cleanup);
   await withMcp({ cwd: fixture.root }, async (session) => {
-    const created = await callToolJson<{ readonly proposal_id: string }>(session, "propose_change", {
+    const created = await callToolJson<{ readonly proposal_id: string }>(session, "norma_propose_change", {
       kind: "create",
       rule_id: "REG-INT-TWICE-MCP-001",
       title: "Double approval MCP",
@@ -216,16 +216,21 @@ test("approving a proposal twice through MCP is rejected without a second effect
       body: "It must be approved only once.",
     });
     assert.equal(created.proposal_id, "P-0001");
-    const first = await callToolJson<{ readonly ledger_seq: number }>(session, "approve_proposal", {
+    const reviewed = await callToolJson<{ readonly review_token: string }>(session, "norma_review_proposal", {
+      proposal_id: "P-0001",
+    });
+    const first = await callToolJson<{ readonly ledger_seq: number }>(session, "norma_approve_proposal", {
       proposal_id: "P-0001",
       approved_by: "Ana Pérez",
+      review_token: reviewed.review_token,
       confirm: true,
     });
     assert.equal(first.ledger_seq, 1);
     const before = snapshotWorkspaceData(fixture.root);
-    const second = await callToolError(session, "approve_proposal", {
+    const second = await callToolError(session, "norma_approve_proposal", {
       proposal_id: "P-0001",
       approved_by: "Otra Persona",
+      review_token: reviewed.review_token,
       confirm: true,
     });
     assert.match(second, /^Error \[propuesta_no_pendiente\]:/u);

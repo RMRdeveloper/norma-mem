@@ -1,4 +1,5 @@
 export { DEFAULT_AUTHOR, resolveAuthor } from "#core/author.ts";
+export { computeReviewToken } from "#core/proposal-review-token.ts";
 export { createProposal } from "#core/proposal-create.ts";
 export { approveProposal } from "#core/proposal-approve.ts";
 export { rejectProposal } from "#core/proposal-reject.ts";

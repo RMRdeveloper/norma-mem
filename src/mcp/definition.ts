@@ -19,11 +19,6 @@ export function defineTool<Schema extends z.ZodType>(
 ): McpToolDefinition;
 export function defineTool<Schema extends z.ZodType>(
   name: McpToolName,
-  schema: Schema,
-  handler: (context: ToolCallContext, args: z.infer<Schema>) => ToolHandlerResult,
-): McpToolDefinition;
-export function defineTool<Schema extends z.ZodType>(
-  name: McpToolName,
   schema: (messages: McpMessages) => Schema,
   handler: (context: ToolCallContext, args: z.infer<Schema>) => ToolHandlerResult,
 ): McpToolDefinition;
@@ -39,7 +34,7 @@ export function defineTool<Schema extends z.ZodType>(
     invoke(context, rawArgs) {
       const parsed = schemaFor(context.messages.mcp).safeParse(rawArgs ?? {});
       if (!parsed.success) {
-        return err(mapSchemaError(parsed.error, rawArgs));
+        return err(mapSchemaError(parsed.error, rawArgs, name));
       }
       return handler(context, parsed.data);
     },

@@ -26,14 +26,14 @@ export async function runMcpWorkflow(locale: "es" | "en-US"): Promise<WorkflowOu
     const init = await recordJson<{ readonly locale: string; readonly message: string }>(
       state,
       "init",
-      "init_project",
+      "norma_init_project",
       { locale },
     );
     await changed;
     assert.equal(init.locale, locale);
-    await createFirstProposal(state);
+    const reviewToken = await createFirstProposal(state);
     const empty = await inspectBeforeApproval(state);
-    await approveFirstProposal(state);
+    await approveFirstProposal(state, reviewToken);
     const found = await inspectApprovedRule(state);
     await updateRule(state);
     await rejectSecondRule(state);

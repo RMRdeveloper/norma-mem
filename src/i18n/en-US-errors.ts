@@ -8,82 +8,15 @@ import {
   RELATION_TYPES,
   USAGE_REASONS,
   VALIDATION_REASONS,
-  type ErrorParams,
 } from "#core/types.ts";
+import { appendValidationGuidance, renderValidationMessage } from "#i18n/en-US-error-details.ts";
 import { SUPPORTED_LOCALES, getParam, type ErrorMessages } from "#i18n/types.ts";
-
-function renderRuleStateReason(reason: string, params: ErrorParams): string | undefined {
-  switch (reason) {
-    case VALIDATION_REASONS.ruleNotFound: {
-      const id = getParam(params, ERROR_PARAM_KEYS.id);
-      return id === ""
-        ? "The indicated rule does not exist; use kind=create to create a new rule."
-        : `Rule ${id} does not exist; use kind=create to create a new rule.`;
-    }
-    case VALIDATION_REASONS.ruleNotActive: {
-      const id = getParam(params, ERROR_PARAM_KEYS.id);
-      return id === ""
-        ? "The rule is not active; only active rules can be updated or deprecated."
-        : `Rule ${id} is not active; only active rules can be updated or deprecated.`;
-    }
-    case VALIDATION_REASONS.noChanges:
-      return "The update proposal does not introduce any change compared with the current rule.";
-    default:
-      return undefined;
-  }
-}
-
-interface ValidationReasonInput {
-  readonly params: ErrorParams;
-  readonly reason: string;
-  readonly field: string;
-}
-
-function renderValidationReason({ params, reason, field }: ValidationReasonInput): string {
-  const stateReason = renderRuleStateReason(reason, params);
-  if (stateReason !== undefined) {
-    return stateReason;
-  }
-  switch (reason) {
-    case VALIDATION_REASONS.invalidRuleId:
-      return "The rule ID is not valid. Use uppercase letters, digits, and hyphens, for example REG-FAC-001.";
-    case VALIDATION_REASONS.invalidProposalId:
-      return "The proposal ID is not valid. Use the format P-0001.";
-    case VALIDATION_REASONS.missingFrontmatter:
-      return "The file has no YAML frontmatter delimited by ---.";
-    case VALIDATION_REASONS.unterminatedFrontmatter:
-      return "The YAML frontmatter is not closed with ---.";
-    case VALIDATION_REASONS.invalidYaml:
-      return "The YAML frontmatter could not be parsed.";
-    case VALIDATION_REASONS.invalidFrontmatter:
-      return "The YAML frontmatter must be a mapping of fields.";
-    case VALIDATION_REASONS.empty:
-      return field === "" ? "A required field is empty." : `The "${field}" field cannot be empty.`;
-    case VALIDATION_REASONS.tooLong:
-      return field === ""
-        ? "A field exceeds the maximum allowed length."
-        : `The "${field}" field exceeds the maximum allowed length.`;
-    case VALIDATION_REASONS.tooManyItems:
-      return field === ""
-        ? "A list exceeds the maximum allowed number of items."
-        : `The "${field}" field exceeds the maximum allowed number of items.`;
-    case VALIDATION_REASONS.invalidDate:
-      return field === ""
-        ? "A date is not valid; use the YYYY-MM-DD format."
-        : `The "${field}" field must be a valid YYYY-MM-DD date.`;
-    case VALIDATION_REASONS.invalidTimestamp:
-      return field === ""
-        ? "A timestamp is not valid; use ISO 8601 UTC."
-        : `The "${field}" field must be a valid ISO 8601 UTC timestamp.`;
-    default:
-      return field === "" ? "The supplied data is not valid." : `The "${field}" field has an invalid type or value.`;
-  }
-}
 
 export const enUSErrors: ErrorMessages = {
   projectNotFound: (params) => {
     const start = getParam(params, ERROR_PARAM_KEYS.start);
-    const suffix = "Run `norma init` at the project root, use `init_project` over MCP, or pass --root.";
+    const suffix =
+      "Run `norma init` at the project root, call `norma_init_project` over MCP with `{}`, or pass --root.";
     return start === ""
       ? `Could not find norma/config.json. ${suffix}`
       : `Could not find norma/config.json walking up from ${start}. ${suffix}`;
@@ -117,58 +50,78 @@ export const enUSErrors: ErrorMessages = {
   },
   ruleNotFound: (params) => {
     const id = getParam(params, ERROR_PARAM_KEYS.id);
-    const suffix = "Use search or context if you do not know the ID; do not invent the rule.";
+    const suffix =
+      'Use `norma_search_rules` with `{"query":"billing"}` or `norma_context` with `{"task":"billing"}` to locate it, and `norma_get_rule` with `{"rule_id":"REG-FAC-001"}` to read it; do not invent the rule.';
     return id === "" ? `Rule not found. ${suffix}` : `Rule not found: ${id}. ${suffix}`;
   },
   proposalNotFound: (params) => {
     const id = getParam(params, ERROR_PARAM_KEYS.id);
     return id === ""
-      ? "Proposal not found. Use list_proposals or `norma review` to see available proposals."
-      : `Proposal not found: ${id}. Use list_proposals or \`norma review\` to see available proposals.`;
+      ? 'Proposal not found. Call `norma_list_proposals` with `{"status":"pending"}` or `{"status":"all"}` and `norma_review_proposal` with `{"proposal_id":"P-0001"}` to review it, or use `norma review`.'
+      : `Proposal not found: ${id}. Call \`norma_list_proposals\` with \`{"status":"pending"}\` or \`{"status":"all"}\` and \`norma_review_proposal\` with \`{"proposal_id":"${id}"}\` to review it, or use \`norma review\`.`;
   },
   proposalNotPending: (params) => {
     const id = getParam(params, ERROR_PARAM_KEYS.id);
     return id === ""
-      ? "The proposal is no longer pending; only pending proposals can be approved or rejected."
-      : `Proposal ${id} is no longer pending; only pending proposals can be approved or rejected.`;
+      ? 'The proposal is no longer pending; only pending proposals can be approved or rejected. Call `norma_list_proposals` with `{"status":"pending"}` to see pending proposals; nothing was written.'
+      : `Proposal ${id} is no longer pending; only pending proposals can be approved or rejected. Call \`norma_list_proposals\` with \`{"status":"pending"}\` to see pending proposals; nothing was written.`;
   },
-  confirmationRequired: () =>
-    "This operation requires explicit confirmation from the person (confirm: true). Nothing was written.",
-  validation: (params) => {
-    const detail = getParam(params, ERROR_PARAM_KEYS.detail);
-    if (detail !== "") {
-      return `The supplied data is not valid: ${detail}.`;
+  confirmationRequired: (params) => {
+    const tool = getParam(params, ERROR_PARAM_KEYS.tool);
+    const example = getParam(params, ERROR_PARAM_KEYS.example);
+    const base = "This operation requires explicit confirmation from the person (confirm: true). Nothing was written.";
+    if (tool === "") {
+      return base;
     }
-    return renderValidationReason({
-      params,
-      reason: getParam(params, ERROR_PARAM_KEYS.reason),
-      field: getParam(params, ERROR_PARAM_KEYS.field),
-    });
+    const repeated =
+      example === ""
+        ? `Show the person the summary and the diff, ask for confirmation, and repeat the call to \`${tool}\` with \`confirm: true\`.`
+        : `Show the person the summary and the diff, ask for confirmation, and repeat the call to \`${tool}\` with \`confirm: true\`, for example \`${example}\`.`;
+    return `${base} ${repeated}`;
+  },
+  revisionRequired: (params) => {
+    const proposalId = getParam(params, ERROR_PARAM_KEYS.proposalId) || "P-0001";
+    const tool = getParam(params, ERROR_PARAM_KEYS.tool) || "norma_approve_proposal";
+    const example =
+      getParam(params, ERROR_PARAM_KEYS.example) ||
+      `{"proposal_id":"${proposalId}","approved_by":"Ana Perez","review_token":"<review_token>","confirm":true}`;
+    return `Proposal ${proposalId} requires a prior review of its current version: the review token is missing or no longer matches because the proposal or the rule changed. Nothing was written. First call \`norma_review_proposal\` with \`{"proposal_id":"${proposalId}"}\`, show the person the summary and the diff, and repeat the call to \`${tool}\` with the returned \`review_token\`, \`confirm: true\`, and the name provided by the person; for example \`${example}\`.`;
+  },
+  validation: (params) => {
+    return renderValidationMessage(params);
   },
   invalidRelation: (params) => {
     const detail = getParam(params, ERROR_PARAM_KEYS.detail);
     if (detail !== "") {
-      return `The relation is not valid: ${detail}.`;
+      return appendValidationGuidance(`The relation is not valid: ${detail}.`, params);
     }
     const reason = getParam(params, ERROR_PARAM_KEYS.reason);
+    let base = "The relation is not valid.";
     switch (reason) {
       case VALIDATION_REASONS.relationsNotList:
-        return "The relations field must be a list of {type, target} objects.";
+        base = "The relations field must be a list of {type, target} objects.";
+        break;
       case VALIDATION_REASONS.invalidRelationItem:
-        return "Each relation must be an object with exactly type and target.";
+        base = "Each relation must be an object with exactly type and target.";
+        break;
       case VALIDATION_REASONS.unsupportedRelationType: {
         const value = getParam(params, ERROR_PARAM_KEYS.value);
-        return `Unsupported relation type: "${value}". Use one of: ${RELATION_TYPES.join(", ")}.`;
+        base = `Unsupported relation type: "${value}". Use one of: ${RELATION_TYPES.join(", ")}.`;
+        break;
       }
       case VALIDATION_REASONS.invalidRelationTarget: {
         const target = getParam(params, ERROR_PARAM_KEYS.target);
-        return `The relation target is not a valid rule ID: "${target}".`;
+        base = `The relation target is not a valid rule ID: "${target}".`;
+        break;
       }
       case VALIDATION_REASONS.tooManyRelations:
-        return `A rule allows at most ${LIMITS.maxRelations} relations.`;
+        base = `A rule allows at most ${LIMITS.maxRelations} relations.`;
+        break;
       default:
-        return "The relation is not valid.";
+        base = "The relation is not valid.";
+        break;
     }
+    return appendValidationGuidance(base, params);
   },
   brokenRelation: (params) => {
     const target = getParam(params, ERROR_PARAM_KEYS.target);
@@ -208,6 +161,7 @@ export const enUSErrors: ErrorMessages = {
   },
   staleProposal: (params) => {
     const id = getParam(params, ERROR_PARAM_KEYS.id);
+    const ruleId = getParam(params, ERROR_PARAM_KEYS.ruleId) || "REG-FAC-001";
     const reason = getParam(params, ERROR_PARAM_KEYS.reason);
     const baseVersion = getParam(params, ERROR_PARAM_KEYS.baseVersion);
     const currentVersion = getParam(params, ERROR_PARAM_KEYS.currentVersion);
@@ -221,16 +175,24 @@ export const enUSErrors: ErrorMessages = {
     } else if (reason === STALE_REASONS.contentMismatch) {
       detail = `the content of rule v${currentVersion || "?"} no longer matches the proposal's base hash`;
     }
-    return `Proposal ${id || "given"} is stale: ${detail}. Nothing was applied; review the current rule and create a new proposal.`;
+    return `Proposal ${id || "given"} is stale: ${detail}. Nothing was applied; call \`norma_get_rule\` with \`{"rule_id":"${ruleId}"}\` to review the current rule and create a new proposal with \`norma_propose_change\`.`;
   },
   lockBusy: (params) => {
     const timeoutMs = getParam(params, ERROR_PARAM_KEYS.timeoutMs);
-    return `Another process is modifying the memory and the decision lock was not acquired within ${timeoutMs || "?"} ms. Nothing was written; wait for the other decision to finish and try again.`;
+    const tool = getParam(params, ERROR_PARAM_KEYS.tool);
+    const example = getParam(params, ERROR_PARAM_KEYS.example);
+    const retry =
+      tool === ""
+        ? "try again."
+        : example === ""
+          ? `try again with \`${tool}\`.`
+          : `try again with \`${tool}\`, for example \`${example}\`.`;
+    return `Another process is modifying the memory and the decision lock was not acquired within ${timeoutMs || "?"} ms. Nothing was written; wait for the other decision to finish and ${retry}`;
   },
   unreadableMemory: (params) => {
     const count = getParam(params, ERROR_PARAM_KEYS.count);
     const files = getParam(params, ERROR_PARAM_KEYS.files);
-    return `The memory has ${count || "some"} unreadable rule or proposal file(s): ${files || "run norma check"}. No partial results are returned and nothing is written; run \`norma check\` for details and repair those files.`;
+    return `The memory has ${count || "some"} unreadable rule or proposal file(s): ${files || "run norma check"}. No partial results are returned and nothing is written; run \`norma check\` or call \`norma_check\` with \`{}\` for details and repair those files.`;
   },
   invalidLedger: (params) => {
     const detail = getParam(params, ERROR_PARAM_KEYS.detail);
@@ -238,13 +200,14 @@ export const enUSErrors: ErrorMessages = {
       detail === ""
         ? "The approval ledger (norma/ledger.jsonl) failed integrity verification."
         : `The approval ledger (norma/ledger.jsonl) failed integrity verification: ${detail}.`;
-    return `${base} Nothing was written; inspect the ledger and run \`norma check\`.`;
+    return `${base} Nothing was written; inspect the ledger and run \`norma_check\` with \`{}\` or \`norma check\`.`;
   },
   toolUnavailable: (params) => {
     const tool = getParam(params, ERROR_PARAM_KEYS.tool);
-    return tool === ""
-      ? "The requested tool is not available in the active MCP profile."
-      : `Tool ${tool} is not available in the active MCP profile.`;
+    const profile = getParam(params, ERROR_PARAM_KEYS.profile);
+    const subject = tool === "" ? "The requested tool" : `Tool ${tool}`;
+    const active = profile === "" ? "the active MCP profile" : `the active MCP profile (${profile})`;
+    return `${subject} is not available in ${active} or does not exist. Check tools/list and call an available tool, for example \`norma_context\` with \`{"task":"billing rules"}\`; nothing was written.`;
   },
   usage: (params) => {
     const reason = getParam(params, ERROR_PARAM_KEYS.reason);

@@ -26,7 +26,7 @@ export async function assertTemplatesMatchAcrossAdapters(locale: Locale): Promis
     await withMcp({ cwd: mcpRoot }, async (session) => {
       const result = await callToolJson<{ readonly ok: boolean; readonly locale: string; readonly message: string }>(
         session,
-        "init_project",
+        "norma_init_project",
         { locale },
       );
       assert.equal(result.ok, true);
@@ -123,14 +123,14 @@ function assertInvalidConfigCli(root: string): InvalidConfigReports {
 
 async function assertInvalidConfigMcp(root: string, reports: InvalidConfigReports): Promise<void> {
   await withMcp({ cwd: root, args: ["--lang", "es"] }, async (session) => {
-    const error = await callToolError(session, "search", { query: "factura" });
+    const error = await callToolError(session, "norma_search_rules", { query: "factura" });
     assert.match(error, /^Error \[config_invalida\]: La configuración de norma\/config\.json/u);
     const report = await mcpCheckReport(session);
     assert.deepEqual(jsonShape(report), jsonShape(reports.spanish));
     assert.deepEqual(report.errors, reports.spanish.errors);
   });
   await withMcp({ cwd: root, args: ["--lang", "en-US"] }, async (session) => {
-    const error = await callToolError(session, "search", { query: "factura" });
+    const error = await callToolError(session, "norma_search_rules", { query: "factura" });
     assert.match(error, /^Error \[config_invalida\]: The norma\/config\.json configuration is invalid/u);
     const report = await mcpCheckReport(session);
     assert.deepEqual(jsonShape(report), jsonShape(reports.english));
@@ -167,12 +167,12 @@ function assertInvalidEnvCli(spanishRoot: string, englishRoot: string): void {
 async function assertInvalidEnvMcp(spanishRoot: string, englishRoot: string): Promise<void> {
   await withMcp({ cwd: spanishRoot, env: { NORMA_LANG: "fr" } }, async (session) => {
     const tools = await listToolDefinitions(session);
-    assert.equal(tools.find((tool) => tool.name === "context")?.title, "Contexto de negocio");
+    assert.equal(tools.find((tool) => tool.name === "norma_context")?.title, "Contexto de negocio");
     assert.equal(session.stderr(), 'Aviso: NORMA_LANG="fr" no está soportado; se usa el locale "es".\n');
   });
   await withMcp({ cwd: englishRoot, env: { NORMA_LANG: "fr" } }, async (session) => {
     const tools = await listToolDefinitions(session);
-    assert.equal(tools.find((tool) => tool.name === "context")?.title, "Business context");
+    assert.equal(tools.find((tool) => tool.name === "norma_context")?.title, "Business context");
     assert.equal(session.stderr(), 'Warning: NORMA_LANG="fr" is not supported; using locale "en-US".\n');
   });
 }
@@ -210,7 +210,7 @@ function assertCliLocalePrecedence(root: string): void {
 function contextTitle(options: McpConnectOptions): Promise<string | undefined> {
   return withMcp(options, async (session) => {
     const tools = await listToolDefinitions(session);
-    return tools.find((tool) => tool.name === "context")?.title;
+    return tools.find((tool) => tool.name === "norma_context")?.title;
   });
 }
 

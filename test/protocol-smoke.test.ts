@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { MCP_TOOL_NAMES } from "#core/mcp-contract.ts";
+import { MCP_WORKSPACE_TOOLS } from "#core/mcp-contract.ts";
 
 import { createCliWorkspace, parseJson, runNorma, seedRuleWithCli } from "./cli-helpers.ts";
 import { cleanEnv } from "./helpers.ts";
@@ -35,7 +35,7 @@ const PROTOCOL_REQUESTS: readonly string[] = [
     jsonrpc: "2.0",
     id: 3,
     method: "tools/call",
-    params: { name: "search", arguments: { query: "descuento" } },
+    params: { name: "norma_search_rules", arguments: { query: "descuento" } },
   }),
 ];
 
@@ -91,7 +91,7 @@ test("MCP stdio emits only protocol frames on stdout and keeps diagnostics off s
   const listed = frames[1]?.result as { readonly tools: readonly { readonly name: string }[] };
   assert.deepEqual(
     listed.tools.map((tool) => tool.name),
-    [...MCP_TOOL_NAMES],
+    [...MCP_WORKSPACE_TOOLS],
   );
   const called = frames[2]?.result as {
     readonly isError: boolean;

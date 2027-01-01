@@ -40,7 +40,7 @@ export function runCliCheckJson(
 }
 
 export async function mcpCheckReport(session: McpSession): Promise<CheckReportJson> {
-  return parseCheckReport(await callToolText(session, "check"));
+  return parseCheckReport(await callToolText(session, "norma_check"));
 }
 
 export async function withMcp<T>(options: McpConnectOptions, action: (session: McpSession) => Promise<T>): Promise<T> {

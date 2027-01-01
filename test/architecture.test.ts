@@ -155,10 +155,23 @@ test("CLI adapter modules do not access the filesystem or import MCP modules", (
 
 test("MCP tool names and profiles are declared once in the core contract", () => {
   const contractSource = readFileSync(join(SRC_DIR, "core", "mcp-contract.ts"), "utf8");
-  for (const tool of ["init_project", "context", "search", "get", "list_rules", "list_proposals"]) {
+  for (const tool of [
+    "norma_init_project",
+    "norma_context",
+    "norma_search_rules",
+    "norma_get_rule",
+    "norma_list_rules",
+    "norma_list_proposals",
+  ]) {
     assert.equal(contractSource.includes(`"${tool}"`), true, tool);
   }
-  for (const tool of ["review_proposal", "propose_change", "approve_proposal", "reject_proposal", "check"]) {
+  for (const tool of [
+    "norma_review_proposal",
+    "norma_propose_change",
+    "norma_approve_proposal",
+    "norma_reject_proposal",
+    "norma_check",
+  ]) {
     assert.equal(contractSource.includes(`"${tool}"`), true, tool);
   }
   assert.match(contractSource, /"no-approve"/u);
