@@ -77,25 +77,22 @@ function issueFieldName(issue: z.ZodError["issues"][number]): string {
 
 export function mapSchemaError(error: z.ZodError, rawArgs: unknown, tool: McpToolName): NormaError {
   const issues = error.issues;
-  if (issues.length === 0) {
+  const firstIssue = issues[0];
+  if (firstIssue === undefined) {
     return validationError(VALIDATION_REASONS.invalidField, guidanceParams(tool));
   }
   if (isDecisionTool(tool)) {
-    if (issues.some((issue) => issue.path[0] === "review_token")) {
+    if (issues.some((candidate) => candidate.path[0] === "review_token")) {
       return revisionRequiredError(tool, readProposalId(rawArgs));
     }
-    if (issues.some((issue) => issue.path[0] === "confirm")) {
+    if (issues.some((candidate) => candidate.path[0] === "confirm")) {
       return confirmationRequiredError(tool, readProposalId(rawArgs));
     }
   }
-  const issue = issues[0];
-  if (issue === undefined) {
-    return validationError(VALIDATION_REASONS.invalidField, guidanceParams(tool));
+  if (firstIssue.path[0] === "relations") {
+    return relationSchemaError(tool, firstIssue, rawArgs);
   }
-  if (issue.path[0] === "relations") {
-    return relationSchemaError(tool, issue, rawArgs);
-  }
-  const field = issueFieldName(issue);
+  const field = issueFieldName(firstIssue);
   const params = { ...guidanceParams(tool), ...(field === "" ? {} : { [ERROR_PARAM_KEYS.field]: field }) };
   return validationError(VALIDATION_REASONS.invalidField, params);
 }

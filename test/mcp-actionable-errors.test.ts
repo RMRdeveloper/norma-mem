@@ -4,7 +4,8 @@ import test from "node:test";
 import { NormaError } from "#core/result.ts";
 import { ERROR_CODES, ERROR_PARAM_KEYS, VALIDATION_REASONS } from "#core/types.ts";
 import { formatError } from "#i18n/index.ts";
-import { enrichMcpError, toMcpErrorResult } from "#mcp/errors.ts";
+import { enrichMcpError } from "#mcp/errors.ts";
+import { toMcpErrorResult } from "#mcp/results.ts";
 
 function textOf(locale: "es" | "en-US", error: NormaError): string {
   const result = toMcpErrorResult(locale, error);

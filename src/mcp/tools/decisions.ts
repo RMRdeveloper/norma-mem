@@ -1,7 +1,7 @@
 import type { ApproveProposalResult, RejectProposalResult } from "#core/proposals-types.ts";
 import { approveProposal, rejectProposal, reviewProposal } from "#core/proposals.ts";
 import { ok } from "#core/result.ts";
-import { type ProposalKind } from "#core/types.ts";
+import type { ProposalKind } from "#core/types.ts";
 import { defineTool, type McpToolDefinition } from "#mcp/definition.ts";
 import { confirmationRequiredError } from "#mcp/errors.ts";
 import { approveProposalSchemaFor, rejectProposalSchemaFor } from "#mcp/schemas.ts";
