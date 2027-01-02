@@ -133,6 +133,26 @@ test("environment sanitization replaces longest secret values first to avoid pre
   assert.equal(explicit.text, "visible <env:ACME_SECRET_2>\nvisible <env:ACME_SECRET>");
 });
 
+test("sanitization preserves JSON validity for escaped quoted assignments", () => {
+  const line = JSON.stringify({ type: "final", text: 'ACME_SECRET="test"', ok: true });
+  assert.deepEqual(environmentSnapshotFromText(line), { ACME_SECRET: "test" });
+  const explicit = sanitizeText(line, { environment: { ACME_SECRET: "test" } });
+  assert.deepEqual(JSON.parse(explicit.text) as unknown, {
+    type: "final",
+    text: 'ACME_SECRET="<env:ACME_SECRET>"',
+    ok: true,
+  });
+  assert.ok(explicit.rules.includes("env_value:ACME_SECRET"));
+  const numericLine = JSON.stringify({ type: "final", text: 'PASSWORD="12345678"' });
+  assert.deepEqual(environmentSnapshotFromText(numericLine), { PASSWORD: "12345678" });
+  const numeric = sanitizeText(numericLine, { environment: environmentSnapshotFromText(numericLine) });
+  assert.deepEqual(JSON.parse(numeric.text) as unknown, {
+    type: "final",
+    text: 'PASSWORD="<env:PASSWORD>"',
+  });
+  assert.ok(numeric.rules.includes("env_value:PASSWORD"));
+});
+
 test("archived transcripts mask environment values present in trace content", () => {
   const root = join(defaultTmpEvalRoot(), `test-archive-env-${randomSuffix()}`);
   const sourceRoot = join(root, "source");

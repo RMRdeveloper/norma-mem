@@ -1,4 +1,5 @@
-const ENV_ASSIGNMENT_PATTERN = /\b([A-Z][A-Z0-9_]{2,})=(?:"([^"\r\n]+)"|'([^'\r\n]+)'|([^\s"',;}\]]+))/gu;
+const ENV_ASSIGNMENT_PATTERN =
+  /\b([A-Z][A-Z0-9_]{2,})=(?:\\"((?:[^"\\\r\n]|\\.)+)\\"|"([^"\r\n]+)"|'([^'\r\n]+)'|([^\s"',;}\]\\][^\s"',;}\]]*))/gu;
 const SENSITIVE_ENV_KEY_PATTERN = /(?:SECRET|TOKEN|KEY|PASSWORD|CREDENTIAL|AUTH|COOKIE)/iu;
 const COMMON_ENV_VALUE_PATTERN =
   /^(?:true|false|null|undefined|yes|no|on|off|test|testing|dev|develop|development|prod|production|staging|local|debug|info|warn|warning|error|-?\d+(?:\.\d+)?)$/iu;
@@ -108,9 +109,13 @@ function assignmentEntriesByKey(
 }
 
 function assignmentQuote(input: {
+  readonly escapedDouble: string | undefined;
   readonly doubleQuoted: string | undefined;
   readonly singleQuoted: string | undefined;
 }): string {
+  if (input.escapedDouble !== undefined) {
+    return '\\"';
+  }
   if (input.doubleQuoted !== undefined) {
     return '"';
   }
@@ -135,6 +140,7 @@ function redactEnvironmentAssignments(input: {
     (
       match: string,
       key: string,
+      escapedDouble: string | undefined,
       doubleQuoted: string | undefined,
       singleQuoted: string | undefined,
       bare: string | undefined,
@@ -143,12 +149,12 @@ function redactEnvironmentAssignments(input: {
       if (candidates === undefined) {
         return match;
       }
-      const value = doubleQuoted ?? singleQuoted ?? bare ?? "";
+      const value = escapedDouble ?? doubleQuoted ?? singleQuoted ?? bare ?? "";
       const entry = candidates.find((candidate) => candidate.value === value);
       if (entry === undefined) {
         return match;
       }
-      const quote = assignmentQuote({ doubleQuoted, singleQuoted });
+      const quote = assignmentQuote({ escapedDouble, doubleQuoted, singleQuoted });
       replacements += 1;
       matchedRules.push(envRule(entry.label));
       return `${key}=${quote}${envPlaceholder(entry.label)}${quote}`;
@@ -175,7 +181,7 @@ function recordEnvironmentValue(snapshot: Record<string, string>, key: string, v
 function collectEnvironmentFromText(text: string, snapshot: Record<string, string>): void {
   for (const match of text.matchAll(ENV_ASSIGNMENT_PATTERN)) {
     const key = match[1];
-    const value = match[2] ?? match[3] ?? match[4] ?? "";
+    const value = match[2] ?? match[3] ?? match[4] ?? match[5] ?? "";
     if (key === undefined || !isSensitiveEnvKey(key) || value.length === 0) {
       continue;
     }
