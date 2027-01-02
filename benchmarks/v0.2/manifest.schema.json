@@ -1,0 +1,678 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "type": "number",
+      "const": 1
+    },
+    "run_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{2,80}$"
+    },
+    "eval_version": {
+      "type": "string",
+      "const": "v0.2"
+    },
+    "block": {
+      "type": "string",
+      "enum": ["search", "integrity", "agents", "mcp-tools", "proposal-language", "fluency"]
+    },
+    "mode": {
+      "type": "string",
+      "enum": ["full", "golden_only"]
+    },
+    "evidence_eligible": {
+      "type": "boolean"
+    },
+    "dev": {
+      "type": "boolean"
+    },
+    "dataset_split": {
+      "type": "string",
+      "enum": ["all", "dev"]
+    },
+    "simulated_user": {
+      "type": "boolean"
+    },
+    "date_started": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+    },
+    "date_finished": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+    },
+    "operator": {
+      "type": "string",
+      "minLength": 1
+    },
+    "snapshot_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "git_commit": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "git_tree": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "git_dirty": {
+      "type": "boolean",
+      "const": false
+    },
+    "binary_source": {
+      "type": "string",
+      "enum": ["snapshot", "dev"]
+    },
+    "binary_name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "binary_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "binary_size_bytes": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "binary_version": {
+      "type": "string",
+      "const": "norma 0.1.1"
+    },
+    "os": {
+      "type": "string",
+      "minLength": 1
+    },
+    "arch": {
+      "type": "string",
+      "minLength": 1
+    },
+    "node_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "harness_node_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "dataset_sha256": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "minLength": 1
+      },
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$"
+      }
+    },
+    "rubric_sha256": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "minLength": 1
+      },
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$"
+      }
+    },
+    "harness_sha256": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "minLength": 1
+      },
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$"
+      }
+    },
+    "overlays": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": ["mcp", "model", "config"]
+          },
+          "overlay_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "args": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "profile": {
+            "type": "string",
+            "enum": ["full", "no-approve", "read-only"]
+          },
+          "locale": {
+            "type": "string",
+            "enum": ["es", "en-US"]
+          }
+        },
+        "required": ["role", "overlay_id", "path", "sha256"],
+        "additionalProperties": false
+      }
+    },
+    "overlay_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "patch_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "seed": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "repetitions": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "result_files": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "report_path": {
+      "type": "string",
+      "minLength": 1
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "status": {
+      "type": "string",
+      "enum": ["completed", "failed"]
+    },
+    "error": {
+      "type": ["string", "null"]
+    },
+    "models": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "minLength": 1
+          },
+          "runtime": {
+            "type": "string",
+            "minLength": 1
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "version": {
+            "type": "string",
+            "minLength": 1
+          },
+          "quantization": {
+            "type": "string",
+            "minLength": 1
+          },
+          "temperature": {
+            "type": "number"
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "host": {
+            "type": "string",
+            "minLength": 1
+          },
+          "client": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": ["provider", "runtime", "id", "version", "quantization", "temperature", "seed", "host", "client"],
+        "additionalProperties": false
+      }
+    },
+    "dsh": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "dsh_version": {
+              "type": "string",
+              "minLength": 1
+            },
+            "dsh_profile": {
+              "type": "string",
+              "const": "headless"
+            },
+            "host": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "models": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "provider": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "runtime": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "version": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "quantization": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "temperature": {
+                    "type": "number"
+                  },
+                  "seed": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "host": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "client": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "provider",
+                  "runtime",
+                  "id",
+                  "version",
+                  "quantization",
+                  "temperature",
+                  "seed",
+                  "host",
+                  "client"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "open_decisions": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": ["dsh_version", "dsh_profile", "models"],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "gate": {
+      "type": "object",
+      "properties": {
+        "pass": {
+          "type": "boolean"
+        },
+        "failures": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": ["pass", "failures"],
+      "additionalProperties": false
+    },
+    "counts": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "minLength": 1
+      },
+      "additionalProperties": {
+        "type": "number"
+      }
+    },
+    "dsh_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "dsh_profile": {
+      "type": "string",
+      "const": "headless"
+    },
+    "session_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "mcp_server_args": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "locale": {
+      "type": "string",
+      "enum": ["es", "en-US"]
+    },
+    "model": {
+      "type": "object",
+      "properties": {
+        "provider": {
+          "type": "string",
+          "minLength": 1
+        },
+        "runtime": {
+          "type": "string",
+          "minLength": 1
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "quantization": {
+          "type": "string",
+          "minLength": 1
+        },
+        "temperature": {
+          "type": "number"
+        },
+        "seed": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "host": {
+          "type": "string",
+          "minLength": 1
+        },
+        "client": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": ["provider", "runtime", "id", "version", "quantization", "temperature", "seed", "host", "client"],
+      "additionalProperties": false
+    },
+    "prompts_sha256": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "minLength": 1
+      },
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$"
+      }
+    },
+    "instructions_sha256": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "minLength": 1
+      },
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$"
+      }
+    },
+    "exposed_tools": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "sanitization": {
+      "type": "object",
+      "properties": {
+        "applied": {
+          "type": "boolean"
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "replacements_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "files": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "minLength": 1
+          },
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        },
+        "compressed": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "original_path": {
+                "type": "string",
+                "minLength": 1
+              },
+              "archived_path": {
+                "type": "string",
+                "minLength": 1
+              },
+              "original_sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "original_size_bytes": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "size_bytes": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "original_path",
+              "archived_path",
+              "original_sha256",
+              "original_size_bytes",
+              "sha256",
+              "size_bytes"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": ["applied", "rules", "replacements_count"],
+      "additionalProperties": false
+    },
+    "external_changes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "propertyNames": {
+          "type": "string"
+        },
+        "additionalProperties": {}
+      }
+    },
+    "rubric_scores_file": {
+      "type": "string",
+      "minLength": 1
+    },
+    "rubric_scores_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "fixture_resolved": {
+      "type": "string",
+      "minLength": 1
+    },
+    "prepared_tasks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "propertyNames": {
+          "type": "string"
+        },
+        "additionalProperties": {}
+      }
+    },
+    "survey_sha256": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "minLength": 1
+      },
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$"
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "run_id",
+    "eval_version",
+    "block",
+    "mode",
+    "evidence_eligible",
+    "dev",
+    "dataset_split",
+    "simulated_user",
+    "date_started",
+    "date_finished",
+    "operator",
+    "snapshot_id",
+    "git_commit",
+    "git_tree",
+    "git_dirty",
+    "binary_source",
+    "binary_name",
+    "binary_sha256",
+    "binary_size_bytes",
+    "binary_version",
+    "os",
+    "arch",
+    "node_version",
+    "harness_node_version",
+    "dataset_sha256",
+    "rubric_sha256",
+    "harness_sha256",
+    "overlays",
+    "repetitions",
+    "result_files",
+    "report_path",
+    "limitations",
+    "status",
+    "models",
+    "gate",
+    "counts"
+  ],
+  "additionalProperties": false
+}

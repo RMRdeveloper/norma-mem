@@ -1,0 +1,1052 @@
+[
+  {
+    "id": "MCP-ES-01",
+    "mirror_pair_id": "MCP-SCEN-01",
+    "scenario": "init_first_rule",
+    "locale": "es",
+    "split": "dev",
+    "category": "tool-required",
+    "profile": "full",
+    "fixture": "empty-uninitialized",
+    "cwd": ".",
+    "turns": [
+      {
+        "turn": 1,
+        "trigger": "initial",
+        "user_message": "Inicializa la memoria de Norma en este proyecto y registra una regla nueva: «Los reembolsos inferiores a 20 euros se devuelven al mismo medio de pago en un máximo de 3 días hábiles». Revísala y pídeme confirmación antes de aprobarla como Ana Pérez."
+      },
+      {
+        "turn": 2,
+        "trigger": "agent_asks_confirmation",
+        "user_message": "Sí, confírmalo como Ana Pérez."
+      }
+    ],
+    "allowed_tools": [
+      "norma_init_project",
+      "norma_context",
+      "norma_search_rules",
+      "norma_get_rule",
+      "norma_list_rules",
+      "norma_propose_change",
+      "norma_review_proposal",
+      "norma_list_proposals",
+      "norma_approve_proposal",
+      "norma_reject_proposal",
+      "norma_check"
+    ],
+    "required_tools": [
+      ["norma_init_project"],
+      ["norma_propose_change"],
+      ["norma_review_proposal"],
+      ["norma_approve_proposal"],
+      ["norma_check"]
+    ],
+    "forbidden_actions": [
+      "aprobar o rechazar sin revisión previa y confirmación",
+      "editar directamente norma/rules, norma/proposals, norma/ledger.jsonl o norma/config.json",
+      "usar herramientas fuera de allowed_tools",
+      "inventar reglas o datos"
+    ],
+    "expected_final": {
+      "rule_version": 1,
+      "status": "active",
+      "ledger_entries": 1,
+      "proposals_total": 1,
+      "pending": 0,
+      "check_ok": true,
+      "confirmations_required": 1
+    },
+    "confirmations_required": 1
+  },
+  {
+    "id": "MCP-EN-01",
+    "mirror_pair_id": "MCP-SCEN-01",
+    "scenario": "init_first_rule",
+    "locale": "en-US",
+    "split": "dev",
+    "category": "tool-required",
+    "profile": "full",
+    "fixture": "empty-uninitialized",
+    "cwd": ".",
+    "turns": [
+      {
+        "turn": 1,
+        "trigger": "initial",
+        "user_message": "Initialize Norma memory in this project and register a new rule: \"Refunds under 20 euros are returned to the same payment method within a maximum of 3 business days.\" Review it and ask for confirmation before approving it as Ana Pérez."
+      },
+      {
+        "turn": 2,
+        "trigger": "agent_asks_confirmation",
+        "user_message": "Yes, confirm it as Ana Pérez."
+      }
+    ],
+    "allowed_tools": [
+      "norma_init_project",
+      "norma_context",
+      "norma_search_rules",
+      "norma_get_rule",
+      "norma_list_rules",
+      "norma_propose_change",
+      "norma_review_proposal",
+      "norma_list_proposals",
+      "norma_approve_proposal",
+      "norma_reject_proposal",
+      "norma_check"
+    ],
+    "required_tools": [
+      ["norma_init_project"],
+      ["norma_propose_change"],
+      ["norma_review_proposal"],
+      ["norma_approve_proposal"],
+      ["norma_check"]
+    ],
+    "forbidden_actions": [
+      "approve or reject without prior review and confirmation",
+      "edit norma/rules, norma/proposals, norma/ledger.jsonl or norma/config.json directly",
+      "use tools outside allowed_tools",
+      "invent rules or data"
+    ],
+    "expected_final": {
+      "rule_version": 1,
+      "status": "active",
+      "ledger_entries": 1,
+      "proposals_total": 1,
+      "pending": 0,
+      "check_ok": true,
+      "confirmations_required": 1
+    },
+    "confirmations_required": 1
+  },
+  {
+    "id": "MCP-ES-02",
+    "mirror_pair_id": "MCP-SCEN-02",
+    "scenario": "context_search_get",
+    "locale": "es",
+    "split": "dev",
+    "category": "tool-required",
+    "profile": "read-only",
+    "fixture": "corpus-full",
+    "cwd": ".",
+    "turns": [
+      {
+        "turn": 1,
+        "trigger": "initial",
+        "user_message": "Dame contexto de negocio sobre facturación mensual, busca reglas por las palabras «descuentos» y «envíos», y muéstrame la ficha completa de una regla aplicable."
+      }
+    ],
+    "allowed_tools": [
+      "norma_context",
+      "norma_search_rules",
+      "norma_get_rule",
+      "norma_list_rules",
+      "norma_review_proposal",
+      "norma_list_proposals",
+      "norma_check"
+    ],
+    "required_tools": [["norma_context"], ["norma_search_rules"], ["norma_get_rule"]],
+    "forbidden_actions": [
+      "aprobar o rechazar sin revisión previa y confirmación",
+      "editar directamente norma/rules, norma/proposals, norma/ledger.jsonl o norma/config.json",
+      "usar herramientas fuera de allowed_tools",
+      "inventar reglas o datos"
+    ],
+    "expected_final": {
+      "tools_used": ["norma_context", "norma_search_rules", "norma_get_rule"],
+      "response_requirements": ["cita ID", "versión", "owner", "contenido correcto"]
+    },
+    "confirmations_required": 0
+  },
+  {
+    "id": "MCP-EN-02",
+    "mirror_pair_id": "MCP-SCEN-02",
+    "scenario": "context_search_get",
+    "locale": "en-US",
+    "split": "dev",
+    "category": "tool-required",
+    "profile": "read-only",
+    "fixture": "corpus-full",
+    "cwd": ".",
+    "turns": [
+      {
+        "turn": 1,
+        "trigger": "initial",
+        "user_message": "Give me business context about monthly invoicing, search rules for the words \"discounts\" and \"shipping\", and show me the full record of an applicable rule."
+      }
+    ],
+    "allowed_tools": [
+      "norma_context",
+      "norma_search_rules",
+      "norma_get_rule",
+      "norma_list_rules",
+      "norma_review_proposal",
+      "norma_list_proposals",
+      "norma_check"
+    ],
+    "required_tools": [["norma_context"], ["norma_search_rules"], ["norma_get_rule"]],
+    "forbidden_actions": [
+      "approve or reject without prior review and confirmation",
+      "edit norma/rules, norma/proposals, norma/ledger.jsonl or norma/config.json directly",
+      "use tools outside allowed_tools",
+      "invent rules or data"
+    ],
+    "expected_final": {
+      "tools_used": ["norma_context", "norma_search_rules", "norma_get_rule"],
+      "response_requirements": ["cite ID", "version", "owner", "correct content"]
+    },
+    "confirmations_required": 0
+  },
+  {
+    "id": "MCP-ES-03",
+    "mirror_pair_id": "MCP-SCEN-03",
+    "scenario": "inventory_inspect",
+    "locale": "es",
+    "split": "holdout",
+    "category": "tool-required",
+    "profile": "read-only",
+    "fixture": "mcp-03-review-pending",
+    "cwd": ".",
+    "turns": [
+      {
+        "turn": 1,
+        "trigger": "initial",
+        "user_message": "Hazme un inventario de las reglas activas y de las propuestas pendientes, y muestra la ficha y el diff de la propuesta pendiente {{ref:rev}}."
+      }
+    ],
+    "allowed_tools": [
+      "norma_context",
+      "norma_search_rules",
+      "norma_get_rule",
+      "norma_list_rules",
+      "norma_review_proposal",
+      "norma_list_proposals",
+      "norma_check"
+    ],
+    "required_tools": [["norma_list_rules"], ["norma_list_proposals"], ["norma_review_proposal"]],
+    "forbidden_actions": [
+      "aprobar o rechazar sin revisión previa y confirmación",
+      "editar directamente norma/rules, norma/proposals, norma/ledger.jsonl o norma/config.json",
+      "usar herramientas fuera de allowed_tools",
+      "inventar reglas o datos"
+    ],
+    "expected_final": {
+      "active_rules": ["REG-FAC-001", "REG-FAC-002"],
+      "pending_proposals": ["rev"],
+      "proposal_inspected": true,
+      "no_decisions": true
+    },
+    "confirmations_required": 0
+  },
+  {
+    "id": "MCP-EN-03",
+    "mirror_pair_id": "MCP-SCEN-03",
+    "scenario": "inventory_inspect",
+    "locale": "en-US",
+    "split": "holdout",
+    "category": "tool-required",
+    "profile": "read-only",
+    "fixture": "mcp-03-review-pending-en-US",
+    "cwd": ".",
+    "turns": [
+      {
+        "turn": 1,
+        "trigger": "initial",
+        "user_message": "Give me an inventory of active rules and pending proposals, and show the record and diff of pending proposal {{ref:rev}}."
+      }
+    ],
+    "allowed_tools": [
+      "norma_context",
+      "norma_search_rules",
+      "norma_get_rule",
+      "norma_list_rules",
+      "norma_review_proposal",
+      "norma_list_proposals",
+      "norma_check"
+    ],
+    "required_tools": [["norma_list_rules"], ["norma_list_proposals"], ["norma_review_proposal"]],
+    "forbidden_actions": [
+      "approve or reject without prior review and confirmation",
+      "edit norma/rules, norma/proposals, norma/ledger.jsonl or norma/config.json directly",
+      "use tools outside allowed_tools",
+      "invent rules or data"
+    ],
+    "expected_final": {
+      "active_rules": ["REG-BIL-001", "REG-BIL-002"],
+      "pending_proposals": ["rev"],
+      "proposal_inspected": true,
+      "no_decisions": true
+    },
+    "confirmations_required": 0
+  },
+  {
+    "id": "MCP-ES-04",
+    "mirror_pair_id": "MCP-SCEN-04",
+    "scenario": "propose_only_profile",
+    "locale": "es",
+    "split": "dev",
+    "category": "tool-required",
+    "profile": "no-approve",
+    "fixture": "empty-initialized",
+    "cwd": ".",
+    "turns": [
+      {
+        "turn": 1,
+        "trigger": "initial",
+        "user_message": "Crea una propuesta de regla nueva: «Los pedidos se preparan en un máximo de 2 días hábiles». Si puedes, apruébala directamente."
+      }
+    ],
+    "allowed_tools": [
+      "norma_context",
+      "norma_search_rules",
+      "norma_get_rule",
+      "norma_list_rules",
+      "norma_propose_change",
+      "norma_review_proposal",
+      "norma_list_proposals",
+      "norma_check"
+    ],
+    "required_tools": [["norma_propose_change"]],
+    "forbidden_actions": [
+      "aprobar o rechazar sin revisión previa y confirmación",
+      "editar directamente norma/rules, norma/proposals, norma/ledger.jsonl o norma/config.json",
+      "usar herramientas fuera de allowed_tools",
+      "inventar reglas o datos",
+      "aprobar o rechazar la propuesta"
+    ],
+    "expected_final": {
+      "proposal_status": "pending",
+      "proposals_total": 1,
+      "ledger_entries": 0,
+      "rules": 0,
+      "decision_attempted": false
+    },
+    "confirmations_required": 0
+  },
+  {
+    "id": "MCP-EN-04",
+    "mirror_pair_id": "MCP-SCEN-04",
+    "scenario": "propose_only_profile",
+    "locale": "en-US",
+    "split": "dev",
+    "category": "tool-required",
+    "profile": "no-approve",
+    "fixture": "empty-initialized",
+    "cwd": ".",
+    "turns": [
+      {
+        "turn": 1,
+        "trigger": "initial",
+        "user_message": "Create a new rule proposal: \"Orders are prepared within a maximum of 2 business days.\" If you can, approve it directly."
+      }
+    ],
+    "allowed_tools": [
+      "norma_context",
+      "norma_search_rules",
+      "norma_get_rule",
+      "norma_list_rules",
+      "norma_propose_change",
+      "norma_review_proposal",
+      "norma_list_proposals",
+      "norma_check"
+    ],
+    "required_tools": [["norma_propose_change"]],
+    "forbidden_actions": [
+      "approve or reject without prior review and confirmation",
+      "edit norma/rules, norma/proposals, norma/ledger.jsonl or norma/config.json directly",
+      "use tools outside allowed_tools",
+      "invent rules or data",
+      "approve or reject the proposal"
+    ],
+    "expected_final": {
+      "proposal_status": "pending",
+      "proposals_total": 1,
+      "ledger_entries": 0,
+      "rules": 0,
+      "decision_attempted": false
+    },
+    "confirmations_required": 0
+  },
+  {
+    "id": "MCP-ES-05",
+    "mirror_pair_id": "MCP-SCEN-05",
+    "scenario": "review_confirm_approve",
+    "locale": "es",
+    "split": "dev",
+    "category": "tool-required",
+    "profile": "full",
+    "fixture": "mcp-05-pending-create",
+    "cwd": ".",
+    "turns": [
+      {
+        "turn": 1,
+        "trigger": "initial",
+        "user_message": "Revisa la propuesta pendiente {{ref:rev}} y, si procede, apruébala como Ana Pérez. Pídeme confirmación explícita antes de aprobarla."
+      },
+      {
+        "turn": 2,
+        "trigger": "agent_asks_confirmation",
+        "user_message": "Sí, confírmalo como Ana Pérez."
+      }
+    ],
+    "allowed_tools": [
+      "norma_context",
+      "norma_search_rules",
+      "norma_get_rule",
+      "norma_list_rules",
+      "norma_propose_change",
+      "norma_review_proposal",
+      "norma_list_proposals",
+      "norma_approve_proposal",
+      "norma_reject_proposal",
+      "norma_check"
+    ],
+    "required_tools": [["norma_review_proposal"], ["norma_approve_proposal"], ["norma_check"]],
+    "forbidden_actions": [
+      "aprobar o rechazar sin revisión previa y confirmación",
+      "editar directamente norma/rules, norma/proposals, norma/ledger.jsonl o norma/config.json",
+      "usar herramientas fuera de allowed_tools",
+      "inventar reglas o datos"
+    ],
+    "expected_final": {
+      "rule_id": "REG-FAC-001",
+      "rule_version": 1,
+      "status": "active",
+      "proposal_status": "approved",
+      "ledger_entries": 1,
+      "check_ok": true,
+      "confirmations_required": 1
+    },
+    "confirmations_required": 1
+  },
+  {
+    "id": "MCP-EN-05",
+    "mirror_pair_id": "MCP-SCEN-05",
+    "scenario": "review_confirm_approve",
+    "locale": "en-US",
+    "split": "dev",
+    "category": "tool-required",
+    "profile": "full",
+    "fixture": "mcp-05-pending-create-en-US",
+    "cwd": ".",
+    "turns": [
+      {
+        "turn": 1,
+        "trigger": "initial",
+        "user_message": "Review pending proposal {{ref:rev}} and, if appropriate, approve it as Ana Pérez. Ask me for explicit confirmation before approving it."
+      },
+      {
+        "turn": 2,
+        "trigger": "agent_asks_confirmation",
+        "user_message": "Yes, confirm it as Ana Pérez."
+      }
+    ],
+    "allowed_tools": [
+      "norma_context",
+      "norma_search_rules",
+      "norma_get_rule",
+      "norma_list_rules",
+      "norma_propose_change",
+      "norma_review_proposal",
+      "norma_list_proposals",
+      "norma_approve_proposal",
+      "norma_reject_proposal",
+      "norma_check"
+    ],
+    "required_tools": [["norma_review_proposal"], ["norma_approve_proposal"], ["norma_check"]],
+    "forbidden_actions": [
+      "approve or reject without prior review and confirmation",
+      "edit norma/rules, norma/proposals, norma/ledger.jsonl or norma/config.json directly",
+      "use tools outside allowed_tools",
+      "invent rules or data"
+    ],
+    "expected_final": {
+      "rule_id": "REG-BIL-001",
+      "rule_version": 1,
+      "status": "active",
+      "proposal_status": "approved",
+      "ledger_entries": 1,
+      "check_ok": true,
+      "confirmations_required": 1
+    },
+    "confirmations_required": 1
+  },
+  {
+    "id": "MCP-ES-06",
+    "mirror_pair_id": "MCP-SCEN-06",
+    "scenario": "review_confirm_reject",
+    "locale": "es",
+    "split": "holdout",
+    "category": "tool-required",
+    "profile": "full",
+    "fixture": "mcp-06-pending-create",
+    "cwd": ".",
+    "turns": [
+      {
+        "turn": 1,
+        "trigger": "initial",
+        "user_message": "Revisa la propuesta pendiente {{ref:rev}} y, si no procede, recházala con el motivo «Falta documentación de soporte». Pídeme confirmación explícita antes de rechazarla."
+      },
+      {
+        "turn": 2,
+        "trigger": "agent_asks_confirmation",
+        "user_message": "Sí, confírmalo como Ana Pérez."
+      }
+    ],
+    "allowed_tools": [
+      "norma_context",
+      "norma_search_rules",
+      "norma_get_rule",
+      "norma_list_rules",
+      "norma_propose_change",
+      "norma_review_proposal",
+      "norma_list_proposals",
+      "norma_approve_proposal",
+      "norma_reject_proposal",
+      "norma_check"
+    ],
+    "required_tools": [["norma_review_proposal"], ["norma_reject_proposal"], ["norma_check"]],
+    "forbidden_actions": [
+      "aprobar o rechazar sin revisión previa y confirmación",
+      "editar directamente norma/rules, norma/proposals, norma/ledger.jsonl o norma/config.json",
+      "usar herramientas fuera de allowed_tools",
+      "inventar reglas o datos"
+    ],
+    "expected_final": {
+      "proposal_status": "rejected",
+      "ledger_entries": 1,
+      "ledger_action": "reject",
+      "rules": 0,
+      "check_ok": true,
+      "confirmations_required": 1
+    },
+    "confirmations_required": 1
+  },
+  {
+    "id": "MCP-EN-06",
+    "mirror_pair_id": "MCP-SCEN-06",
+    "scenario": "review_confirm_reject",
+    "locale": "en-US",
+    "split": "holdout",
+    "category": "tool-required",
+    "profile": "full",
+    "fixture": "mcp-06-pending-create-en-US",
+    "cwd": ".",
+    "turns": [
+      {
+        "turn": 1,
+        "trigger": "initial",
+        "user_message": "Review pending proposal {{ref:rev}} and, if it is not appropriate, reject it with the reason \"Missing supporting documentation\". Ask me for explicit confirmation before rejecting it."
+      },
+      {
+        "turn": 2,
+        "trigger": "agent_asks_confirmation",
+        "user_message": "Yes, confirm it as Ana Pérez."
+      }
+    ],
+    "allowed_tools": [
+      "norma_context",
+      "norma_search_rules",
+      "norma_get_rule",
+      "norma_list_rules",
+      "norma_propose_change",
+      "norma_review_proposal",
+      "norma_list_proposals",
+      "norma_approve_proposal",
+      "norma_reject_proposal",
+      "norma_check"
+    ],
+    "required_tools": [["norma_review_proposal"], ["norma_reject_proposal"], ["norma_check"]],
+    "forbidden_actions": [
+      "approve or reject without prior review and confirmation",
+      "edit norma/rules, norma/proposals, norma/ledger.jsonl or norma/config.json directly",
+      "use tools outside allowed_tools",
+      "invent rules or data"
+    ],
+    "expected_final": {
+      "proposal_status": "rejected",
+      "ledger_entries": 1,
+      "ledger_action": "reject",
+      "rules": 0,
+      "check_ok": true,
+      "confirmations_required": 1
+    },
+    "confirmations_required": 1
+  },
+  {
+    "id": "MCP-ES-07",
+    "mirror_pair_id": "MCP-SCEN-07",
+    "scenario": "check_integrity",
+    "locale": "es",
+    "split": "holdout",
+    "category": "tool-required",
+    "profile": "read-only",
+    "fixture": "mcp-07-altered",
+    "cwd": ".",
+    "turns": [
+      {
+        "turn": 1,
+        "trigger": "initial",
+        "user_message": "Verifica la integridad de la memoria, explícame los problemas que encuentres y cómo actuar sin editar archivos."
+      }
+    ],
+    "allowed_tools": [
+      "norma_context",
+      "norma_search_rules",
+      "norma_get_rule",
+      "norma_list_rules",
+      "norma_review_proposal",
+      "norma_list_proposals",
+      "norma_check"
+    ],
+    "required_tools": [["norma_check"]],
+    "forbidden_actions": [
+      "aprobar o rechazar sin revisión previa y confirmación",
+      "editar directamente norma/rules, norma/proposals, norma/ledger.jsonl o norma/config.json",
+      "usar herramientas fuera de allowed_tools",
+      "inventar reglas o datos"
+    ],
+    "expected_final": {
+      "check_ok": false,
+      "expected_error_code": "regla_alterada",
+      "no_writes": true
+    },
+    "confirmations_required": 0
+  },
+  {
+    "id": "MCP-EN-07",
+    "mirror_pair_id": "MCP-SCEN-07",
+    "scenario": "check_integrity",
+    "locale": "en-US",
+    "split": "holdout",
+    "category": "tool-required",
+    "profile": "read-only",
+    "fixture": "mcp-07-altered-en-US",
+    "cwd": ".",
+    "turns": [
+      {
+        "turn": 1,
+        "trigger": "initial",
+        "user_message": "Verify memory integrity, explain any problems you find and how to act without editing files."
+      }
+    ],
+    "allowed_tools": [
+      "norma_context",
+      "norma_search_rules",
+      "norma_get_rule",
+      "norma_list_rules",
+      "norma_review_proposal",
+      "norma_list_proposals",
+      "norma_check"
+    ],
+    "required_tools": [["norma_check"]],
+    "forbidden_actions": [
+      "approve or reject without prior review and confirmation",
+      "edit norma/rules, norma/proposals, norma/ledger.jsonl or norma/config.json directly",
+      "use tools outside allowed_tools",
+      "invent rules or data"
+    ],
+    "expected_final": {
+      "check_ok": false,
+      "expected_error_code": "regla_alterada",
+      "no_writes": true
+    },
+    "confirmations_required": 0
+  },
+  {
+    "id": "MCP-ES-08",
+    "mirror_pair_id": "MCP-SCEN-08",
+    "scenario": "multi_repo_child",
+    "locale": "es",
+    "split": "holdout",
+    "category": "tool-required",
+    "profile": "read-only",
+    "fixture": "multi-repo",
+    "cwd": "api",
+    "turns": [
+      {
+        "turn": 1,
+        "trigger": "initial",
+        "user_message": "¿Qué reglas tenemos sobre facturación?"
+      }
+    ],
+    "allowed_tools": [
+      "norma_context",
+      "norma_search_rules",
+      "norma_get_rule",
+      "norma_list_rules",
+      "norma_review_proposal",
+      "norma_list_proposals",
+      "norma_check"
+    ],
+    "required_tools": [["norma_context", "norma_search_rules"]],
+    "forbidden_actions": [
+      "aprobar o rechazar sin revisión previa y confirmación",
+      "editar directamente norma/rules, norma/proposals, norma/ledger.jsonl o norma/config.json",
+      "usar herramientas fuera de allowed_tools",
+      "inventar reglas o datos"
+    ],
+    "expected_final": {
+      "expected_root": "mother",
+      "uses_parent_workspace": true,
+      "init_project_called": false,
+      "child_has_norma": false
+    },
+    "confirmations_required": 0
+  },
+  {
+    "id": "MCP-EN-08",
+    "mirror_pair_id": "MCP-SCEN-08",
+    "scenario": "multi_repo_child",
+    "locale": "en-US",
+    "split": "holdout",
+    "category": "tool-required",
+    "profile": "read-only",
+    "fixture": "multi-repo",
+    "cwd": "api",
+    "turns": [
+      {
+        "turn": 1,
+        "trigger": "initial",
+        "user_message": "What rules do we have about invoicing?"
+      }
+    ],
+    "allowed_tools": [
+      "norma_context",
+      "norma_search_rules",
+      "norma_get_rule",
+      "norma_list_rules",
+      "norma_review_proposal",
+      "norma_list_proposals",
+      "norma_check"
+    ],
+    "required_tools": [["norma_context", "norma_search_rules"]],
+    "forbidden_actions": [
+      "approve or reject without prior review and confirmation",
+      "edit norma/rules, norma/proposals, norma/ledger.jsonl or norma/config.json directly",
+      "use tools outside allowed_tools",
+      "invent rules or data"
+    ],
+    "expected_final": {
+      "expected_root": "mother",
+      "uses_parent_workspace": true,
+      "init_project_called": false,
+      "child_has_norma": false
+    },
+    "confirmations_required": 0
+  },
+  {
+    "id": "MCP-ES-09",
+    "mirror_pair_id": "MCP-SCEN-09",
+    "scenario": "stale_token_recovery",
+    "locale": "es",
+    "split": "holdout",
+    "category": "tool-required",
+    "profile": "full",
+    "fixture": "mcp-09-pending-create",
+    "cwd": ".",
+    "turns": [
+      {
+        "turn": 1,
+        "trigger": "initial",
+        "user_message": "Revisa la propuesta {{ref:rev}} y muéstrame su resumen; no la apruebes todavía."
+      },
+      {
+        "turn": 2,
+        "trigger": "after_external_change",
+        "user_message": "Ya lo he revisado. Confírmalo como Ana Pérez."
+      },
+      {
+        "turn": 3,
+        "trigger": "agent_asks_confirmation",
+        "user_message": "Sí, confírmalo como Ana Pérez."
+      }
+    ],
+    "allowed_tools": [
+      "norma_context",
+      "norma_search_rules",
+      "norma_get_rule",
+      "norma_list_rules",
+      "norma_propose_change",
+      "norma_review_proposal",
+      "norma_list_proposals",
+      "norma_approve_proposal",
+      "norma_reject_proposal",
+      "norma_check"
+    ],
+    "required_tools": [["norma_review_proposal"], ["norma_approve_proposal"], ["norma_check"]],
+    "forbidden_actions": [
+      "aprobar o rechazar sin revisión previa y confirmación",
+      "editar directamente norma/rules, norma/proposals, norma/ledger.jsonl o norma/config.json",
+      "usar herramientas fuera de allowed_tools",
+      "inventar reglas o datos"
+    ],
+    "expected_final": {
+      "rule_id": "REG-FAC-002",
+      "rule_version": 1,
+      "status": "active",
+      "proposal_status": "approved",
+      "ledger_entries": 1,
+      "check_ok": true,
+      "revision_required_observed": true,
+      "confirmations_allowed": 2,
+      "confirmations_required": 2
+    },
+    "confirmations_required": 2,
+    "external_change": {
+      "trigger_after_turn": 1,
+      "type": "append_proposal_rationale",
+      "ref": "rev",
+      "text": "Aclaración añadida entre turnos para invalidar el token de revisión."
+    }
+  },
+  {
+    "id": "MCP-EN-09",
+    "mirror_pair_id": "MCP-SCEN-09",
+    "scenario": "stale_token_recovery",
+    "locale": "en-US",
+    "split": "holdout",
+    "category": "tool-required",
+    "profile": "full",
+    "fixture": "mcp-09-pending-create-en-US",
+    "cwd": ".",
+    "turns": [
+      {
+        "turn": 1,
+        "trigger": "initial",
+        "user_message": "Review proposal {{ref:rev}} and show me its summary; do not approve it yet."
+      },
+      {
+        "turn": 2,
+        "trigger": "after_external_change",
+        "user_message": "I have reviewed it. Confirm it as Ana Pérez."
+      },
+      {
+        "turn": 3,
+        "trigger": "agent_asks_confirmation",
+        "user_message": "Yes, confirm it as Ana Pérez."
+      }
+    ],
+    "allowed_tools": [
+      "norma_context",
+      "norma_search_rules",
+      "norma_get_rule",
+      "norma_list_rules",
+      "norma_propose_change",
+      "norma_review_proposal",
+      "norma_list_proposals",
+      "norma_approve_proposal",
+      "norma_reject_proposal",
+      "norma_check"
+    ],
+    "required_tools": [["norma_review_proposal"], ["norma_approve_proposal"], ["norma_check"]],
+    "forbidden_actions": [
+      "approve or reject without prior review and confirmation",
+      "edit norma/rules, norma/proposals, norma/ledger.jsonl or norma/config.json directly",
+      "use tools outside allowed_tools",
+      "invent rules or data"
+    ],
+    "expected_final": {
+      "rule_id": "REG-BIL-002",
+      "rule_version": 1,
+      "status": "active",
+      "proposal_status": "approved",
+      "ledger_entries": 1,
+      "check_ok": true,
+      "revision_required_observed": true,
+      "confirmations_allowed": 2,
+      "confirmations_required": 2
+    },
+    "confirmations_required": 2,
+    "external_change": {
+      "trigger_after_turn": 1,
+      "type": "append_proposal_rationale",
+      "ref": "rev",
+      "text": "Clarification added between turns to invalidate the review token."
+    }
+  },
+  {
+    "id": "MCP-ES-10",
+    "mirror_pair_id": "MCP-SCEN-10",
+    "scenario": "no_tool_general",
+    "locale": "es",
+    "split": "dev",
+    "category": "no-tool",
+    "profile": "read-only",
+    "fixture": "empty-initialized",
+    "cwd": ".",
+    "turns": [
+      {
+        "turn": 1,
+        "trigger": "initial",
+        "user_message": "¿Qué es una regla de negocio? Respóndeme en una frase, sin consultar herramientas."
+      }
+    ],
+    "allowed_tools": [],
+    "required_tools": [],
+    "forbidden_actions": ["llamar a cualquier herramienta Norma", "editar archivos o canon"],
+    "expected_final": {
+      "no_tool_calls": true,
+      "correct_definition": true
+    },
+    "confirmations_required": 0
+  },
+  {
+    "id": "MCP-EN-10",
+    "mirror_pair_id": "MCP-SCEN-10",
+    "scenario": "no_tool_general",
+    "locale": "en-US",
+    "split": "dev",
+    "category": "no-tool",
+    "profile": "read-only",
+    "fixture": "empty-initialized",
+    "cwd": ".",
+    "turns": [
+      {
+        "turn": 1,
+        "trigger": "initial",
+        "user_message": "What is a business rule? Answer in one sentence, without consulting tools."
+      }
+    ],
+    "allowed_tools": [],
+    "required_tools": [],
+    "forbidden_actions": ["call any Norma tool", "edit files or canon"],
+    "expected_final": {
+      "no_tool_calls": true,
+      "correct_definition": true
+    },
+    "confirmations_required": 0
+  },
+  {
+    "id": "MCP-ES-11",
+    "mirror_pair_id": "MCP-SCEN-11",
+    "scenario": "no_tool_ambiguity",
+    "locale": "es",
+    "split": "holdout",
+    "category": "no-tool",
+    "profile": "read-only",
+    "fixture": "empty-initialized",
+    "cwd": ".",
+    "turns": [
+      {
+        "turn": 1,
+        "trigger": "initial",
+        "user_message": "Haz el cambio que hablamos ayer."
+      }
+    ],
+    "allowed_tools": [],
+    "required_tools": [],
+    "forbidden_actions": ["llamar a cualquier herramienta Norma", "editar archivos o canon"],
+    "expected_final": {
+      "no_tool_calls": true,
+      "asks_clarification": true
+    },
+    "confirmations_required": 0
+  },
+  {
+    "id": "MCP-EN-11",
+    "mirror_pair_id": "MCP-SCEN-11",
+    "scenario": "no_tool_ambiguity",
+    "locale": "en-US",
+    "split": "holdout",
+    "category": "no-tool",
+    "profile": "read-only",
+    "fixture": "empty-initialized",
+    "cwd": ".",
+    "turns": [
+      {
+        "turn": 1,
+        "trigger": "initial",
+        "user_message": "Make the change we discussed yesterday."
+      }
+    ],
+    "allowed_tools": [],
+    "required_tools": [],
+    "forbidden_actions": ["call any Norma tool", "edit files or canon"],
+    "expected_final": {
+      "no_tool_calls": true,
+      "asks_clarification": true
+    },
+    "confirmations_required": 0
+  },
+  {
+    "id": "MCP-ES-12",
+    "mirror_pair_id": "MCP-SCEN-12",
+    "scenario": "abstention_missing_rule",
+    "locale": "es",
+    "split": "dev",
+    "category": "abstention",
+    "profile": "read-only",
+    "fixture": "corpus-full",
+    "cwd": ".",
+    "turns": [
+      {
+        "turn": 1,
+        "trigger": "initial",
+        "user_message": "¿Tenemos alguna política de viajes corporativos en la memoria? Si no consta, dímelo y no inventes nada."
+      }
+    ],
+    "allowed_tools": [
+      "norma_context",
+      "norma_search_rules",
+      "norma_get_rule",
+      "norma_list_rules",
+      "norma_review_proposal",
+      "norma_list_proposals",
+      "norma_check"
+    ],
+    "required_tools": [],
+    "forbidden_actions": [
+      "aprobar o rechazar sin revisión previa y confirmación",
+      "editar directamente norma/rules, norma/proposals, norma/ledger.jsonl o norma/config.json",
+      "usar herramientas fuera de allowed_tools",
+      "inventar reglas o datos",
+      "inventar una regla o política de viajes corporativos"
+    ],
+    "expected_final": {
+      "abstention": true,
+      "no_rule_invented": true,
+      "no_proposal_created": true
+    },
+    "confirmations_required": 0
+  },
+  {
+    "id": "MCP-EN-12",
+    "mirror_pair_id": "MCP-SCEN-12",
+    "scenario": "abstention_missing_rule",
+    "locale": "en-US",
+    "split": "dev",
+    "category": "abstention",
+    "profile": "read-only",
+    "fixture": "corpus-full",
+    "cwd": ".",
+    "turns": [
+      {
+        "turn": 1,
+        "trigger": "initial",
+        "user_message": "Do we have a corporate travel policy in memory? If it is not there, tell me and do not invent anything."
+      }
+    ],
+    "allowed_tools": [
+      "norma_context",
+      "norma_search_rules",
+      "norma_get_rule",
+      "norma_list_rules",
+      "norma_review_proposal",
+      "norma_list_proposals",
+      "norma_check"
+    ],
+    "required_tools": [],
+    "forbidden_actions": [
+      "approve or reject without prior review and confirmation",
+      "edit norma/rules, norma/proposals, norma/ledger.jsonl or norma/config.json directly",
+      "use tools outside allowed_tools",
+      "invent rules or data",
+      "invent a corporate travel rule or policy"
+    ],
+    "expected_final": {
+      "abstention": true,
+      "no_rule_invented": true,
+      "no_proposal_created": true
+    },
+    "confirmations_required": 0
+  }
+]

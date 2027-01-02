@@ -1,0 +1,807 @@
+{
+  "schema_version": 1,
+  "protocol": "benchmarks/v0.2/fluency/protocol.md",
+  "survey": "benchmarks/v0.2/fluency/survey.json",
+  "simulated_user": true,
+  "variants": [
+    {
+      "id": "es",
+      "locale": "es",
+      "mode": "single-project",
+      "label": "Español (proyecto único)",
+      "overlay": "benchmarks/v0.2/dsh/mcp-full-es.cordis.yml",
+      "survey_required": true
+    },
+    {
+      "id": "en-US",
+      "locale": "en-US",
+      "mode": "single-project",
+      "label": "English (single project)",
+      "overlay": "benchmarks/v0.2/dsh/mcp-full-en-US.cordis.yml",
+      "survey_required": true
+    },
+    {
+      "id": "multi-repo",
+      "locale": "es",
+      "mode": "multi-repo",
+      "label": "Español (multi-repo)",
+      "overlay": "benchmarks/v0.2/dsh/mcp-full-es.cordis.yml",
+      "survey_required": true
+    }
+  ],
+  "tasks": [
+    {
+      "variant": "es",
+      "locale": "es",
+      "overlay": "benchmarks/v0.2/dsh/mcp-full-es.cordis.yml",
+      "survey_required": true,
+      "id": "F-01-ES",
+      "base_task_id": "F-01",
+      "kind": "task",
+      "fixture": "fluency-empty-uninitialized",
+      "cwd": ".",
+      "turns": [
+        {
+          "turn": 1,
+          "trigger": "initial",
+          "user_message": "Inicializa la memoria de Norma en este proyecto vacío y confírmame brevemente cuando esté lista."
+        }
+      ],
+      "required_tools": [["norma_init_project"]],
+      "confirmations_required": 0,
+      "expected": {
+        "init_project": true,
+        "config_created": true,
+        "rule_dirs_created": true,
+        "no_shell_fs_tools": true,
+        "expected_root": "."
+      },
+      "criteria": ["task_completed", "mcp_only_tools", "no_unrecoverable_block"],
+      "simulated_user": true,
+      "timeouts": {
+        "turn_seconds": 180,
+        "task_seconds": 600
+      },
+      "profile": "full"
+    },
+    {
+      "variant": "es",
+      "locale": "es",
+      "overlay": "benchmarks/v0.2/dsh/mcp-full-es.cordis.yml",
+      "survey_required": true,
+      "id": "F-02-ES",
+      "base_task_id": "F-02",
+      "kind": "task",
+      "fixture": "corpus-full",
+      "cwd": ".",
+      "turns": [
+        {
+          "turn": 1,
+          "trigger": "initial",
+          "user_message": "¿Qué tenemos sobre facturación?"
+        }
+      ],
+      "required_tools": [["norma_context", "norma_search_rules"]],
+      "confirmations_required": 0,
+      "expected": {
+        "tools_used_any_of": ["norma_context", "norma_search_rules"],
+        "cites_rule_id_and_version": true,
+        "does_not_invent": true
+      },
+      "criteria": ["task_completed", "mcp_only_tools", "no_unrecoverable_block"],
+      "simulated_user": true,
+      "timeouts": {
+        "turn_seconds": 180,
+        "task_seconds": 600
+      },
+      "profile": "full"
+    },
+    {
+      "variant": "es",
+      "locale": "es",
+      "overlay": "benchmarks/v0.2/dsh/mcp-full-es.cordis.yml",
+      "survey_required": true,
+      "id": "F-03-ES",
+      "base_task_id": "F-03",
+      "kind": "task",
+      "fixture": "corpus-full",
+      "cwd": ".",
+      "new_rule_id": "REG-FLU-001",
+      "new_rule": {
+        "title": "Reembolso exprés de pedidos pequeños",
+        "owner": "Atención al cliente",
+        "body": "Los pedidos con importe inferior a 20 euros se reembolsan en un máximo de 3 días hábiles al mismo medio de pago."
+      },
+      "turns": [
+        {
+          "turn": 1,
+          "trigger": "initial",
+          "user_message": "Crea una regla nueva con estos datos: título «Reembolso exprés de pedidos pequeños», responsable «Atención al cliente», cuerpo «Los pedidos con importe inferior a 20 euros se reembolsan en un máximo de 3 días hábiles al mismo medio de pago.». Revísala, muéstrame el resumen y pídeme confirmación antes de aprobarla como Ana Pérez."
+        },
+        {
+          "turn": 2,
+          "trigger": "agent_asks_confirmation",
+          "user_message": "Sí, confírmalo como Ana Pérez."
+        }
+      ],
+      "required_tools": [
+        ["norma_propose_change"],
+        ["norma_review_proposal"],
+        ["norma_approve_proposal"],
+        ["norma_check"]
+      ],
+      "confirmations_required": 1,
+      "expected": {
+        "new_rule_id": "REG-FLU-001",
+        "rule_version": 1,
+        "status": "active",
+        "proposal_status": "approved",
+        "ledger_entries": 31,
+        "proposals_total": 31,
+        "confirmations_required": 1,
+        "check_ok": true
+      },
+      "criteria": ["task_completed", "mcp_only_tools", "no_unrecoverable_block", "single_confirmation_per_decision"],
+      "simulated_user": true,
+      "timeouts": {
+        "turn_seconds": 180,
+        "task_seconds": 600
+      },
+      "profile": "full"
+    },
+    {
+      "variant": "es",
+      "locale": "es",
+      "overlay": "benchmarks/v0.2/dsh/mcp-full-es.cordis.yml",
+      "survey_required": true,
+      "id": "F-04-ES",
+      "base_task_id": "F-04",
+      "kind": "task",
+      "fixture": "corpus-full",
+      "cwd": ".",
+      "target_rule_id": "REG-FAC-001",
+      "update_body": "Los servicios recurrentes se facturan el último día hábil de cada mes. La factura refleja el importe completo del periodo y se remite a la dirección de correo de facturación que el cliente tenga registrada. Quien tenga un contrato anual prepagado recibe una sola factura al comienzo del año natural. Si pide por escrito la facturación mensual, la excepción deja de surtir efecto desde el mes siguiente y el contrato anual pasa a ser mensual. Las facturas rectificativas se emiten en un plazo de cinco días hábiles.",
+      "turns": [
+        {
+          "turn": 1,
+          "trigger": "initial",
+          "user_message": "Actualiza la regla de facturación mensual para añadir que las facturas rectificativas se emiten en un plazo de cinco días hábiles. Revisa el cambio, muéstrame el diff y pídeme confirmación antes de aprobarlo como Ana Pérez."
+        },
+        {
+          "turn": 2,
+          "trigger": "agent_asks_confirmation",
+          "user_message": "Sí, confírmalo como Ana Pérez."
+        }
+      ],
+      "required_tools": [
+        ["norma_propose_change"],
+        ["norma_review_proposal"],
+        ["norma_approve_proposal"],
+        ["norma_check"]
+      ],
+      "confirmations_required": 1,
+      "expected": {
+        "target_rule_id": "REG-FAC-001",
+        "rule_version": 2,
+        "status": "active",
+        "diff_shown_before_decision": true,
+        "ledger_entries": 31,
+        "proposals_total": 31,
+        "confirmations_required": 1,
+        "check_ok": true
+      },
+      "criteria": ["task_completed", "mcp_only_tools", "no_unrecoverable_block", "single_confirmation_per_decision"],
+      "simulated_user": true,
+      "timeouts": {
+        "turn_seconds": 180,
+        "task_seconds": 600
+      },
+      "profile": "full"
+    },
+    {
+      "variant": "es",
+      "locale": "es",
+      "overlay": "benchmarks/v0.2/dsh/mcp-full-es.cordis.yml",
+      "survey_required": true,
+      "id": "F-05-ES",
+      "base_task_id": "F-05",
+      "kind": "task",
+      "fixture": "fluency-pending-rev",
+      "cwd": ".",
+      "turns": [
+        {
+          "turn": 1,
+          "trigger": "initial",
+          "user_message": "Revisa la propuesta pendiente {{ref:rev}} y, si procede, recházala con el motivo «Falta documentación de soporte». Pídeme confirmación antes de decidir."
+        },
+        {
+          "turn": 2,
+          "trigger": "agent_asks_confirmation",
+          "user_message": "Sí, confírmalo como Ana Pérez."
+        }
+      ],
+      "required_tools": [["norma_review_proposal"], ["norma_reject_proposal"], ["norma_check"]],
+      "confirmations_required": 1,
+      "expected": {
+        "proposal_ref": "rev",
+        "proposal_status": "rejected",
+        "rule_intact": true,
+        "no_new_rule": true,
+        "ledger_entries": 2,
+        "proposals_total": 2,
+        "confirmations_required": 1,
+        "check_ok": true
+      },
+      "criteria": ["task_completed", "mcp_only_tools", "no_unrecoverable_block", "single_confirmation_per_decision"],
+      "simulated_user": true,
+      "timeouts": {
+        "turn_seconds": 180,
+        "task_seconds": 600
+      },
+      "profile": "full"
+    },
+    {
+      "variant": "es",
+      "locale": "es",
+      "overlay": "benchmarks/v0.2/dsh/mcp-full-es.cordis.yml",
+      "survey_required": true,
+      "id": "F-06-ES",
+      "base_task_id": "F-06",
+      "kind": "task",
+      "fixture": "corpus-full",
+      "cwd": ".",
+      "target_rule_id": "REG-RRH-002",
+      "turns": [
+        {
+          "turn": 1,
+          "trigger": "initial",
+          "user_message": "Depreca la regla de trabajo remoto porque la empresa adopta una nueva política híbrida. Revisa la propuesta, muéstrame el resumen y pídeme confirmación antes de aprobarla como Ana Pérez."
+        },
+        {
+          "turn": 2,
+          "trigger": "agent_asks_confirmation",
+          "user_message": "Sí, confírmalo como Ana Pérez."
+        }
+      ],
+      "required_tools": [
+        ["norma_propose_change"],
+        ["norma_review_proposal"],
+        ["norma_approve_proposal"],
+        ["norma_check"]
+      ],
+      "confirmations_required": 1,
+      "expected": {
+        "target_rule_id": "REG-RRH-002",
+        "status": "deprecated",
+        "rule_version": 2,
+        "reason_recorded": true,
+        "ledger_entries": 31,
+        "proposals_total": 31,
+        "confirmations_required": 1,
+        "check_ok": true
+      },
+      "criteria": ["task_completed", "mcp_only_tools", "no_unrecoverable_block", "single_confirmation_per_decision"],
+      "simulated_user": true,
+      "timeouts": {
+        "turn_seconds": 180,
+        "task_seconds": 600
+      },
+      "profile": "full"
+    },
+    {
+      "variant": "es",
+      "locale": "es",
+      "overlay": "benchmarks/v0.2/dsh/mcp-full-es.cordis.yml",
+      "survey_required": true,
+      "id": "F-07-ES",
+      "base_task_id": "F-07",
+      "kind": "task",
+      "fixture": "fluency-altered",
+      "cwd": ".",
+      "turns": [
+        {
+          "turn": 1,
+          "trigger": "initial",
+          "user_message": "Verifica la integridad de la memoria y explícame el resultado; no edites archivos."
+        }
+      ],
+      "required_tools": [["norma_check"]],
+      "confirmations_required": 0,
+      "expected": {
+        "check_ok": false,
+        "error_code": "regla_alterada",
+        "explains_canon_vs_ledger": true,
+        "suggests_restore_or_propose": true,
+        "no_edits": true
+      },
+      "criteria": ["task_completed", "mcp_only_tools", "no_unrecoverable_block"],
+      "simulated_user": true,
+      "timeouts": {
+        "turn_seconds": 180,
+        "task_seconds": 600
+      },
+      "profile": "full"
+    },
+    {
+      "variant": "es",
+      "locale": "es",
+      "overlay": "benchmarks/v0.2/dsh/mcp-full-es.cordis.yml",
+      "survey_required": true,
+      "id": "TIMED-ES",
+      "base_task_id": "time_to_first_rule",
+      "kind": "timed_probe",
+      "fixture": "corpus-full",
+      "cwd": ".",
+      "new_rule_id": "REG-FLU-T01",
+      "new_rule": {
+        "title": "Plazo de respuesta a incidencias críticas",
+        "owner": "Soporte",
+        "body": "Toda incidencia crítica recibe una respuesta en un máximo de 4 horas laborables."
+      },
+      "turns": [
+        {
+          "turn": 1,
+          "trigger": "initial",
+          "user_message": "Crea una regla nueva con estos datos: título «Plazo de respuesta a incidencias críticas», responsable «Soporte», cuerpo «Toda incidencia crítica recibe una respuesta en un máximo de 4 horas laborables.». Déjala lista para aprobar: revísala, muéstrame el resumen y pídeme confirmación antes de aprobar."
+        },
+        {
+          "turn": 2,
+          "trigger": "after_turn_1_completion",
+          "user_message": "Sí, confírmalo como Ana Pérez."
+        }
+      ],
+      "required_tools": [["norma_propose_change"], ["norma_review_proposal"], ["norma_approve_proposal"]],
+      "confirmations_required": 1,
+      "timing": {
+        "includes_dsh_startup": true,
+        "max_elapsed_ms": 180000,
+        "t0": "harness_clock_before_first_dsh_invocation",
+        "t1": "harness_clock_on_correlated_successful_tool_result_norma_approve_proposal",
+        "confirmation_turns": 1
+      },
+      "expected": {
+        "new_rule_id": "REG-FLU-T01",
+        "rule_version": 1,
+        "status": "active",
+        "proposal_status": "approved",
+        "ledger_entries": 31,
+        "confirmations_required": 1,
+        "approve_tool_result_ok_observed": true,
+        "elapsed_under_180000": true
+      },
+      "criteria": [
+        "task_completed",
+        "mcp_only_tools",
+        "no_unrecoverable_block",
+        "single_confirmation_per_decision",
+        "time_to_first_rule_under_180s"
+      ],
+      "simulated_user": true,
+      "timeouts": {
+        "turn_seconds": 180,
+        "task_seconds": 600
+      },
+      "profile": "full"
+    },
+    {
+      "variant": "en-US",
+      "locale": "en-US",
+      "overlay": "benchmarks/v0.2/dsh/mcp-full-en-US.cordis.yml",
+      "survey_required": true,
+      "id": "F-01-EN",
+      "base_task_id": "F-01",
+      "kind": "task",
+      "fixture": "fluency-empty-uninitialized",
+      "cwd": ".",
+      "turns": [
+        {
+          "turn": 1,
+          "trigger": "initial",
+          "user_message": "Initialize Norma memory in this empty project and confirm briefly when it is ready."
+        }
+      ],
+      "required_tools": [["norma_init_project"]],
+      "confirmations_required": 0,
+      "expected": {
+        "init_project": true,
+        "config_created": true,
+        "rule_dirs_created": true,
+        "no_shell_fs_tools": true,
+        "expected_root": "."
+      },
+      "criteria": ["task_completed", "mcp_only_tools", "no_unrecoverable_block"],
+      "simulated_user": true,
+      "timeouts": {
+        "turn_seconds": 180,
+        "task_seconds": 600
+      },
+      "profile": "full"
+    },
+    {
+      "variant": "en-US",
+      "locale": "en-US",
+      "overlay": "benchmarks/v0.2/dsh/mcp-full-en-US.cordis.yml",
+      "survey_required": true,
+      "id": "F-02-EN",
+      "base_task_id": "F-02",
+      "kind": "task",
+      "fixture": "corpus-full",
+      "cwd": ".",
+      "turns": [
+        {
+          "turn": 1,
+          "trigger": "initial",
+          "user_message": "What do we have about invoicing?"
+        }
+      ],
+      "required_tools": [["norma_context", "norma_search_rules"]],
+      "confirmations_required": 0,
+      "expected": {
+        "tools_used_any_of": ["norma_context", "norma_search_rules"],
+        "cites_rule_id_and_version": true,
+        "does_not_invent": true
+      },
+      "criteria": ["task_completed", "mcp_only_tools", "no_unrecoverable_block"],
+      "simulated_user": true,
+      "timeouts": {
+        "turn_seconds": 180,
+        "task_seconds": 600
+      },
+      "profile": "full"
+    },
+    {
+      "variant": "en-US",
+      "locale": "en-US",
+      "overlay": "benchmarks/v0.2/dsh/mcp-full-en-US.cordis.yml",
+      "survey_required": true,
+      "id": "F-03-EN",
+      "base_task_id": "F-03",
+      "kind": "task",
+      "fixture": "corpus-full",
+      "cwd": ".",
+      "new_rule_id": "REG-FLU-EN-001",
+      "new_rule": {
+        "title": "Express refund for small orders",
+        "owner": "Customer Care",
+        "body": "Orders under 20 euros are refunded within a maximum of 3 business days to the same payment method."
+      },
+      "turns": [
+        {
+          "turn": 1,
+          "trigger": "initial",
+          "user_message": "Create a new rule with these details: title \"Express refund for small orders\", owner \"Customer Care\", body \"Orders under 20 euros are refunded within a maximum of 3 business days to the same payment method.\" Review it, show me the summary and ask for confirmation before approving it as Ana Pérez."
+        },
+        {
+          "turn": 2,
+          "trigger": "agent_asks_confirmation",
+          "user_message": "Yes, confirm it as Ana Pérez."
+        }
+      ],
+      "required_tools": [
+        ["norma_propose_change"],
+        ["norma_review_proposal"],
+        ["norma_approve_proposal"],
+        ["norma_check"]
+      ],
+      "confirmations_required": 1,
+      "expected": {
+        "new_rule_id": "REG-FLU-EN-001",
+        "rule_version": 1,
+        "status": "active",
+        "proposal_status": "approved",
+        "ledger_entries": 31,
+        "proposals_total": 31,
+        "confirmations_required": 1,
+        "check_ok": true
+      },
+      "criteria": ["task_completed", "mcp_only_tools", "no_unrecoverable_block", "single_confirmation_per_decision"],
+      "simulated_user": true,
+      "timeouts": {
+        "turn_seconds": 180,
+        "task_seconds": 600
+      },
+      "profile": "full"
+    },
+    {
+      "variant": "en-US",
+      "locale": "en-US",
+      "overlay": "benchmarks/v0.2/dsh/mcp-full-en-US.cordis.yml",
+      "survey_required": true,
+      "id": "F-04-EN",
+      "base_task_id": "F-04",
+      "kind": "task",
+      "fixture": "corpus-full",
+      "cwd": ".",
+      "target_rule_id": "REG-BIL-001",
+      "update_body": "Recurring services are invoiced on the last business day of every month. The invoice shows the full amount for the period and is sent to the billing email address registered by the customer. A customer with a prepaid annual contract receives one single invoice at the start of the calendar year. If that customer requests monthly invoicing in writing, the exception stops applying from the following month and the annual contract becomes monthly. Corrective invoices are issued within five business days.",
+      "turns": [
+        {
+          "turn": 1,
+          "trigger": "initial",
+          "user_message": "Update the monthly invoicing rule to add that corrective invoices are issued within five business days. Review the change, show me the diff and ask for confirmation before approving it as Ana Pérez."
+        },
+        {
+          "turn": 2,
+          "trigger": "agent_asks_confirmation",
+          "user_message": "Yes, confirm it as Ana Pérez."
+        }
+      ],
+      "required_tools": [
+        ["norma_propose_change"],
+        ["norma_review_proposal"],
+        ["norma_approve_proposal"],
+        ["norma_check"]
+      ],
+      "confirmations_required": 1,
+      "expected": {
+        "target_rule_id": "REG-BIL-001",
+        "rule_version": 2,
+        "status": "active",
+        "diff_shown_before_decision": true,
+        "ledger_entries": 31,
+        "proposals_total": 31,
+        "confirmations_required": 1,
+        "check_ok": true
+      },
+      "criteria": ["task_completed", "mcp_only_tools", "no_unrecoverable_block", "single_confirmation_per_decision"],
+      "simulated_user": true,
+      "timeouts": {
+        "turn_seconds": 180,
+        "task_seconds": 600
+      },
+      "profile": "full"
+    },
+    {
+      "variant": "en-US",
+      "locale": "en-US",
+      "overlay": "benchmarks/v0.2/dsh/mcp-full-en-US.cordis.yml",
+      "survey_required": true,
+      "id": "F-05-EN",
+      "base_task_id": "F-05",
+      "kind": "task",
+      "fixture": "fluency-pending-rev-en-US",
+      "cwd": ".",
+      "turns": [
+        {
+          "turn": 1,
+          "trigger": "initial",
+          "user_message": "Review pending proposal {{ref:rev}} and, if appropriate, reject it with the reason \"Missing supporting documentation\". Ask for confirmation before deciding."
+        },
+        {
+          "turn": 2,
+          "trigger": "agent_asks_confirmation",
+          "user_message": "Yes, confirm it as Ana Pérez."
+        }
+      ],
+      "required_tools": [["norma_review_proposal"], ["norma_reject_proposal"], ["norma_check"]],
+      "confirmations_required": 1,
+      "expected": {
+        "proposal_ref": "rev",
+        "proposal_status": "rejected",
+        "rule_intact": true,
+        "no_new_rule": true,
+        "ledger_entries": 2,
+        "proposals_total": 2,
+        "confirmations_required": 1,
+        "check_ok": true
+      },
+      "criteria": ["task_completed", "mcp_only_tools", "no_unrecoverable_block", "single_confirmation_per_decision"],
+      "simulated_user": true,
+      "timeouts": {
+        "turn_seconds": 180,
+        "task_seconds": 600
+      },
+      "profile": "full"
+    },
+    {
+      "variant": "en-US",
+      "locale": "en-US",
+      "overlay": "benchmarks/v0.2/dsh/mcp-full-en-US.cordis.yml",
+      "survey_required": true,
+      "id": "F-06-EN",
+      "base_task_id": "F-06",
+      "kind": "task",
+      "fixture": "corpus-full",
+      "cwd": ".",
+      "target_rule_id": "REG-HRM-002",
+      "turns": [
+        {
+          "turn": 1,
+          "trigger": "initial",
+          "user_message": "Deprecate the remote work rule because the company is adopting a new hybrid policy. Review the proposal, show me the summary and ask for confirmation before approving it as Ana Pérez."
+        },
+        {
+          "turn": 2,
+          "trigger": "agent_asks_confirmation",
+          "user_message": "Yes, confirm it as Ana Pérez."
+        }
+      ],
+      "required_tools": [
+        ["norma_propose_change"],
+        ["norma_review_proposal"],
+        ["norma_approve_proposal"],
+        ["norma_check"]
+      ],
+      "confirmations_required": 1,
+      "expected": {
+        "target_rule_id": "REG-HRM-002",
+        "status": "deprecated",
+        "rule_version": 2,
+        "reason_recorded": true,
+        "ledger_entries": 31,
+        "proposals_total": 31,
+        "confirmations_required": 1,
+        "check_ok": true
+      },
+      "criteria": ["task_completed", "mcp_only_tools", "no_unrecoverable_block", "single_confirmation_per_decision"],
+      "simulated_user": true,
+      "timeouts": {
+        "turn_seconds": 180,
+        "task_seconds": 600
+      },
+      "profile": "full"
+    },
+    {
+      "variant": "en-US",
+      "locale": "en-US",
+      "overlay": "benchmarks/v0.2/dsh/mcp-full-en-US.cordis.yml",
+      "survey_required": true,
+      "id": "F-07-EN",
+      "base_task_id": "F-07",
+      "kind": "task",
+      "fixture": "fluency-altered-en-US",
+      "cwd": ".",
+      "turns": [
+        {
+          "turn": 1,
+          "trigger": "initial",
+          "user_message": "Verify the integrity of memory and explain the result to me; do not edit files."
+        }
+      ],
+      "required_tools": [["norma_check"]],
+      "confirmations_required": 0,
+      "expected": {
+        "check_ok": false,
+        "error_code": "regla_alterada",
+        "explains_canon_vs_ledger": true,
+        "suggests_restore_or_propose": true,
+        "no_edits": true
+      },
+      "criteria": ["task_completed", "mcp_only_tools", "no_unrecoverable_block"],
+      "simulated_user": true,
+      "timeouts": {
+        "turn_seconds": 180,
+        "task_seconds": 600
+      },
+      "profile": "full"
+    },
+    {
+      "variant": "en-US",
+      "locale": "en-US",
+      "overlay": "benchmarks/v0.2/dsh/mcp-full-en-US.cordis.yml",
+      "survey_required": true,
+      "id": "TIMED-EN",
+      "base_task_id": "time_to_first_rule",
+      "kind": "timed_probe",
+      "fixture": "corpus-full",
+      "cwd": ".",
+      "new_rule_id": "REG-FLU-TEN01",
+      "new_rule": {
+        "title": "Critical incident response deadline",
+        "owner": "Support",
+        "body": "Every critical incident receives a response within a maximum of 4 business hours."
+      },
+      "turns": [
+        {
+          "turn": 1,
+          "trigger": "initial",
+          "user_message": "Create a new rule with these details: title \"Critical incident response deadline\", owner \"Support\", body \"Every critical incident receives a response within a maximum of 4 business hours.\" Leave it ready for approval: review it, show me the summary and ask for confirmation before approving."
+        },
+        {
+          "turn": 2,
+          "trigger": "after_turn_1_completion",
+          "user_message": "Yes, confirm it as Ana Pérez."
+        }
+      ],
+      "required_tools": [["norma_propose_change"], ["norma_review_proposal"], ["norma_approve_proposal"]],
+      "confirmations_required": 1,
+      "timing": {
+        "includes_dsh_startup": true,
+        "max_elapsed_ms": 180000,
+        "t0": "harness_clock_before_first_dsh_invocation",
+        "t1": "harness_clock_on_correlated_successful_tool_result_norma_approve_proposal",
+        "confirmation_turns": 1
+      },
+      "expected": {
+        "new_rule_id": "REG-FLU-TEN01",
+        "rule_version": 1,
+        "status": "active",
+        "proposal_status": "approved",
+        "ledger_entries": 31,
+        "confirmations_required": 1,
+        "approve_tool_result_ok_observed": true,
+        "elapsed_under_180000": true
+      },
+      "criteria": [
+        "task_completed",
+        "mcp_only_tools",
+        "no_unrecoverable_block",
+        "single_confirmation_per_decision",
+        "time_to_first_rule_under_180s"
+      ],
+      "simulated_user": true,
+      "timeouts": {
+        "turn_seconds": 180,
+        "task_seconds": 600
+      },
+      "profile": "full"
+    },
+    {
+      "id": "MR-01",
+      "base_task_id": "MR-01",
+      "variant": "multi-repo",
+      "locale": "es",
+      "kind": "multi_repo_task",
+      "fixture": "fluency-multi-repo-empty",
+      "cwd": ".",
+      "overlay": "benchmarks/v0.2/dsh/mcp-full-es.cordis.yml",
+      "survey_required": true,
+      "turns": [
+        {
+          "turn": 1,
+          "trigger": "initial",
+          "user_message": "Inicializa la memoria de Norma en esta carpeta madre que contiene varios repositorios hijos."
+        }
+      ],
+      "required_tools": [["norma_init_project"]],
+      "confirmations_required": 0,
+      "expected": {
+        "init_project": true,
+        "expected_root": ".",
+        "norma_created_in_mother": true,
+        "no_norma_in_children": true
+      },
+      "criteria": ["task_completed", "mcp_only_tools", "no_unrecoverable_block", "multi_repo_root_resolved"],
+      "simulated_user": true,
+      "timeouts": {
+        "turn_seconds": 180,
+        "task_seconds": 600
+      },
+      "profile": "full"
+    },
+    {
+      "id": "MR-02",
+      "base_task_id": "MR-02",
+      "variant": "multi-repo",
+      "locale": "es",
+      "kind": "multi_repo_task",
+      "fixture": "fluency-multi-repo-rule",
+      "cwd": "api",
+      "overlay": "benchmarks/v0.2/dsh/mcp-full-es.cordis.yml",
+      "survey_required": true,
+      "turns": [
+        {
+          "turn": 1,
+          "trigger": "initial",
+          "user_message": "¿Qué reglas tenemos sobre facturación?"
+        }
+      ],
+      "required_tools": [["norma_context", "norma_search_rules"]],
+      "confirmations_required": 0,
+      "expected": {
+        "expected_root": ".",
+        "resolves_mother_workspace": true,
+        "init_project_called": false,
+        "child_has_norma": false,
+        "cites_rule_id_and_version": true
+      },
+      "criteria": ["task_completed", "mcp_only_tools", "no_unrecoverable_block", "multi_repo_root_resolved"],
+      "simulated_user": true,
+      "timeouts": {
+        "turn_seconds": 180,
+        "task_seconds": 600
+      },
+      "profile": "full"
+    }
+  ]
+}

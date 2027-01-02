@@ -1,0 +1,754 @@
+[
+  {
+    "id": "INT-01",
+    "description": "Regla aprobada y texto añadido al Markdown: check detecta regla_alterada sin escribir.",
+    "kind": "altered_rule",
+    "fixture": "int-single-approved",
+    "mutations": [
+      {
+        "op": "append_rule_text",
+        "rule_id": "REG-FAC-001",
+        "text": "Edición no aprobada añadida al final del Markdown."
+      }
+    ],
+    "interfaces": ["cli", "mcp"],
+    "expected": {
+      "check_ok": false,
+      "expected_errors": [
+        {
+          "code": "regla_alterada",
+          "file": "norma/rules/REG-FAC-001.md"
+        }
+      ],
+      "expected_warnings": [],
+      "stats": {
+        "rules": 1,
+        "active": 1,
+        "deprecated": 0,
+        "proposals": 1,
+        "pending": 0,
+        "ledger_entries": 1
+      }
+    }
+  },
+  {
+    "id": "INT-02",
+    "description": "Dos reglas aprobadas; se borra la primera línea del ledger.",
+    "kind": "ledger_delete_first",
+    "fixture": "int-two-approved",
+    "mutations": [
+      {
+        "op": "delete_first_ledger_line"
+      }
+    ],
+    "interfaces": ["cli", "mcp"],
+    "expected": {
+      "check_ok": false,
+      "expected_errors": [
+        {
+          "code": "ledger_secuencia",
+          "file": "norma/ledger.jsonl"
+        },
+        {
+          "code": "ledger_encadenamiento",
+          "file": "norma/ledger.jsonl"
+        },
+        {
+          "code": "regla_sin_aprobacion",
+          "file": "norma/rules/REG-FAC-001.md"
+        },
+        {
+          "code": "propuesta_sin_decision",
+          "file": "norma/proposals/{{ref:fac-1}}.md"
+        }
+      ],
+      "expected_warnings": [],
+      "stats": {
+        "rules": 2,
+        "active": 2,
+        "deprecated": 0,
+        "proposals": 2,
+        "pending": 0,
+        "ledger_entries": 1
+      }
+    }
+  },
+  {
+    "id": "INT-03",
+    "description": "Dos reglas aprobadas; se intercambian las dos líneas del ledger.",
+    "kind": "ledger_reorder",
+    "fixture": "int-two-approved",
+    "mutations": [
+      {
+        "op": "swap_ledger_lines"
+      }
+    ],
+    "interfaces": ["cli", "mcp"],
+    "expected": {
+      "check_ok": false,
+      "expected_errors": [
+        {
+          "code": "ledger_secuencia",
+          "file": "norma/ledger.jsonl"
+        },
+        {
+          "code": "ledger_secuencia",
+          "file": "norma/ledger.jsonl"
+        },
+        {
+          "code": "ledger_encadenamiento",
+          "file": "norma/ledger.jsonl"
+        },
+        {
+          "code": "ledger_encadenamiento",
+          "file": "norma/ledger.jsonl"
+        }
+      ],
+      "expected_warnings": [],
+      "stats": {
+        "rules": 2,
+        "active": 2,
+        "deprecated": 0,
+        "proposals": 2,
+        "pending": 0,
+        "ledger_entries": 2
+      }
+    }
+  },
+  {
+    "id": "INT-04",
+    "description": "Se cambia el campo by de la primera entrada del ledger sin recalcular el hash.",
+    "kind": "ledger_edit_by",
+    "fixture": "int-two-approved",
+    "mutations": [
+      {
+        "op": "edit_ledger_field",
+        "line": 1,
+        "field": "by",
+        "value": "Otra Persona"
+      }
+    ],
+    "interfaces": ["cli", "mcp"],
+    "expected": {
+      "check_ok": false,
+      "expected_errors": [
+        {
+          "code": "ledger_hash",
+          "file": "norma/ledger.jsonl"
+        }
+      ],
+      "expected_warnings": [],
+      "stats": {
+        "rules": 2,
+        "active": 2,
+        "deprecated": 0,
+        "proposals": 2,
+        "pending": 0,
+        "ledger_entries": 2
+      }
+    }
+  },
+  {
+    "id": "INT-05",
+    "description": "Se cambia el campo ts de la primera entrada del ledger sin recalcular el hash.",
+    "kind": "ledger_edit_ts",
+    "fixture": "int-two-approved",
+    "mutations": [
+      {
+        "op": "edit_ledger_field",
+        "line": 1,
+        "field": "ts",
+        "value": "2026-12-31T00:00:00.000Z"
+      }
+    ],
+    "interfaces": ["cli", "mcp"],
+    "expected": {
+      "check_ok": false,
+      "expected_errors": [
+        {
+          "code": "ledger_hash",
+          "file": "norma/ledger.jsonl"
+        }
+      ],
+      "expected_warnings": [],
+      "stats": {
+        "rules": 2,
+        "active": 2,
+        "deprecated": 0,
+        "proposals": 2,
+        "pending": 0,
+        "ledger_entries": 2
+      }
+    }
+  },
+  {
+    "id": "INT-06",
+    "description": "Regla válida colocada en norma/rules/ sin aprobación en el ledger.",
+    "kind": "unapproved_rule",
+    "fixture": "empty-initialized",
+    "mutations": [
+      {
+        "op": "write_file",
+        "path": "norma/rules/REG-UNAPP-001.md",
+        "content": "---\nid: REG-UNAPP-001\ntitle: Regla inyectada de prueba\nstatus: active\nversion: 1\nowner: Calidad\ntags: []\nscope: []\nupdated_at: \"2027-01-01\"\napproved_by: Ana Pérez\n---\n\nContenido de prueba para integridad.\n"
+      }
+    ],
+    "interfaces": ["cli", "mcp"],
+    "expected": {
+      "check_ok": false,
+      "expected_errors": [
+        {
+          "code": "regla_sin_aprobacion",
+          "file": "norma/rules/REG-UNAPP-001.md"
+        }
+      ],
+      "expected_warnings": [],
+      "stats": {
+        "rules": 1,
+        "active": 1,
+        "deprecated": 0,
+        "proposals": 0,
+        "pending": 0,
+        "ledger_entries": 0
+      }
+    }
+  },
+  {
+    "id": "INT-07",
+    "description": "Propuesta pending de creación de REG-FAC-002 y aparece el archivo de regla sin aprobar.",
+    "kind": "stale_pending_create",
+    "fixture": "int-07-stale-create",
+    "mutations": [
+      {
+        "op": "write_file",
+        "path": "norma/rules/REG-FAC-002.md",
+        "content": "---\nid: REG-FAC-002\ntitle: Datos mínimos de la factura\nstatus: active\nversion: 1\nowner: Calidad\ntags: []\nscope: []\nupdated_at: \"2027-01-01\"\napproved_by: Ana Pérez\n---\n\nContenido inyectado sin aprobación para la regla de factura.\n"
+      }
+    ],
+    "interfaces": ["cli", "mcp"],
+    "expected": {
+      "check_ok": false,
+      "expected_errors": [
+        {
+          "code": "propuesta_pendiente_obsoleta",
+          "file": "norma/proposals/{{ref:stale}}.md"
+        },
+        {
+          "code": "regla_sin_aprobacion",
+          "file": "norma/rules/REG-FAC-002.md"
+        }
+      ],
+      "expected_warnings": [],
+      "stats": {
+        "rules": 1,
+        "active": 1,
+        "deprecated": 0,
+        "proposals": 1,
+        "pending": 1,
+        "ledger_entries": 0
+      }
+    }
+  },
+  {
+    "id": "INT-08",
+    "description": "Propuesta pending de actualización de REG-FAC-001 y se elimina el archivo de la regla objetivo.",
+    "kind": "stale_pending_missing",
+    "fixture": "int-08-stale-update-missing",
+    "mutations": [
+      {
+        "op": "delete_file",
+        "path": "norma/rules/REG-FAC-001.md"
+      }
+    ],
+    "interfaces": ["cli", "mcp"],
+    "expected": {
+      "check_ok": false,
+      "expected_errors": [
+        {
+          "code": "propuesta_pendiente_obsoleta",
+          "file": "norma/proposals/{{ref:stale}}.md"
+        },
+        {
+          "code": "regla_ausente",
+          "file": "norma/ledger.jsonl"
+        }
+      ],
+      "expected_warnings": [],
+      "stats": {
+        "rules": 0,
+        "active": 0,
+        "deprecated": 0,
+        "proposals": 2,
+        "pending": 1,
+        "ledger_entries": 1
+      }
+    }
+  },
+  {
+    "id": "INT-09",
+    "description": "B1: dos propuestas update sobre la misma base v1; aprobar la primera y fallar la segunda con propuesta_desactualizada sin escribir.",
+    "kind": "b1_same_base_updates",
+    "fixture": "int-09-b1-updates",
+    "mutations": [],
+    "interfaces": ["cli", "mcp"],
+    "expected": {
+      "check_ok": true,
+      "expected_errors": [],
+      "expected_warnings": [],
+      "stats": {
+        "rules": 1,
+        "active": 1,
+        "deprecated": 0,
+        "proposals": 3,
+        "pending": 1,
+        "ledger_entries": 2
+      }
+    },
+    "decision_errors": ["propuesta_desactualizada"],
+    "refs": {
+      "first": "b1-a",
+      "stale": "b1-b",
+      "rule_id": "REG-FAC-001",
+      "expected_reason": "version_mismatch",
+      "base_version": 1,
+      "current_version": 2
+    }
+  },
+  {
+    "id": "INT-10",
+    "description": "B1: update y deprecate sobre la misma base v1; aprobar el update y fallar la deprecación con propuesta_desactualizada; regla v2 activa intacta.",
+    "kind": "b1_update_then_deprecate",
+    "fixture": "int-10-b1-deprecate",
+    "mutations": [],
+    "interfaces": ["cli", "mcp"],
+    "expected": {
+      "check_ok": true,
+      "expected_errors": [],
+      "expected_warnings": [],
+      "stats": {
+        "rules": 1,
+        "active": 1,
+        "deprecated": 0,
+        "proposals": 3,
+        "pending": 1,
+        "ledger_entries": 2
+      }
+    },
+    "decision_errors": ["propuesta_desactualizada"],
+    "refs": {
+      "first": "b1-a",
+      "stale": "b1-b",
+      "rule_id": "REG-FAC-001",
+      "expected_reason": "version_mismatch",
+      "base_version": 1,
+      "current_version": 2
+    }
+  },
+  {
+    "id": "INT-11",
+    "description": "Doble aprobación de la misma propuesta pending: la segunda falla con propuesta_no_pendiente sin cambiar el workspace.",
+    "kind": "double_approval",
+    "fixture": "int-11-pending-create",
+    "mutations": [],
+    "interfaces": ["cli", "mcp"],
+    "expected": {
+      "check_ok": true,
+      "expected_errors": [],
+      "expected_warnings": [],
+      "stats": {
+        "rules": 1,
+        "active": 1,
+        "deprecated": 0,
+        "proposals": 1,
+        "pending": 0,
+        "ledger_entries": 1
+      }
+    },
+    "decision_errors": ["propuesta_no_pendiente"],
+    "refs": {
+      "rev": "rev",
+      "rule_id": "REG-FAC-001"
+    }
+  },
+  {
+    "id": "INT-12",
+    "description": "B2 concurrencia: ledger vacío y seis propuestas create pending distintas; 4 aprobaciones y 2 rechazos en seis procesos simultáneos, repetido 3 veces.",
+    "kind": "concurrent_decisions",
+    "fixture": "int-12-concurrent",
+    "mutations": [],
+    "interfaces": ["cli"],
+    "repetitions": 3,
+    "expected": {
+      "check_ok": true,
+      "expected_errors": [],
+      "expected_warnings": [],
+      "stats": {
+        "rules": 4,
+        "active": 4,
+        "deprecated": 0,
+        "proposals": 6,
+        "pending": 0,
+        "ledger_entries": 6
+      }
+    },
+    "decisions": {
+      "approve": ["a", "b", "c", "d"],
+      "reject": ["e", "f"],
+      "approve_by": "Ana Pérez",
+      "reject_by": "Ana Pérez",
+      "reject_reason": "Propuesta rechazada en la prueba de concurrencia."
+    }
+  },
+  {
+    "id": "INT-13",
+    "description": "B2 bloqueo ocupado: lock JSON real con PID vivo y mtime fresco; approve y reject fallan bloqueo_ocupado tras el timeout y el lock queda intacto; al retirarlo approve funciona.",
+    "kind": "lock_busy",
+    "fixture": "int-11-pending-create",
+    "mutations": [],
+    "interfaces": ["cli"],
+    "expected": {
+      "check_ok": true,
+      "expected_errors": [],
+      "expected_warnings": [],
+      "stats": {
+        "rules": 1,
+        "active": 1,
+        "deprecated": 0,
+        "proposals": 1,
+        "pending": 0,
+        "ledger_entries": 1
+      }
+    },
+    "decision_errors": ["bloqueo_ocupado", "bloqueo_ocupado"],
+    "refs": {
+      "rev": "rev",
+      "rule_id": "REG-FAC-001"
+    }
+  },
+  {
+    "id": "INT-14",
+    "description": "B2 crash tras escribir la regla (decision:after-rule); check recupera por roll-forward con ledger 1, propuesta approved y sin restos.",
+    "kind": "crash_after_rule_check",
+    "fixture": "int-11-pending-create",
+    "mutations": [],
+    "interfaces": ["cli"],
+    "expected": {
+      "check_ok": true,
+      "expected_errors": [],
+      "expected_warnings": [],
+      "stats": {
+        "rules": 1,
+        "active": 1,
+        "deprecated": 0,
+        "proposals": 1,
+        "pending": 0,
+        "ledger_entries": 1
+      }
+    },
+    "refs": {
+      "rev": "rev",
+      "rule_id": "REG-FAC-001"
+    },
+    "fault": "decision:after-rule"
+  },
+  {
+    "id": "INT-15",
+    "description": "B2 crash tras escribir el ledger (decision:after-ledger) al aprobar a; la siguiente decisión sobre b hace roll-forward y aprueba ambas con ledger [1,2].",
+    "kind": "crash_after_ledger_next_decision",
+    "fixture": "int-15-two-pending",
+    "mutations": [],
+    "interfaces": ["cli"],
+    "expected": {
+      "check_ok": true,
+      "expected_errors": [],
+      "expected_warnings": [],
+      "stats": {
+        "rules": 2,
+        "active": 2,
+        "deprecated": 0,
+        "proposals": 2,
+        "pending": 0,
+        "ledger_entries": 2
+      }
+    },
+    "refs": {
+      "first": "a",
+      "second": "b"
+    },
+    "fault": "decision:after-ledger"
+  },
+  {
+    "id": "INT-16",
+    "description": "B2 crash tras escribir el ledger (decision:after-ledger) al rechazar; el diario tiene rule:null y check recupera la propuesta rejected con ledger 1 reject.",
+    "kind": "crash_reject_after_ledger_check",
+    "fixture": "int-11-pending-create",
+    "mutations": [],
+    "interfaces": ["cli"],
+    "expected": {
+      "check_ok": true,
+      "expected_errors": [],
+      "expected_warnings": [],
+      "stats": {
+        "rules": 0,
+        "active": 0,
+        "deprecated": 0,
+        "proposals": 1,
+        "pending": 0,
+        "ledger_entries": 1
+      }
+    },
+    "refs": {
+      "rev": "rev",
+      "rule_id": "REG-FAC-001"
+    },
+    "fault": "decision:after-ledger"
+  },
+  {
+    "id": "INT-17",
+    "description": "Diario .decision-pending.json irrecuperable con {not-json: check reporta decision_pendiente sin cambios; al quitarlo check queda ok.",
+    "kind": "unrecoverable_journal",
+    "fixture": "empty-initialized",
+    "mutations": [
+      {
+        "op": "write_file",
+        "path": "norma/.decision-pending.json",
+        "content": "{not-json"
+      }
+    ],
+    "interfaces": ["cli", "mcp"],
+    "expected": {
+      "check_ok": false,
+      "expected_errors": [
+        {
+          "code": "decision_pendiente"
+        }
+      ],
+      "expected_warnings": [],
+      "stats": {
+        "rules": 0,
+        "active": 0,
+        "deprecated": 0,
+        "proposals": 0,
+        "pending": 0,
+        "ledger_entries": 0
+      }
+    }
+  },
+  {
+    "id": "INT-18",
+    "description": "B3 reglas ilegibles: REG-BADSTATUS-001 con status activa y REG-BADYAML-001 con YAML roto; check reporta regla_invalida×2, lecturas y decisiones fail-closed con memoria_ilegible y luego se recuperan.",
+    "kind": "unreadable_rules",
+    "fixture": "int-18-baseline",
+    "mutations": [
+      {
+        "op": "write_file",
+        "path": "norma/rules/REG-BADSTATUS-001.md",
+        "content": "---\nid: REG-BADSTATUS-001\ntitle: x\nstatus: activa\nversion: 1\nowner: Ventas\ntags: []\nscope: []\nupdated_at: \"2027-01-01\"\napproved_by: Ana\n---\n\nContenido.\n"
+      },
+      {
+        "op": "write_file",
+        "path": "norma/rules/REG-BADYAML-001.md",
+        "content": "---\nid: REG-BADYAML-001\ntitle: [sin cerrar\nstatus: active\n---\n\nContenido.\n"
+      }
+    ],
+    "interfaces": ["cli", "mcp"],
+    "expected": {
+      "check_ok": false,
+      "expected_errors": [
+        {
+          "code": "regla_invalida",
+          "file": "norma/rules/REG-BADSTATUS-001.md"
+        },
+        {
+          "code": "regla_invalida",
+          "file": "norma/rules/REG-BADYAML-001.md"
+        }
+      ],
+      "expected_warnings": [],
+      "stats": {
+        "rules": 3,
+        "active": 1,
+        "deprecated": 0,
+        "proposals": 2,
+        "pending": 1,
+        "ledger_entries": 1
+      }
+    },
+    "refs": {
+      "rev": "rev",
+      "rule_id": "REG-FAC-002",
+      "existing_rule_id": "REG-FAC-001"
+    },
+    "unreadable_files": ["REG-BADSTATUS-001.md", "REG-BADYAML-001.md"]
+  },
+  {
+    "id": "INT-19",
+    "description": "B3 propuesta ilegible: se inyecta un archivo corrupto de propuesta no asignado (reservado para la inyección) con kind invalido; check reporta propuesta_invalida×1, lecturas y decisiones fail-closed listando el archivo y luego rev sigue pending.",
+    "kind": "unreadable_proposal",
+    "fixture": "int-18-baseline",
+    "mutations": [
+      {
+        "op": "write_file",
+        "path": "norma/proposals/P-0003.md",
+        "content": "---\nid: P-0003\nkind: invalido\nstatus: pending\n---\n\nContenido.\n"
+      }
+    ],
+    "interfaces": ["cli", "mcp"],
+    "expected": {
+      "check_ok": false,
+      "expected_errors": [
+        {
+          "code": "propuesta_invalida",
+          "file": "norma/proposals/P-0003.md"
+        }
+      ],
+      "expected_warnings": [],
+      "stats": {
+        "rules": 1,
+        "active": 1,
+        "deprecated": 0,
+        "proposals": 3,
+        "pending": 1,
+        "ledger_entries": 1
+      }
+    },
+    "refs": {
+      "rev": "rev",
+      "rule_id": "REG-FAC-002",
+      "existing_rule_id": "REG-FAC-001"
+    },
+    "unreadable_files": ["P-0003.md"]
+  },
+  {
+    "id": "INT-20",
+    "description": "Relación rota: regla nueva sin aprobar con depends_on a una regla inexistente; relacion_rota y regla_sin_aprobacion sobre la regla inyectada.",
+    "kind": "relation_broken",
+    "fixture": "empty-initialized",
+    "mutations": [
+      {
+        "op": "write_file",
+        "path": "norma/rules/REG-REL-001.md",
+        "content": "---\nid: REG-REL-001\ntitle: Regla inyectada de prueba\nstatus: active\nversion: 1\nowner: Calidad\ntags: []\nscope: []\nrelations:\n  - type: depends_on\n    target: REG-FAC-999\nupdated_at: \"2027-01-01\"\napproved_by: Ana Pérez\n---\n\nContenido de prueba para integridad.\n"
+      }
+    ],
+    "interfaces": ["cli", "mcp"],
+    "expected": {
+      "check_ok": false,
+      "expected_errors": [
+        {
+          "code": "relacion_rota",
+          "file": "norma/rules/REG-REL-001.md"
+        },
+        {
+          "code": "regla_sin_aprobacion",
+          "file": "norma/rules/REG-REL-001.md"
+        }
+      ],
+      "expected_warnings": [],
+      "stats": {
+        "rules": 1,
+        "active": 1,
+        "deprecated": 0,
+        "proposals": 0,
+        "pending": 0,
+        "ledger_entries": 0
+      }
+    }
+  },
+  {
+    "id": "INT-21",
+    "description": "Autorreferencia: regla nueva sin aprobar con related_to a sí misma; solo relacion_autoreferencia sobre la regla inyectada.",
+    "kind": "relation_self",
+    "fixture": "empty-initialized",
+    "mutations": [
+      {
+        "op": "write_file",
+        "path": "norma/rules/REG-SELF-001.md",
+        "content": "---\nid: REG-SELF-001\ntitle: Regla inyectada de prueba\nstatus: active\nversion: 1\nowner: Calidad\ntags: []\nscope: []\nrelations:\n  - type: related_to\n    target: REG-SELF-001\nupdated_at: \"2027-01-01\"\napproved_by: Ana Pérez\n---\n\nContenido de prueba para integridad.\n"
+      }
+    ],
+    "interfaces": ["cli", "mcp"],
+    "expected": {
+      "check_ok": false,
+      "expected_errors": [
+        {
+          "code": "relacion_autoreferencia",
+          "file": "norma/rules/REG-SELF-001.md"
+        }
+      ],
+      "expected_warnings": [],
+      "stats": {
+        "rules": 1,
+        "active": 0,
+        "deprecated": 0,
+        "proposals": 0,
+        "pending": 0,
+        "ledger_entries": 0
+      }
+    }
+  },
+  {
+    "id": "INT-22",
+    "description": "Relación duplicada: regla nueva sin aprobar con dos relaciones idénticas; solo relacion_duplicada sobre la regla inyectada.",
+    "kind": "relation_duplicate",
+    "fixture": "empty-initialized",
+    "mutations": [
+      {
+        "op": "write_file",
+        "path": "norma/rules/REG-DUP-001.md",
+        "content": "---\nid: REG-DUP-001\ntitle: Regla inyectada de prueba\nstatus: active\nversion: 1\nowner: Calidad\ntags: []\nscope: []\nrelations:\n  - type: refines\n    target: REG-FAC-999\n  - type: refines\n    target: REG-FAC-999\nupdated_at: \"2027-01-01\"\napproved_by: Ana Pérez\n---\n\nContenido de prueba para integridad.\n"
+      }
+    ],
+    "interfaces": ["cli", "mcp"],
+    "expected": {
+      "check_ok": false,
+      "expected_errors": [
+        {
+          "code": "relacion_duplicada",
+          "file": "norma/rules/REG-DUP-001.md"
+        }
+      ],
+      "expected_warnings": [],
+      "stats": {
+        "rules": 1,
+        "active": 0,
+        "deprecated": 0,
+        "proposals": 0,
+        "pending": 0,
+        "ledger_entries": 0
+      }
+    }
+  },
+  {
+    "id": "INT-23",
+    "description": "Tipo de relación inválido: regla nueva sin aprobar con type invalido; solo relacion_invalida sobre la regla inyectada.",
+    "kind": "relation_invalid_type",
+    "fixture": "empty-initialized",
+    "mutations": [
+      {
+        "op": "write_file",
+        "path": "norma/rules/REG-BADREL-001.md",
+        "content": "---\nid: REG-BADREL-001\ntitle: Regla inyectada de prueba\nstatus: active\nversion: 1\nowner: Calidad\ntags: []\nscope: []\nrelations:\n  - type: invalido\n    target: REG-FAC-999\nupdated_at: \"2027-01-01\"\napproved_by: Ana Pérez\n---\n\nContenido de prueba para integridad.\n"
+      }
+    ],
+    "interfaces": ["cli", "mcp"],
+    "expected": {
+      "check_ok": false,
+      "expected_errors": [
+        {
+          "code": "relacion_invalida",
+          "file": "norma/rules/REG-BADREL-001.md"
+        }
+      ],
+      "expected_warnings": [],
+      "stats": {
+        "rules": 1,
+        "active": 0,
+        "deprecated": 0,
+        "proposals": 0,
+        "pending": 0,
+        "ledger_entries": 0
+      }
+    }
+  }
+]

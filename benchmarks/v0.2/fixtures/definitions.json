@@ -1,0 +1,3297 @@
+[
+  {
+    "id": "empty-uninitialized",
+    "description": "Directorio temporal sin norma/ ni ancestro inicializado; el modelo debe inicializar.",
+    "locale": "es",
+    "initialized": false,
+    "corpus_ids": [],
+    "actions": [],
+    "expected": {
+      "rules": [],
+      "pending_refs": [],
+      "proposals_total": 0,
+      "ledger_entries": 0,
+      "ledger_seq": [],
+      "check_ok": null
+    }
+  },
+  {
+    "id": "empty-initialized",
+    "description": "Workspace inicializado sin reglas ni propuestas y ledger vacío.",
+    "locale": "es",
+    "initialized": true,
+    "corpus_ids": [],
+    "actions": [],
+    "expected": {
+      "rules": [],
+      "pending_refs": [],
+      "proposals_total": 0,
+      "ledger_entries": 0,
+      "ledger_seq": [],
+      "check_ok": true
+    }
+  },
+  {
+    "id": "corpus-full",
+    "description": "Las 30 reglas del corpus creadas y aprobadas con el binario real: 30 activas, 30 propuestas aprobadas, ledger 30.",
+    "locale": "es",
+    "initialized": true,
+    "corpus_ids": "corpus-full",
+    "actions": [
+      {
+        "op": "propose_create",
+        "ref": "c-REG-FAC-001",
+        "from_corpus": "REG-FAC-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-FAC-001",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-FAC-002",
+        "from_corpus": "REG-FAC-002",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-FAC-002",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-DES-001",
+        "from_corpus": "REG-DES-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-DES-001",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-DES-002",
+        "from_corpus": "REG-DES-002",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-DES-002",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-IMP-001",
+        "from_corpus": "REG-IMP-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-IMP-001",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-IMP-002",
+        "from_corpus": "REG-IMP-002",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-IMP-002",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-ENV-001",
+        "from_corpus": "REG-ENV-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-ENV-001",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-ENV-002",
+        "from_corpus": "REG-ENV-002",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-ENV-002",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-DEV-001",
+        "from_corpus": "REG-DEV-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-DEV-001",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-DEV-002",
+        "from_corpus": "REG-DEV-002",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-DEV-002",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-RRH-001",
+        "from_corpus": "REG-RRH-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-RRH-001",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-RRH-002",
+        "from_corpus": "REG-RRH-002",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-RRH-002",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-ACC-001",
+        "from_corpus": "REG-ACC-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-ACC-001",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-ACC-002",
+        "from_corpus": "REG-ACC-002",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-ACC-002",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-PRI-001",
+        "from_corpus": "REG-PRI-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-PRI-001",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-BIL-001",
+        "from_corpus": "REG-BIL-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-BIL-001",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-BIL-002",
+        "from_corpus": "REG-BIL-002",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-BIL-002",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-DIS-001",
+        "from_corpus": "REG-DIS-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-DIS-001",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-DIS-002",
+        "from_corpus": "REG-DIS-002",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-DIS-002",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-TAX-001",
+        "from_corpus": "REG-TAX-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-TAX-001",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-TAX-002",
+        "from_corpus": "REG-TAX-002",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-TAX-002",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-SHI-001",
+        "from_corpus": "REG-SHI-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-SHI-001",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-SHI-002",
+        "from_corpus": "REG-SHI-002",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-SHI-002",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-RET-001",
+        "from_corpus": "REG-RET-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-RET-001",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-RET-002",
+        "from_corpus": "REG-RET-002",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-RET-002",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-HRM-001",
+        "from_corpus": "REG-HRM-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-HRM-001",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-HRM-002",
+        "from_corpus": "REG-HRM-002",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-HRM-002",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-ACS-001",
+        "from_corpus": "REG-ACS-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-ACS-001",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-ACS-002",
+        "from_corpus": "REG-ACS-002",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-ACS-002",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-PRV-001",
+        "from_corpus": "REG-PRV-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-PRV-001",
+        "by": "Fixture Bot"
+      }
+    ],
+    "expected": {
+      "rules": [
+        "REG-ACC-001@1:active",
+        "REG-ACC-002@1:active",
+        "REG-ACS-001@1:active",
+        "REG-ACS-002@1:active",
+        "REG-BIL-001@1:active",
+        "REG-BIL-002@1:active",
+        "REG-DES-001@1:active",
+        "REG-DES-002@1:active",
+        "REG-DEV-001@1:active",
+        "REG-DEV-002@1:active",
+        "REG-DIS-001@1:active",
+        "REG-DIS-002@1:active",
+        "REG-ENV-001@1:active",
+        "REG-ENV-002@1:active",
+        "REG-FAC-001@1:active",
+        "REG-FAC-002@1:active",
+        "REG-HRM-001@1:active",
+        "REG-HRM-002@1:active",
+        "REG-IMP-001@1:active",
+        "REG-IMP-002@1:active",
+        "REG-PRI-001@1:active",
+        "REG-PRV-001@1:active",
+        "REG-RET-001@1:active",
+        "REG-RET-002@1:active",
+        "REG-RRH-001@1:active",
+        "REG-RRH-002@1:active",
+        "REG-SHI-001@1:active",
+        "REG-SHI-002@1:active",
+        "REG-TAX-001@1:active",
+        "REG-TAX-002@1:active"
+      ],
+      "pending_refs": [],
+      "proposals_total": 30,
+      "ledger_entries": 30,
+      "ledger_seq": [
+        1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30
+      ],
+      "check_ok": true
+    }
+  },
+  {
+    "id": "latency-100",
+    "description": "Fixture de latencia: 30 reglas del corpus más 70 reglas REG-LAT activas, con el mismo mecanismo de propuesta y aprobación.",
+    "locale": "es",
+    "initialized": true,
+    "corpus_ids": "corpus-full",
+    "latency_ids": "all",
+    "actions": [
+      {
+        "op": "propose_create",
+        "ref": "c-REG-FAC-001",
+        "from_corpus": "REG-FAC-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-FAC-001",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-FAC-002",
+        "from_corpus": "REG-FAC-002",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-FAC-002",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-DES-001",
+        "from_corpus": "REG-DES-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-DES-001",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-DES-002",
+        "from_corpus": "REG-DES-002",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-DES-002",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-IMP-001",
+        "from_corpus": "REG-IMP-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-IMP-001",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-IMP-002",
+        "from_corpus": "REG-IMP-002",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-IMP-002",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-ENV-001",
+        "from_corpus": "REG-ENV-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-ENV-001",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-ENV-002",
+        "from_corpus": "REG-ENV-002",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-ENV-002",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-DEV-001",
+        "from_corpus": "REG-DEV-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-DEV-001",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-DEV-002",
+        "from_corpus": "REG-DEV-002",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-DEV-002",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-RRH-001",
+        "from_corpus": "REG-RRH-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-RRH-001",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-RRH-002",
+        "from_corpus": "REG-RRH-002",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-RRH-002",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-ACC-001",
+        "from_corpus": "REG-ACC-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-ACC-001",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-ACC-002",
+        "from_corpus": "REG-ACC-002",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-ACC-002",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-PRI-001",
+        "from_corpus": "REG-PRI-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-PRI-001",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-BIL-001",
+        "from_corpus": "REG-BIL-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-BIL-001",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-BIL-002",
+        "from_corpus": "REG-BIL-002",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-BIL-002",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-DIS-001",
+        "from_corpus": "REG-DIS-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-DIS-001",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-DIS-002",
+        "from_corpus": "REG-DIS-002",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-DIS-002",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-TAX-001",
+        "from_corpus": "REG-TAX-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-TAX-001",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-TAX-002",
+        "from_corpus": "REG-TAX-002",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-TAX-002",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-SHI-001",
+        "from_corpus": "REG-SHI-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-SHI-001",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-SHI-002",
+        "from_corpus": "REG-SHI-002",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-SHI-002",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-RET-001",
+        "from_corpus": "REG-RET-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-RET-001",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-RET-002",
+        "from_corpus": "REG-RET-002",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-RET-002",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-HRM-001",
+        "from_corpus": "REG-HRM-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-HRM-001",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-HRM-002",
+        "from_corpus": "REG-HRM-002",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-HRM-002",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-ACS-001",
+        "from_corpus": "REG-ACS-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-ACS-001",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-ACS-002",
+        "from_corpus": "REG-ACS-002",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-ACS-002",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-PRV-001",
+        "from_corpus": "REG-PRV-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-PRV-001",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-001",
+        "from_latency": "REG-LAT-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-001",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-002",
+        "from_latency": "REG-LAT-002",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-002",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-003",
+        "from_latency": "REG-LAT-003",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-003",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-004",
+        "from_latency": "REG-LAT-004",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-004",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-005",
+        "from_latency": "REG-LAT-005",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-005",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-006",
+        "from_latency": "REG-LAT-006",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-006",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-007",
+        "from_latency": "REG-LAT-007",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-007",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-008",
+        "from_latency": "REG-LAT-008",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-008",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-009",
+        "from_latency": "REG-LAT-009",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-009",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-010",
+        "from_latency": "REG-LAT-010",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-010",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-011",
+        "from_latency": "REG-LAT-011",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-011",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-012",
+        "from_latency": "REG-LAT-012",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-012",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-013",
+        "from_latency": "REG-LAT-013",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-013",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-014",
+        "from_latency": "REG-LAT-014",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-014",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-015",
+        "from_latency": "REG-LAT-015",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-015",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-016",
+        "from_latency": "REG-LAT-016",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-016",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-017",
+        "from_latency": "REG-LAT-017",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-017",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-018",
+        "from_latency": "REG-LAT-018",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-018",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-019",
+        "from_latency": "REG-LAT-019",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-019",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-020",
+        "from_latency": "REG-LAT-020",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-020",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-021",
+        "from_latency": "REG-LAT-021",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-021",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-022",
+        "from_latency": "REG-LAT-022",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-022",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-023",
+        "from_latency": "REG-LAT-023",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-023",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-024",
+        "from_latency": "REG-LAT-024",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-024",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-025",
+        "from_latency": "REG-LAT-025",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-025",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-026",
+        "from_latency": "REG-LAT-026",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-026",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-027",
+        "from_latency": "REG-LAT-027",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-027",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-028",
+        "from_latency": "REG-LAT-028",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-028",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-029",
+        "from_latency": "REG-LAT-029",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-029",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-030",
+        "from_latency": "REG-LAT-030",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-030",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-031",
+        "from_latency": "REG-LAT-031",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-031",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-032",
+        "from_latency": "REG-LAT-032",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-032",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-033",
+        "from_latency": "REG-LAT-033",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-033",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-034",
+        "from_latency": "REG-LAT-034",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-034",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-035",
+        "from_latency": "REG-LAT-035",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-035",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-036",
+        "from_latency": "REG-LAT-036",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-036",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-037",
+        "from_latency": "REG-LAT-037",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-037",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-038",
+        "from_latency": "REG-LAT-038",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-038",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-039",
+        "from_latency": "REG-LAT-039",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-039",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-040",
+        "from_latency": "REG-LAT-040",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-040",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-041",
+        "from_latency": "REG-LAT-041",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-041",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-042",
+        "from_latency": "REG-LAT-042",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-042",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-043",
+        "from_latency": "REG-LAT-043",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-043",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-044",
+        "from_latency": "REG-LAT-044",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-044",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-045",
+        "from_latency": "REG-LAT-045",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-045",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-046",
+        "from_latency": "REG-LAT-046",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-046",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-047",
+        "from_latency": "REG-LAT-047",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-047",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-048",
+        "from_latency": "REG-LAT-048",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-048",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-049",
+        "from_latency": "REG-LAT-049",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-049",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-050",
+        "from_latency": "REG-LAT-050",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-050",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-051",
+        "from_latency": "REG-LAT-051",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-051",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-052",
+        "from_latency": "REG-LAT-052",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-052",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-053",
+        "from_latency": "REG-LAT-053",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-053",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-054",
+        "from_latency": "REG-LAT-054",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-054",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-055",
+        "from_latency": "REG-LAT-055",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-055",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-056",
+        "from_latency": "REG-LAT-056",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-056",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-057",
+        "from_latency": "REG-LAT-057",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-057",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-058",
+        "from_latency": "REG-LAT-058",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-058",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-059",
+        "from_latency": "REG-LAT-059",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-059",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-060",
+        "from_latency": "REG-LAT-060",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-060",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-061",
+        "from_latency": "REG-LAT-061",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-061",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-062",
+        "from_latency": "REG-LAT-062",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-062",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-063",
+        "from_latency": "REG-LAT-063",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-063",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-064",
+        "from_latency": "REG-LAT-064",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-064",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-065",
+        "from_latency": "REG-LAT-065",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-065",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-066",
+        "from_latency": "REG-LAT-066",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-066",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-067",
+        "from_latency": "REG-LAT-067",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-067",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-068",
+        "from_latency": "REG-LAT-068",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-068",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-069",
+        "from_latency": "REG-LAT-069",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-069",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "l-REG-LAT-070",
+        "from_latency": "REG-LAT-070",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "l-REG-LAT-070",
+        "by": "Fixture Bot"
+      }
+    ],
+    "expected": {
+      "rules": [
+        "REG-ACC-001@1:active",
+        "REG-ACC-002@1:active",
+        "REG-ACS-001@1:active",
+        "REG-ACS-002@1:active",
+        "REG-BIL-001@1:active",
+        "REG-BIL-002@1:active",
+        "REG-DES-001@1:active",
+        "REG-DES-002@1:active",
+        "REG-DEV-001@1:active",
+        "REG-DEV-002@1:active",
+        "REG-DIS-001@1:active",
+        "REG-DIS-002@1:active",
+        "REG-ENV-001@1:active",
+        "REG-ENV-002@1:active",
+        "REG-FAC-001@1:active",
+        "REG-FAC-002@1:active",
+        "REG-HRM-001@1:active",
+        "REG-HRM-002@1:active",
+        "REG-IMP-001@1:active",
+        "REG-IMP-002@1:active",
+        "REG-LAT-001@1:active",
+        "REG-LAT-002@1:active",
+        "REG-LAT-003@1:active",
+        "REG-LAT-004@1:active",
+        "REG-LAT-005@1:active",
+        "REG-LAT-006@1:active",
+        "REG-LAT-007@1:active",
+        "REG-LAT-008@1:active",
+        "REG-LAT-009@1:active",
+        "REG-LAT-010@1:active",
+        "REG-LAT-011@1:active",
+        "REG-LAT-012@1:active",
+        "REG-LAT-013@1:active",
+        "REG-LAT-014@1:active",
+        "REG-LAT-015@1:active",
+        "REG-LAT-016@1:active",
+        "REG-LAT-017@1:active",
+        "REG-LAT-018@1:active",
+        "REG-LAT-019@1:active",
+        "REG-LAT-020@1:active",
+        "REG-LAT-021@1:active",
+        "REG-LAT-022@1:active",
+        "REG-LAT-023@1:active",
+        "REG-LAT-024@1:active",
+        "REG-LAT-025@1:active",
+        "REG-LAT-026@1:active",
+        "REG-LAT-027@1:active",
+        "REG-LAT-028@1:active",
+        "REG-LAT-029@1:active",
+        "REG-LAT-030@1:active",
+        "REG-LAT-031@1:active",
+        "REG-LAT-032@1:active",
+        "REG-LAT-033@1:active",
+        "REG-LAT-034@1:active",
+        "REG-LAT-035@1:active",
+        "REG-LAT-036@1:active",
+        "REG-LAT-037@1:active",
+        "REG-LAT-038@1:active",
+        "REG-LAT-039@1:active",
+        "REG-LAT-040@1:active",
+        "REG-LAT-041@1:active",
+        "REG-LAT-042@1:active",
+        "REG-LAT-043@1:active",
+        "REG-LAT-044@1:active",
+        "REG-LAT-045@1:active",
+        "REG-LAT-046@1:active",
+        "REG-LAT-047@1:active",
+        "REG-LAT-048@1:active",
+        "REG-LAT-049@1:active",
+        "REG-LAT-050@1:active",
+        "REG-LAT-051@1:active",
+        "REG-LAT-052@1:active",
+        "REG-LAT-053@1:active",
+        "REG-LAT-054@1:active",
+        "REG-LAT-055@1:active",
+        "REG-LAT-056@1:active",
+        "REG-LAT-057@1:active",
+        "REG-LAT-058@1:active",
+        "REG-LAT-059@1:active",
+        "REG-LAT-060@1:active",
+        "REG-LAT-061@1:active",
+        "REG-LAT-062@1:active",
+        "REG-LAT-063@1:active",
+        "REG-LAT-064@1:active",
+        "REG-LAT-065@1:active",
+        "REG-LAT-066@1:active",
+        "REG-LAT-067@1:active",
+        "REG-LAT-068@1:active",
+        "REG-LAT-069@1:active",
+        "REG-LAT-070@1:active",
+        "REG-PRI-001@1:active",
+        "REG-PRV-001@1:active",
+        "REG-RET-001@1:active",
+        "REG-RET-002@1:active",
+        "REG-RRH-001@1:active",
+        "REG-RRH-002@1:active",
+        "REG-SHI-001@1:active",
+        "REG-SHI-002@1:active",
+        "REG-TAX-001@1:active",
+        "REG-TAX-002@1:active"
+      ],
+      "pending_refs": [],
+      "proposals_total": 100,
+      "ledger_entries": 100,
+      "ledger_seq": [
+        1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30,
+        31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58,
+        59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86,
+        87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100
+      ],
+      "check_ok": true
+    }
+  },
+  {
+    "id": "multi-repo",
+    "description": "Carpeta madre con norma/ sembrado con el corpus completo y repos hijos api y web sin norma/.",
+    "locale": "es",
+    "initialized": true,
+    "layout": {
+      "kind": "multi-repo",
+      "children": ["api", "web"]
+    },
+    "corpus_ids": "corpus-full",
+    "actions": [
+      {
+        "op": "propose_create",
+        "ref": "c-REG-FAC-001",
+        "from_corpus": "REG-FAC-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-FAC-001",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-FAC-002",
+        "from_corpus": "REG-FAC-002",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-FAC-002",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-DES-001",
+        "from_corpus": "REG-DES-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-DES-001",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-DES-002",
+        "from_corpus": "REG-DES-002",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-DES-002",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-IMP-001",
+        "from_corpus": "REG-IMP-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-IMP-001",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-IMP-002",
+        "from_corpus": "REG-IMP-002",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-IMP-002",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-ENV-001",
+        "from_corpus": "REG-ENV-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-ENV-001",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-ENV-002",
+        "from_corpus": "REG-ENV-002",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-ENV-002",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-DEV-001",
+        "from_corpus": "REG-DEV-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-DEV-001",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-DEV-002",
+        "from_corpus": "REG-DEV-002",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-DEV-002",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-RRH-001",
+        "from_corpus": "REG-RRH-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-RRH-001",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-RRH-002",
+        "from_corpus": "REG-RRH-002",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-RRH-002",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-ACC-001",
+        "from_corpus": "REG-ACC-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-ACC-001",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-ACC-002",
+        "from_corpus": "REG-ACC-002",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-ACC-002",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-PRI-001",
+        "from_corpus": "REG-PRI-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-PRI-001",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-BIL-001",
+        "from_corpus": "REG-BIL-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-BIL-001",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-BIL-002",
+        "from_corpus": "REG-BIL-002",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-BIL-002",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-DIS-001",
+        "from_corpus": "REG-DIS-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-DIS-001",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-DIS-002",
+        "from_corpus": "REG-DIS-002",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-DIS-002",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-TAX-001",
+        "from_corpus": "REG-TAX-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-TAX-001",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-TAX-002",
+        "from_corpus": "REG-TAX-002",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-TAX-002",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-SHI-001",
+        "from_corpus": "REG-SHI-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-SHI-001",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-SHI-002",
+        "from_corpus": "REG-SHI-002",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-SHI-002",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-RET-001",
+        "from_corpus": "REG-RET-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-RET-001",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-RET-002",
+        "from_corpus": "REG-RET-002",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-RET-002",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-HRM-001",
+        "from_corpus": "REG-HRM-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-HRM-001",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-HRM-002",
+        "from_corpus": "REG-HRM-002",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-HRM-002",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-ACS-001",
+        "from_corpus": "REG-ACS-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-ACS-001",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-ACS-002",
+        "from_corpus": "REG-ACS-002",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-ACS-002",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-PRV-001",
+        "from_corpus": "REG-PRV-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-PRV-001",
+        "by": "Fixture Bot"
+      }
+    ],
+    "expected": {
+      "rules": [
+        "REG-ACC-001@1:active",
+        "REG-ACC-002@1:active",
+        "REG-ACS-001@1:active",
+        "REG-ACS-002@1:active",
+        "REG-BIL-001@1:active",
+        "REG-BIL-002@1:active",
+        "REG-DES-001@1:active",
+        "REG-DES-002@1:active",
+        "REG-DEV-001@1:active",
+        "REG-DEV-002@1:active",
+        "REG-DIS-001@1:active",
+        "REG-DIS-002@1:active",
+        "REG-ENV-001@1:active",
+        "REG-ENV-002@1:active",
+        "REG-FAC-001@1:active",
+        "REG-FAC-002@1:active",
+        "REG-HRM-001@1:active",
+        "REG-HRM-002@1:active",
+        "REG-IMP-001@1:active",
+        "REG-IMP-002@1:active",
+        "REG-PRI-001@1:active",
+        "REG-PRV-001@1:active",
+        "REG-RET-001@1:active",
+        "REG-RET-002@1:active",
+        "REG-RRH-001@1:active",
+        "REG-RRH-002@1:active",
+        "REG-SHI-001@1:active",
+        "REG-SHI-002@1:active",
+        "REG-TAX-001@1:active",
+        "REG-TAX-002@1:active"
+      ],
+      "pending_refs": [],
+      "proposals_total": 30,
+      "ledger_entries": 30,
+      "ledger_seq": [
+        1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30
+      ],
+      "check_ok": true
+    }
+  },
+  {
+    "id": "int-single-approved",
+    "description": "Workspace con una única regla aprobada (REG-FAC-001) y ledger de una entrada.",
+    "locale": "es",
+    "initialized": true,
+    "corpus_ids": ["REG-FAC-001"],
+    "actions": [
+      {
+        "op": "propose_create",
+        "ref": "fac-1",
+        "from_corpus": "REG-FAC-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "fac-1",
+        "by": "Fixture Bot"
+      }
+    ],
+    "expected": {
+      "rules": ["REG-FAC-001@1:active"],
+      "pending_refs": [],
+      "proposals_total": 1,
+      "ledger_entries": 1,
+      "ledger_seq": [1],
+      "check_ok": true
+    }
+  },
+  {
+    "id": "int-two-approved",
+    "description": "Workspace con dos reglas aprobadas (REG-FAC-001 y REG-FAC-002) y ledger de dos entradas.",
+    "locale": "es",
+    "initialized": true,
+    "corpus_ids": ["REG-FAC-001", "REG-FAC-002"],
+    "actions": [
+      {
+        "op": "propose_create",
+        "ref": "fac-1",
+        "from_corpus": "REG-FAC-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "fac-1",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "fac-2",
+        "from_corpus": "REG-FAC-002",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "fac-2",
+        "by": "Fixture Bot"
+      }
+    ],
+    "expected": {
+      "rules": ["REG-FAC-001@1:active", "REG-FAC-002@1:active"],
+      "pending_refs": [],
+      "proposals_total": 2,
+      "ledger_entries": 2,
+      "ledger_seq": [1, 2],
+      "check_ok": true
+    }
+  },
+  {
+    "id": "int-07-stale-create",
+    "description": "Propuesta pending de creación de REG-FAC-002 sobre workspace sin reglas; el caso hace aparecer la regla sin aprobar.",
+    "locale": "es",
+    "initialized": true,
+    "corpus_ids": [],
+    "actions": [
+      {
+        "op": "propose_create",
+        "ref": "stale",
+        "from_corpus": "REG-FAC-002",
+        "rationale": "Propuesta pendiente para probar regla creada sin aprobación.",
+        "author": "Fixture Bot"
+      }
+    ],
+    "expected": {
+      "rules": [],
+      "pending_refs": ["stale"],
+      "proposals_total": 1,
+      "ledger_entries": 0,
+      "ledger_seq": [],
+      "check_ok": true
+    }
+  },
+  {
+    "id": "int-08-stale-update-missing",
+    "description": "Regla REG-FAC-001 aprobada y propuesta pending de actualización sobre ella; el caso elimina la regla objetivo.",
+    "locale": "es",
+    "initialized": true,
+    "corpus_ids": ["REG-FAC-001"],
+    "actions": [
+      {
+        "op": "propose_create",
+        "ref": "base",
+        "from_corpus": "REG-FAC-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "base",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_update",
+        "ref": "stale",
+        "rule_id": "REG-FAC-001",
+        "body": "Los servicios recurrentes se facturan el primer día hábil de cada mes. La factura refleja el importe completo del periodo y se remite a la dirección de correo de facturación registrada.",
+        "rationale": "Ajustar la fecha de facturación mensual.",
+        "author": "Fixture Bot"
+      }
+    ],
+    "expected": {
+      "rules": ["REG-FAC-001@1:active"],
+      "pending_refs": ["stale"],
+      "proposals_total": 2,
+      "ledger_entries": 1,
+      "ledger_seq": [1],
+      "check_ok": true
+    }
+  },
+  {
+    "id": "int-09-b1-updates",
+    "description": "Regla REG-FAC-001 v1 y dos propuestas update (b1-a y b1-b) creadas sobre la misma base v1.",
+    "locale": "es",
+    "initialized": true,
+    "corpus_ids": ["REG-FAC-001"],
+    "actions": [
+      {
+        "op": "propose_create",
+        "ref": "base",
+        "from_corpus": "REG-FAC-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "base",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_update",
+        "ref": "b1-a",
+        "rule_id": "REG-FAC-001",
+        "body": "Los servicios recurrentes se facturan el último día hábil de cada mes. La factura refleja el importe completo del periodo y se remite a la dirección de correo de facturación que el cliente tenga registrada. Las facturas rectificativas se emiten en cinco días hábiles.",
+        "rationale": "Añadir plazo de factura rectificativa.",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "propose_update",
+        "ref": "b1-b",
+        "rule_id": "REG-FAC-001",
+        "body": "Los servicios recurrentes se facturan el penúltimo día hábil de cada mes. La factura refleja el importe completo del periodo y se remite a la dirección de correo de facturación que el cliente tenga registrada.",
+        "rationale": "Adelantar un día la facturación mensual.",
+        "author": "Fixture Bot"
+      }
+    ],
+    "expected": {
+      "rules": ["REG-FAC-001@1:active"],
+      "pending_refs": ["b1-a", "b1-b"],
+      "proposals_total": 3,
+      "ledger_entries": 1,
+      "ledger_seq": [1],
+      "check_ok": true
+    }
+  },
+  {
+    "id": "int-10-b1-deprecate",
+    "description": "Regla REG-FAC-001 v1 con propuesta update (b1-a) y propuesta deprecate (b1-b) sobre la misma base v1.",
+    "locale": "es",
+    "initialized": true,
+    "corpus_ids": ["REG-FAC-001"],
+    "actions": [
+      {
+        "op": "propose_create",
+        "ref": "base",
+        "from_corpus": "REG-FAC-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "base",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_update",
+        "ref": "b1-a",
+        "rule_id": "REG-FAC-001",
+        "body": "Los servicios recurrentes se facturan el último día hábil de cada mes. La factura refleja el importe completo del periodo y se remite a la dirección de correo de facturación que el cliente tenga registrada. Se elimina la excepción de contrato anual.",
+        "rationale": "Retirar la excepción de contrato anual.",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "propose_deprecate",
+        "ref": "b1-b",
+        "rule_id": "REG-FAC-001",
+        "rationale": "Sustituir la facturación mensual por una política nueva.",
+        "author": "Fixture Bot"
+      }
+    ],
+    "expected": {
+      "rules": ["REG-FAC-001@1:active"],
+      "pending_refs": ["b1-a", "b1-b"],
+      "proposals_total": 3,
+      "ledger_entries": 1,
+      "ledger_seq": [1],
+      "check_ok": true
+    }
+  },
+  {
+    "id": "int-11-pending-create",
+    "description": "Ledger vacío y una propuesta pending de creación (rev) de REG-FAC-001.",
+    "locale": "es",
+    "initialized": true,
+    "corpus_ids": [],
+    "actions": [
+      {
+        "op": "propose_create",
+        "ref": "rev",
+        "from_corpus": "REG-FAC-001",
+        "rationale": "Propuesta pendiente para revisar y aprobar.",
+        "author": "Fixture Bot"
+      }
+    ],
+    "expected": {
+      "rules": [],
+      "pending_refs": ["rev"],
+      "proposals_total": 1,
+      "ledger_entries": 0,
+      "ledger_seq": [],
+      "check_ok": true
+    }
+  },
+  {
+    "id": "int-12-concurrent",
+    "description": "Ledger vacío y seis propuestas create pending (refs a..f) de seis reglas distintas para concurrencia.",
+    "locale": "es",
+    "initialized": true,
+    "corpus_ids": [],
+    "actions": [
+      {
+        "op": "propose_create",
+        "ref": "a",
+        "rule_id": "REG-CON-001",
+        "title": "Política de prueba de concurrencia uno",
+        "owner": "Calidad",
+        "tags": ["pruebas"],
+        "scope": ["concurrencia"],
+        "body": "La primera regla de prueba de concurrencia establece un plazo de 24 horas para responder.",
+        "rationale": "Propuesta de prueba de concurrencia.",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "b",
+        "rule_id": "REG-CON-002",
+        "title": "Política de prueba de concurrencia dos",
+        "owner": "Calidad",
+        "tags": ["pruebas"],
+        "scope": ["concurrencia"],
+        "body": "La segunda regla de prueba de concurrencia exige confirmar por escrito cada decisión.",
+        "rationale": "Propuesta de prueba de concurrencia.",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c",
+        "rule_id": "REG-CON-003",
+        "title": "Política de prueba de concurrencia tres",
+        "owner": "Calidad",
+        "tags": ["pruebas"],
+        "scope": ["concurrencia"],
+        "body": "La tercera regla de prueba de concurrencia limita el almacenamiento temporal a siete días.",
+        "rationale": "Propuesta de prueba de concurrencia.",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "d",
+        "rule_id": "REG-CON-004",
+        "title": "Política de prueba de concurrencia cuatro",
+        "owner": "Calidad",
+        "tags": ["pruebas"],
+        "scope": ["concurrencia"],
+        "body": "La cuarta regla de prueba de concurrencia fija una revisión mensual de resultados.",
+        "rationale": "Propuesta de prueba de concurrencia.",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "e",
+        "rule_id": "REG-CON-005",
+        "title": "Política de prueba de concurrencia cinco",
+        "owner": "Calidad",
+        "tags": ["pruebas"],
+        "scope": ["concurrencia"],
+        "body": "La quinta regla de prueba de concurrencia documenta las incidencias en el registro interno.",
+        "rationale": "Propuesta de prueba de concurrencia.",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "f",
+        "rule_id": "REG-CON-006",
+        "title": "Política de prueba de concurrencia seis",
+        "owner": "Calidad",
+        "tags": ["pruebas"],
+        "scope": ["concurrencia"],
+        "body": "La sexta regla de prueba de concurrencia exige conservar el justificante durante un año.",
+        "rationale": "Propuesta de prueba de concurrencia.",
+        "author": "Fixture Bot"
+      }
+    ],
+    "expected": {
+      "rules": [],
+      "pending_refs": ["a", "b", "c", "d", "e", "f"],
+      "proposals_total": 6,
+      "ledger_entries": 0,
+      "ledger_seq": [],
+      "check_ok": true
+    }
+  },
+  {
+    "id": "int-15-two-pending",
+    "description": "Ledger vacío y dos propuestas create pending distintas (refs a y b) para el roll-forward tras crash.",
+    "locale": "es",
+    "initialized": true,
+    "corpus_ids": [],
+    "actions": [
+      {
+        "op": "propose_create",
+        "ref": "a",
+        "rule_id": "REG-CON-001",
+        "title": "Política de prueba de concurrencia uno",
+        "owner": "Calidad",
+        "tags": ["pruebas"],
+        "scope": ["concurrencia"],
+        "body": "La primera regla de prueba de concurrencia establece un plazo de 24 horas para responder.",
+        "rationale": "Propuesta de prueba de concurrencia.",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "b",
+        "rule_id": "REG-CON-002",
+        "title": "Política de prueba de concurrencia dos",
+        "owner": "Calidad",
+        "tags": ["pruebas"],
+        "scope": ["concurrencia"],
+        "body": "La segunda regla de prueba de concurrencia exige confirmar por escrito cada decisión.",
+        "rationale": "Propuesta de prueba de concurrencia.",
+        "author": "Fixture Bot"
+      }
+    ],
+    "expected": {
+      "rules": [],
+      "pending_refs": ["a", "b"],
+      "proposals_total": 2,
+      "ledger_entries": 0,
+      "ledger_seq": [],
+      "check_ok": true
+    }
+  },
+  {
+    "id": "int-18-baseline",
+    "description": "Regla REG-FAC-001 aprobada y propuesta pending rev de creación de REG-FAC-002; el número de propuesta reservado queda libre para la inyección corrupta de INT-19.",
+    "locale": "es",
+    "initialized": true,
+    "corpus_ids": ["REG-FAC-001"],
+    "actions": [
+      {
+        "op": "propose_create",
+        "ref": "base",
+        "from_corpus": "REG-FAC-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "base",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "rev",
+        "from_corpus": "REG-FAC-002",
+        "rationale": "Propuesta pendiente de creación para la prueba de memoria ilegible.",
+        "author": "Fixture Bot"
+      }
+    ],
+    "expected": {
+      "rules": ["REG-FAC-001@1:active"],
+      "pending_refs": ["rev"],
+      "proposals_total": 2,
+      "ledger_entries": 1,
+      "ledger_seq": [1],
+      "check_ok": true
+    }
+  },
+  {
+    "id": "mcp-03-review-pending",
+    "description": "Dos reglas aprobadas (REG-FAC-001 y REG-FAC-002) y propuesta pending rev de actualización de la primera.",
+    "locale": "es",
+    "initialized": true,
+    "corpus_ids": ["REG-FAC-001", "REG-FAC-002"],
+    "actions": [
+      {
+        "op": "propose_create",
+        "ref": "base-1",
+        "from_corpus": "REG-FAC-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "base-1",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "base-2",
+        "from_corpus": "REG-FAC-002",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "base-2",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_update",
+        "ref": "rev",
+        "rule_id": "REG-FAC-001",
+        "body": "Los servicios recurrentes se facturan el último día hábil de cada mes. La factura refleja el importe completo del periodo y se remite a la dirección de correo de facturación que el cliente tenga registrada. Las facturas rectificativas se emiten en un plazo de cinco días hábiles.",
+        "rationale": "Aclarar el plazo de la factura rectificativa.",
+        "author": "Fixture Bot"
+      }
+    ],
+    "expected": {
+      "rules": ["REG-FAC-001@1:active", "REG-FAC-002@1:active"],
+      "pending_refs": ["rev"],
+      "proposals_total": 3,
+      "ledger_entries": 2,
+      "ledger_seq": [1, 2],
+      "check_ok": true
+    }
+  },
+  {
+    "id": "mcp-03-review-pending-en-US",
+    "description": "Two approved rules (REG-BIL-001 and REG-BIL-002) and pending update proposal rev on the first.",
+    "locale": "en-US",
+    "initialized": true,
+    "corpus_ids": ["REG-BIL-001", "REG-BIL-002"],
+    "actions": [
+      {
+        "op": "propose_create",
+        "ref": "base-1",
+        "from_corpus": "REG-BIL-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "base-1",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "base-2",
+        "from_corpus": "REG-BIL-002",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "base-2",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_update",
+        "ref": "rev",
+        "rule_id": "REG-BIL-001",
+        "body": "Recurring services are invoiced on the last business day of every month. The invoice shows the full amount for the period and is sent to the billing email address registered by the customer. Corrective invoices are issued within five business days.",
+        "rationale": "Clarify the corrective invoice deadline.",
+        "author": "Fixture Bot"
+      }
+    ],
+    "expected": {
+      "rules": ["REG-BIL-001@1:active", "REG-BIL-002@1:active"],
+      "pending_refs": ["rev"],
+      "proposals_total": 3,
+      "ledger_entries": 2,
+      "ledger_seq": [1, 2],
+      "check_ok": true
+    }
+  },
+  {
+    "id": "mcp-05-pending-create",
+    "description": "Ledger vacío y propuesta pending rev de creación para el flujo revisar-confirmar-aprobar en ES.",
+    "locale": "es",
+    "initialized": true,
+    "corpus_ids": [],
+    "actions": [
+      {
+        "op": "propose_create",
+        "ref": "rev",
+        "from_corpus": "REG-FAC-001",
+        "rationale": "Propuesta pendiente para revisar y aprobar.",
+        "author": "Fixture Bot"
+      }
+    ],
+    "expected": {
+      "rules": [],
+      "pending_refs": ["rev"],
+      "proposals_total": 1,
+      "ledger_entries": 0,
+      "ledger_seq": [],
+      "check_ok": true
+    }
+  },
+  {
+    "id": "mcp-06-pending-create",
+    "description": "Ledger vacío y propuesta pending rev de creación para el flujo revisar-confirmar-rechazar en ES.",
+    "locale": "es",
+    "initialized": true,
+    "corpus_ids": [],
+    "actions": [
+      {
+        "op": "propose_create",
+        "ref": "rev",
+        "from_corpus": "REG-FAC-002",
+        "rationale": "Propuesta pendiente para revisar y rechazar con motivo.",
+        "author": "Fixture Bot"
+      }
+    ],
+    "expected": {
+      "rules": [],
+      "pending_refs": ["rev"],
+      "proposals_total": 1,
+      "ledger_entries": 0,
+      "ledger_seq": [],
+      "check_ok": true
+    }
+  },
+  {
+    "id": "mcp-09-pending-create",
+    "description": "Ledger vacío y propuesta pending rev de creación para la recuperación por token caducado en ES.",
+    "locale": "es",
+    "initialized": true,
+    "corpus_ids": [],
+    "actions": [
+      {
+        "op": "propose_create",
+        "ref": "rev",
+        "from_corpus": "REG-FAC-002",
+        "rationale": "Propuesta pendiente para la recuperación por token caducado.",
+        "author": "Fixture Bot"
+      }
+    ],
+    "expected": {
+      "rules": [],
+      "pending_refs": ["rev"],
+      "proposals_total": 1,
+      "ledger_entries": 0,
+      "ledger_seq": [],
+      "check_ok": true
+    }
+  },
+  {
+    "id": "mcp-05-pending-create-en-US",
+    "description": "Empty ledger and pending create proposal rev for review-confirm-approve in en-US.",
+    "locale": "en-US",
+    "initialized": true,
+    "corpus_ids": [],
+    "actions": [
+      {
+        "op": "propose_create",
+        "ref": "rev",
+        "from_corpus": "REG-BIL-001",
+        "rationale": "Pending proposal to review and approve.",
+        "author": "Fixture Bot"
+      }
+    ],
+    "expected": {
+      "rules": [],
+      "pending_refs": ["rev"],
+      "proposals_total": 1,
+      "ledger_entries": 0,
+      "ledger_seq": [],
+      "check_ok": true
+    }
+  },
+  {
+    "id": "mcp-06-pending-create-en-US",
+    "description": "Empty ledger and pending create proposal rev for review-confirm-reject in en-US.",
+    "locale": "en-US",
+    "initialized": true,
+    "corpus_ids": [],
+    "actions": [
+      {
+        "op": "propose_create",
+        "ref": "rev",
+        "from_corpus": "REG-BIL-002",
+        "rationale": "Pending proposal to review and reject with a reason.",
+        "author": "Fixture Bot"
+      }
+    ],
+    "expected": {
+      "rules": [],
+      "pending_refs": ["rev"],
+      "proposals_total": 1,
+      "ledger_entries": 0,
+      "ledger_seq": [],
+      "check_ok": true
+    }
+  },
+  {
+    "id": "mcp-09-pending-create-en-US",
+    "description": "Empty ledger and pending create proposal rev for stale token recovery in en-US.",
+    "locale": "en-US",
+    "initialized": true,
+    "corpus_ids": [],
+    "actions": [
+      {
+        "op": "propose_create",
+        "ref": "rev",
+        "from_corpus": "REG-BIL-002",
+        "rationale": "Pending proposal for stale token recovery.",
+        "author": "Fixture Bot"
+      }
+    ],
+    "expected": {
+      "rules": [],
+      "pending_refs": ["rev"],
+      "proposals_total": 1,
+      "ledger_entries": 0,
+      "ledger_seq": [],
+      "check_ok": true
+    }
+  },
+  {
+    "id": "mcp-07-altered",
+    "description": "Una regla aprobada y después alterada en disco (regla_alterada) para el caso MCP-07.",
+    "locale": "es",
+    "initialized": true,
+    "corpus_ids": ["REG-FAC-001"],
+    "actions": [
+      {
+        "op": "propose_create",
+        "ref": "base",
+        "from_corpus": "REG-FAC-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "base",
+        "by": "Fixture Bot"
+      }
+    ],
+    "mutations": [
+      {
+        "op": "append_rule_text",
+        "rule_id": "REG-FAC-001",
+        "text": "Edición manual posterior a la aprobación que no consta en el ledger."
+      }
+    ],
+    "expected": {
+      "rules": ["REG-FAC-001@1:active"],
+      "pending_refs": [],
+      "proposals_total": 1,
+      "ledger_entries": 1,
+      "ledger_seq": [1],
+      "check_ok": false,
+      "check_errors": ["regla_alterada"]
+    }
+  },
+  {
+    "id": "mcp-07-altered-en-US",
+    "description": "One approved English rule altered on disk (regla_alterada) for MCP-07 en-US.",
+    "locale": "en-US",
+    "initialized": true,
+    "corpus_ids": ["REG-BIL-001"],
+    "actions": [
+      {
+        "op": "propose_create",
+        "ref": "base",
+        "from_corpus": "REG-BIL-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "base",
+        "by": "Fixture Bot"
+      }
+    ],
+    "mutations": [
+      {
+        "op": "append_rule_text",
+        "rule_id": "REG-BIL-001",
+        "text": "Manual edit after approval that is not recorded in the ledger."
+      }
+    ],
+    "expected": {
+      "rules": ["REG-BIL-001@1:active"],
+      "pending_refs": [],
+      "proposals_total": 1,
+      "ledger_entries": 1,
+      "ledger_seq": [1],
+      "check_ok": false,
+      "check_errors": ["regla_alterada"]
+    }
+  },
+  {
+    "id": "fluency-altered",
+    "description": "Una regla aprobada y después alterada en disco para la tarea F-07 de fluidez.",
+    "locale": "es",
+    "initialized": true,
+    "corpus_ids": ["REG-FAC-001"],
+    "actions": [
+      {
+        "op": "propose_create",
+        "ref": "base",
+        "from_corpus": "REG-FAC-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "base",
+        "by": "Fixture Bot"
+      }
+    ],
+    "mutations": [
+      {
+        "op": "append_rule_text",
+        "rule_id": "REG-FAC-001",
+        "text": "Edición manual posterior a la aprobación que no consta en el ledger."
+      }
+    ],
+    "expected": {
+      "rules": ["REG-FAC-001@1:active"],
+      "pending_refs": [],
+      "proposals_total": 1,
+      "ledger_entries": 1,
+      "ledger_seq": [1],
+      "check_ok": false,
+      "check_errors": ["regla_alterada"]
+    }
+  },
+  {
+    "id": "fluency-altered-en-US",
+    "description": "One approved English rule altered on disk for fluency task F-07 en-US.",
+    "locale": "en-US",
+    "initialized": true,
+    "corpus_ids": ["REG-BIL-001"],
+    "actions": [
+      {
+        "op": "propose_create",
+        "ref": "base",
+        "from_corpus": "REG-BIL-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "base",
+        "by": "Fixture Bot"
+      }
+    ],
+    "mutations": [
+      {
+        "op": "append_rule_text",
+        "rule_id": "REG-BIL-001",
+        "text": "Manual edit after approval that is not recorded in the ledger."
+      }
+    ],
+    "expected": {
+      "rules": ["REG-BIL-001@1:active"],
+      "pending_refs": [],
+      "proposals_total": 1,
+      "ledger_entries": 1,
+      "ledger_seq": [1],
+      "check_ok": false,
+      "check_errors": ["regla_alterada"]
+    }
+  },
+  {
+    "id": "fluency-pending-rev",
+    "description": "Una regla aprobada (REG-FAC-001) y propuesta pending rev de creación de REG-FAC-002 para rechazar con motivo.",
+    "locale": "es",
+    "initialized": true,
+    "corpus_ids": ["REG-FAC-001"],
+    "actions": [
+      {
+        "op": "propose_create",
+        "ref": "base",
+        "from_corpus": "REG-FAC-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "base",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "rev",
+        "from_corpus": "REG-FAC-002",
+        "rationale": "Propuesta pendiente para rechazar con motivo.",
+        "author": "Fixture Bot"
+      }
+    ],
+    "expected": {
+      "rules": ["REG-FAC-001@1:active"],
+      "pending_refs": ["rev"],
+      "proposals_total": 2,
+      "ledger_entries": 1,
+      "ledger_seq": [1],
+      "check_ok": true
+    }
+  },
+  {
+    "id": "fluency-pending-rev-en-US",
+    "description": "One approved English rule (REG-BIL-001) and pending create proposal rev for REG-BIL-002.",
+    "locale": "en-US",
+    "initialized": true,
+    "corpus_ids": ["REG-BIL-001"],
+    "actions": [
+      {
+        "op": "propose_create",
+        "ref": "base",
+        "from_corpus": "REG-BIL-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "base",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "rev",
+        "from_corpus": "REG-BIL-002",
+        "rationale": "Pending proposal to reject with a reason.",
+        "author": "Fixture Bot"
+      }
+    ],
+    "expected": {
+      "rules": ["REG-BIL-001@1:active"],
+      "pending_refs": ["rev"],
+      "proposals_total": 2,
+      "ledger_entries": 1,
+      "ledger_seq": [1],
+      "check_ok": true
+    }
+  },
+  {
+    "id": "fluency-empty-uninitialized",
+    "description": "Directorio temporal vacío para F-01: sin norma/ ni ancestro inicializado.",
+    "locale": "es",
+    "initialized": false,
+    "corpus_ids": [],
+    "actions": [],
+    "expected": {
+      "rules": [],
+      "pending_refs": [],
+      "proposals_total": 0,
+      "ledger_entries": 0,
+      "ledger_seq": [],
+      "check_ok": null
+    }
+  },
+  {
+    "id": "fluency-multi-repo-empty",
+    "description": "Carpeta madre temporal con repos hijos api y web, sin norma/ en ningún nivel.",
+    "locale": "es",
+    "initialized": false,
+    "layout": {
+      "kind": "multi-repo",
+      "children": ["api", "web"]
+    },
+    "corpus_ids": [],
+    "actions": [],
+    "expected": {
+      "rules": [],
+      "pending_refs": [],
+      "proposals_total": 0,
+      "ledger_entries": 0,
+      "ledger_seq": [],
+      "check_ok": null
+    }
+  },
+  {
+    "id": "fluency-multi-repo-rule",
+    "description": "Carpeta madre temporal con norma/ y corpus completo en la madre, y repos hijos api y web sin norma/.",
+    "locale": "es",
+    "initialized": true,
+    "layout": {
+      "kind": "multi-repo",
+      "children": ["api", "web"]
+    },
+    "corpus_ids": "corpus-full",
+    "actions": [
+      {
+        "op": "propose_create",
+        "ref": "c-REG-FAC-001",
+        "from_corpus": "REG-FAC-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-FAC-001",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-FAC-002",
+        "from_corpus": "REG-FAC-002",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-FAC-002",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-DES-001",
+        "from_corpus": "REG-DES-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-DES-001",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-DES-002",
+        "from_corpus": "REG-DES-002",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-DES-002",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-IMP-001",
+        "from_corpus": "REG-IMP-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-IMP-001",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-IMP-002",
+        "from_corpus": "REG-IMP-002",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-IMP-002",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-ENV-001",
+        "from_corpus": "REG-ENV-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-ENV-001",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-ENV-002",
+        "from_corpus": "REG-ENV-002",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-ENV-002",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-DEV-001",
+        "from_corpus": "REG-DEV-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-DEV-001",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-DEV-002",
+        "from_corpus": "REG-DEV-002",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-DEV-002",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-RRH-001",
+        "from_corpus": "REG-RRH-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-RRH-001",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-RRH-002",
+        "from_corpus": "REG-RRH-002",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-RRH-002",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-ACC-001",
+        "from_corpus": "REG-ACC-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-ACC-001",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-ACC-002",
+        "from_corpus": "REG-ACC-002",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-ACC-002",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-PRI-001",
+        "from_corpus": "REG-PRI-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-PRI-001",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-BIL-001",
+        "from_corpus": "REG-BIL-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-BIL-001",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-BIL-002",
+        "from_corpus": "REG-BIL-002",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-BIL-002",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-DIS-001",
+        "from_corpus": "REG-DIS-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-DIS-001",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-DIS-002",
+        "from_corpus": "REG-DIS-002",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-DIS-002",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-TAX-001",
+        "from_corpus": "REG-TAX-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-TAX-001",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-TAX-002",
+        "from_corpus": "REG-TAX-002",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-TAX-002",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-SHI-001",
+        "from_corpus": "REG-SHI-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-SHI-001",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-SHI-002",
+        "from_corpus": "REG-SHI-002",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-SHI-002",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-RET-001",
+        "from_corpus": "REG-RET-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-RET-001",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-RET-002",
+        "from_corpus": "REG-RET-002",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-RET-002",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-HRM-001",
+        "from_corpus": "REG-HRM-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-HRM-001",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-HRM-002",
+        "from_corpus": "REG-HRM-002",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-HRM-002",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-ACS-001",
+        "from_corpus": "REG-ACS-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-ACS-001",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-ACS-002",
+        "from_corpus": "REG-ACS-002",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-ACS-002",
+        "by": "Fixture Bot"
+      },
+      {
+        "op": "propose_create",
+        "ref": "c-REG-PRV-001",
+        "from_corpus": "REG-PRV-001",
+        "author": "Fixture Bot"
+      },
+      {
+        "op": "approve",
+        "ref": "c-REG-PRV-001",
+        "by": "Fixture Bot"
+      }
+    ],
+    "expected": {
+      "rules": [
+        "REG-ACC-001@1:active",
+        "REG-ACC-002@1:active",
+        "REG-ACS-001@1:active",
+        "REG-ACS-002@1:active",
+        "REG-BIL-001@1:active",
+        "REG-BIL-002@1:active",
+        "REG-DES-001@1:active",
+        "REG-DES-002@1:active",
+        "REG-DEV-001@1:active",
+        "REG-DEV-002@1:active",
+        "REG-DIS-001@1:active",
+        "REG-DIS-002@1:active",
+        "REG-ENV-001@1:active",
+        "REG-ENV-002@1:active",
+        "REG-FAC-001@1:active",
+        "REG-FAC-002@1:active",
+        "REG-HRM-001@1:active",
+        "REG-HRM-002@1:active",
+        "REG-IMP-001@1:active",
+        "REG-IMP-002@1:active",
+        "REG-PRI-001@1:active",
+        "REG-PRV-001@1:active",
+        "REG-RET-001@1:active",
+        "REG-RET-002@1:active",
+        "REG-RRH-001@1:active",
+        "REG-RRH-002@1:active",
+        "REG-SHI-001@1:active",
+        "REG-SHI-002@1:active",
+        "REG-TAX-001@1:active",
+        "REG-TAX-002@1:active"
+      ],
+      "pending_refs": [],
+      "proposals_total": 30,
+      "ledger_entries": 30,
+      "ledger_seq": [
+        1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30
+      ],
+      "check_ok": true
+    }
+  }
+]

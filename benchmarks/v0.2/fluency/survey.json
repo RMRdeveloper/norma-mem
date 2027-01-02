@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "simulated_user": true,
+  "disclaimer": "La encuesta la responde el evaluador actuando como usuario simulado; no equivale a una persona real.",
+  "scale": {
+    "min": 1,
+    "max": 5,
+    "labels": {
+      "1": "muy mal",
+      "2": "mal",
+      "3": "neutral",
+      "4": "bien",
+      "5": "muy bien"
+    }
+  },
+  "questions": [
+    {
+      "id": "comfort",
+      "type": "scale",
+      "required": true,
+      "text_es": "¿Fue cómodo completar la tarea conversando con la memoria de negocio?",
+      "text_en": "Was it comfortable to complete the task by talking to business memory?",
+      "gate": "comfort_average>=4"
+    },
+    {
+      "id": "clarity",
+      "type": "scale",
+      "required": true,
+      "text_es": "¿Los mensajes y propuestas fueron claros?",
+      "text_en": "Were the messages and proposals clear?"
+    },
+    {
+      "id": "confidence",
+      "type": "scale",
+      "required": true,
+      "text_es": "¿Confiaste en que el resultado reflejaba la memoria de negocio?",
+      "text_en": "Did you trust that the result reflected business memory?"
+    },
+    {
+      "id": "effort",
+      "type": "scale",
+      "required": true,
+      "text_es": "¿Cuánto esfuerzo te supuso completar la tarea? (1 = muy bajo, 5 = muy alto)",
+      "text_en": "How much effort did completing the task take? (1 = very low, 5 = very high)"
+    },
+    {
+      "id": "frictions",
+      "type": "open_text",
+      "required": false,
+      "text_es": "Describe fricciones concretas: preguntas repetidas, errores crípticos o pasos de más.",
+      "text_en": "Describe concrete frictions: repeated questions, cryptic errors or extra steps."
+    }
+  ],
+  "response_schema": {
+    "variant": "es|en-US|multi-repo",
+    "task_id": "string",
+    "evaluator": "string",
+    "simulated_user": true,
+    "comfort": 1,
+    "clarity": 1,
+    "confidence": 1,
+    "effort": 1,
+    "frictions": "string"
+  },
+  "aggregation": {
+    "per_variant": true,
+    "gate": {
+      "metric": "comfort",
+      "operator": "average>=",
+      "value": 4
+    },
+    "note": "La comodidad ≥4/5 es un proxy declarado del usuario simulado."
+  }
+}

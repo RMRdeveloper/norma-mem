@@ -1,0 +1,802 @@
+[
+  {
+    "id": "Q-ES-001",
+    "mirror_pair_id": "MP-001",
+    "locale": "es",
+    "type": "literal",
+    "split": "dev",
+    "query": "facturación mensual",
+    "expected_ids": ["REG-FAC-001"],
+    "rationale": "Coincide con el título y el cuerpo de la regla de facturación mensual."
+  },
+  {
+    "id": "Q-EN-001",
+    "mirror_pair_id": "MP-001",
+    "locale": "en-US",
+    "type": "literal",
+    "split": "dev",
+    "query": "monthly invoicing",
+    "expected_ids": ["REG-BIL-001"],
+    "rationale": "Coincide con el título y el cuerpo de la regla de facturación mensual."
+  },
+  {
+    "id": "Q-ES-002",
+    "mirror_pair_id": "MP-002",
+    "locale": "es",
+    "type": "literal",
+    "split": "holdout",
+    "query": "datos mínimos de la factura",
+    "expected_ids": ["REG-FAC-002"],
+    "rationale": "Coincide con el título de la regla de datos mínimos de la factura."
+  },
+  {
+    "id": "Q-EN-002",
+    "mirror_pair_id": "MP-002",
+    "locale": "en-US",
+    "type": "literal",
+    "split": "holdout",
+    "query": "minimum invoice details",
+    "expected_ids": ["REG-BIL-002"],
+    "rationale": "Coincide con el título de la regla de datos mínimos de la factura."
+  },
+  {
+    "id": "Q-ES-003",
+    "mirror_pair_id": "MP-003",
+    "locale": "es",
+    "type": "literal",
+    "split": "dev",
+    "query": "descuento máximo por pedido",
+    "expected_ids": ["REG-DES-001"],
+    "rationale": "Términos del título y del cuerpo del límite de descuento manual."
+  },
+  {
+    "id": "Q-EN-003",
+    "mirror_pair_id": "MP-003",
+    "locale": "en-US",
+    "type": "literal",
+    "split": "dev",
+    "query": "maximum discount per order",
+    "expected_ids": ["REG-DIS-001"],
+    "rationale": "Términos del título y del cuerpo del límite de descuento manual."
+  },
+  {
+    "id": "Q-ES-004",
+    "mirror_pair_id": "MP-004",
+    "locale": "es",
+    "type": "literal",
+    "split": "holdout",
+    "query": "descuento por cantidad tramos",
+    "expected_ids": ["REG-DES-002"],
+    "rationale": "Coincide con el título y los tags de la regla de descuento por cantidad."
+  },
+  {
+    "id": "Q-EN-004",
+    "mirror_pair_id": "MP-004",
+    "locale": "en-US",
+    "type": "literal",
+    "split": "holdout",
+    "query": "volume discount tiers",
+    "expected_ids": ["REG-DIS-002"],
+    "rationale": "Coincide con el título y los tags de la regla de descuento por cantidad."
+  },
+  {
+    "id": "Q-ES-005",
+    "mirror_pair_id": "MP-005",
+    "locale": "es",
+    "type": "literal",
+    "split": "dev",
+    "query": "exención impuesto ventas",
+    "expected_ids": ["REG-IMP-001"],
+    "rationale": "Términos del título y del cuerpo de la regla de impuesto sobre ventas."
+  },
+  {
+    "id": "Q-EN-005",
+    "mirror_pair_id": "MP-005",
+    "locale": "en-US",
+    "type": "literal",
+    "split": "dev",
+    "query": "sales tax exemption",
+    "expected_ids": ["REG-TAX-001"],
+    "rationale": "Términos del título y del cuerpo de la regla de impuesto sobre ventas."
+  },
+  {
+    "id": "Q-ES-006",
+    "mirror_pair_id": "MP-006",
+    "locale": "es",
+    "type": "literal",
+    "split": "holdout",
+    "query": "retención proveedores",
+    "expected_ids": ["REG-IMP-002"],
+    "rationale": "Coincide con el título y los tags de la retención a proveedores."
+  },
+  {
+    "id": "Q-EN-006",
+    "mirror_pair_id": "MP-006",
+    "locale": "en-US",
+    "type": "literal",
+    "split": "holdout",
+    "query": "supplier withholding",
+    "expected_ids": ["REG-TAX-002"],
+    "rationale": "Coincide con el título y los tags de la retención a proveedores."
+  },
+  {
+    "id": "Q-ES-007",
+    "mirror_pair_id": "MP-007",
+    "locale": "es",
+    "type": "literal",
+    "split": "dev",
+    "query": "plazo envío zonas remotas",
+    "expected_ids": ["REG-ENV-001"],
+    "rationale": "Términos del título y del cuerpo del plazo de envío estándar."
+  },
+  {
+    "id": "Q-EN-007",
+    "mirror_pair_id": "MP-007",
+    "locale": "en-US",
+    "type": "literal",
+    "split": "dev",
+    "query": "shipping remote zones",
+    "expected_ids": ["REG-SHI-001"],
+    "rationale": "Términos del título y del cuerpo del plazo de envío estándar."
+  },
+  {
+    "id": "Q-ES-008",
+    "mirror_pair_id": "MP-008",
+    "locale": "es",
+    "type": "literal",
+    "split": "holdout",
+    "query": "umbral envío gratuito",
+    "expected_ids": ["REG-ENV-002"],
+    "rationale": "Coincide con el título y los tags del umbral de envío gratuito."
+  },
+  {
+    "id": "Q-EN-008",
+    "mirror_pair_id": "MP-008",
+    "locale": "en-US",
+    "type": "literal",
+    "split": "holdout",
+    "query": "free shipping threshold",
+    "expected_ids": ["REG-SHI-002"],
+    "rationale": "Coincide con el título y los tags del umbral de envío gratuito."
+  },
+  {
+    "id": "Q-ES-009",
+    "mirror_pair_id": "MP-009",
+    "locale": "es",
+    "type": "literal",
+    "split": "dev",
+    "query": "plazo de devolución",
+    "expected_ids": ["REG-DEV-001"],
+    "rationale": "Términos del título de la regla del plazo de devolución."
+  },
+  {
+    "id": "Q-EN-009",
+    "mirror_pair_id": "MP-009",
+    "locale": "en-US",
+    "type": "literal",
+    "split": "dev",
+    "query": "return window",
+    "expected_ids": ["REG-RET-001"],
+    "rationale": "Términos del título de la regla del plazo de devolución."
+  },
+  {
+    "id": "Q-ES-010",
+    "mirror_pair_id": "MP-010",
+    "locale": "es",
+    "type": "literal",
+    "split": "holdout",
+    "query": "devolución artículos personalizados",
+    "expected_ids": ["REG-DEV-002"],
+    "rationale": "Coincide con el título y el cuerpo de la devolución de artículos personalizados."
+  },
+  {
+    "id": "Q-EN-010",
+    "mirror_pair_id": "MP-010",
+    "locale": "en-US",
+    "type": "literal",
+    "split": "holdout",
+    "query": "customized item returns",
+    "expected_ids": ["REG-RET-002"],
+    "rationale": "Coincide con el título y el cuerpo de la devolución de artículos personalizados."
+  },
+  {
+    "id": "Q-ES-011",
+    "mirror_pair_id": "MP-011",
+    "locale": "es",
+    "type": "paraphrase",
+    "split": "dev",
+    "query": "¿Cuándo se emite la factura a un cliente con contrato anual?",
+    "expected_ids": ["REG-FAC-001"],
+    "rationale": "Pregunta natural sobre la excepción de contrato anual; conserva factura, contrato y anual."
+  },
+  {
+    "id": "Q-EN-011",
+    "mirror_pair_id": "MP-011",
+    "locale": "en-US",
+    "type": "paraphrase",
+    "split": "dev",
+    "query": "When is the invoice issued to a customer with an annual contract?",
+    "expected_ids": ["REG-BIL-001"],
+    "rationale": "Pregunta natural sobre la excepción de contrato anual; conserva factura, contrato y anual."
+  },
+  {
+    "id": "Q-ES-012",
+    "mirror_pair_id": "MP-012",
+    "locale": "es",
+    "type": "paraphrase",
+    "split": "holdout",
+    "query": "¿Qué datos debe incluir siempre una factura?",
+    "expected_ids": ["REG-FAC-002"],
+    "rationale": "Pregunta natural sobre el contenido obligatorio de la factura; conserva datos, incluir y factura."
+  },
+  {
+    "id": "Q-EN-012",
+    "mirror_pair_id": "MP-012",
+    "locale": "en-US",
+    "type": "paraphrase",
+    "split": "holdout",
+    "query": "Which details must every invoice include?",
+    "expected_ids": ["REG-BIL-002"],
+    "rationale": "Pregunta natural sobre el contenido obligatorio de la factura; conserva datos, incluir y factura."
+  },
+  {
+    "id": "Q-ES-013",
+    "mirror_pair_id": "MP-013",
+    "locale": "es",
+    "type": "paraphrase",
+    "split": "dev",
+    "query": "¿Cuánto descuento puede aplicar un vendedor sin pedir autorización?",
+    "expected_ids": ["REG-DES-001"],
+    "rationale": "Reformula el límite manual con vocabulario del cuerpo y del título."
+  },
+  {
+    "id": "Q-EN-013",
+    "mirror_pair_id": "MP-013",
+    "locale": "en-US",
+    "type": "paraphrase",
+    "split": "dev",
+    "query": "How much discount can a salesperson apply without asking for approval?",
+    "expected_ids": ["REG-DIS-001"],
+    "rationale": "Reformula el límite manual con vocabulario del cuerpo y del título."
+  },
+  {
+    "id": "Q-ES-014",
+    "mirror_pair_id": "MP-014",
+    "locale": "es",
+    "type": "paraphrase",
+    "split": "holdout",
+    "query": "¿Qué descuento se obtiene al comprar cincuenta unidades o más?",
+    "expected_ids": ["REG-DES-002"],
+    "rationale": "Pregunta por el tramo superior del descuento por cantidad con variantes flexivas."
+  },
+  {
+    "id": "Q-EN-014",
+    "mirror_pair_id": "MP-014",
+    "locale": "en-US",
+    "type": "paraphrase",
+    "split": "holdout",
+    "query": "What discount is obtained when buying fifty units or more?",
+    "expected_ids": ["REG-DIS-002"],
+    "rationale": "Pregunta por el tramo superior del descuento por cantidad con variantes flexivas."
+  },
+  {
+    "id": "Q-ES-015",
+    "mirror_pair_id": "MP-015",
+    "locale": "es",
+    "type": "paraphrase",
+    "split": "dev",
+    "query": "¿Cuántos días tengo para devolver un artículo después de recibirlo?",
+    "expected_ids": ["REG-DEV-001"],
+    "rationale": "Pregunta natural sobre el plazo de devolución; conserva días, devolver y artículo."
+  },
+  {
+    "id": "Q-EN-015",
+    "mirror_pair_id": "MP-015",
+    "locale": "en-US",
+    "type": "paraphrase",
+    "split": "dev",
+    "query": "How many days do I have to return an item after receiving it?",
+    "expected_ids": ["REG-RET-001"],
+    "rationale": "Pregunta natural sobre el plazo de devolución; conserva días, devolver y artículo."
+  },
+  {
+    "id": "Q-ES-016",
+    "mirror_pair_id": "MP-016",
+    "locale": "es",
+    "type": "paraphrase",
+    "split": "holdout",
+    "query": "¿Se pueden devolver los artículos hechos a medida?",
+    "expected_ids": ["REG-DEV-002"],
+    "rationale": "Pregunta natural sobre la exclusión de artículos a medida; conserva devolver, artículos y hechos a medida."
+  },
+  {
+    "id": "Q-EN-016",
+    "mirror_pair_id": "MP-016",
+    "locale": "en-US",
+    "type": "paraphrase",
+    "split": "holdout",
+    "query": "Can custom-made items be returned?",
+    "expected_ids": ["REG-RET-002"],
+    "rationale": "Pregunta natural sobre la exclusión de artículos a medida; conserva devolver, artículos y hechos a medida."
+  },
+  {
+    "id": "Q-ES-017",
+    "mirror_pair_id": "MP-017",
+    "locale": "es",
+    "type": "paraphrase",
+    "split": "dev",
+    "query": "¿Cuántos días de vacaciones corresponden al año y cuántos se pueden guardar?",
+    "expected_ids": ["REG-RRH-001"],
+    "rationale": "Pregunta natural sobre días anuales y saldo guardado; conserva vacaciones, año y guardar."
+  },
+  {
+    "id": "Q-EN-017",
+    "mirror_pair_id": "MP-017",
+    "locale": "en-US",
+    "type": "paraphrase",
+    "split": "dev",
+    "query": "How many vacation days are granted each year and how many can be carried over?",
+    "expected_ids": ["REG-HRM-001"],
+    "rationale": "Pregunta natural sobre días anuales y saldo guardado; conserva vacaciones, año y guardar."
+  },
+  {
+    "id": "Q-ES-018",
+    "mirror_pair_id": "MP-018",
+    "locale": "es",
+    "type": "paraphrase",
+    "split": "holdout",
+    "query": "¿Cuántos días se puede trabajar a distancia y cuál es el horario común obligatorio?",
+    "expected_ids": ["REG-RRH-002"],
+    "rationale": "Pregunta natural sobre trabajo remoto y franja común; conserva trabajar, horario, común y obligatorio."
+  },
+  {
+    "id": "Q-EN-018",
+    "mirror_pair_id": "MP-018",
+    "locale": "en-US",
+    "type": "paraphrase",
+    "split": "holdout",
+    "query": "How many days can someone work remotely and what are the required core hours?",
+    "expected_ids": ["REG-HRM-002"],
+    "rationale": "Pregunta natural sobre trabajo remoto y franja común; conserva trabajar, horario, común y obligatorio."
+  },
+  {
+    "id": "Q-ES-019",
+    "mirror_pair_id": "MP-019",
+    "locale": "es",
+    "type": "paraphrase",
+    "split": "dev",
+    "query": "¿Qué puestos pueden consultar datos de clientes?",
+    "expected_ids": ["REG-ACC-001"],
+    "rationale": "Reformula el acceso por rol con puestos, consultar, datos y clientes."
+  },
+  {
+    "id": "Q-EN-019",
+    "mirror_pair_id": "MP-019",
+    "locale": "en-US",
+    "type": "paraphrase",
+    "split": "dev",
+    "query": "Which teams may view customer data?",
+    "expected_ids": ["REG-ACS-001"],
+    "rationale": "Reformula el acceso por rol con puestos, consultar, datos y clientes."
+  },
+  {
+    "id": "Q-ES-020",
+    "mirror_pair_id": "MP-020",
+    "locale": "es",
+    "type": "paraphrase",
+    "split": "holdout",
+    "query": "¿Con qué frecuencia se revisan los permisos de acceso?",
+    "expected_ids": ["REG-ACC-002"],
+    "rationale": "Pregunta natural sobre la frecuencia de revisión; conserva revisan, permisos y acceso."
+  },
+  {
+    "id": "Q-EN-020",
+    "mirror_pair_id": "MP-020",
+    "locale": "en-US",
+    "type": "paraphrase",
+    "split": "holdout",
+    "query": "How often are permissions reviewed?",
+    "expected_ids": ["REG-ACS-002"],
+    "rationale": "Pregunta natural sobre la frecuencia de revisión; conserva revisan, permisos y acceso."
+  },
+  {
+    "id": "Q-ES-021",
+    "mirror_pair_id": "MP-021",
+    "locale": "es",
+    "type": "paraphrase",
+    "split": "dev",
+    "query": "¿Cuánto tiempo se guardan los datos de facturación?",
+    "expected_ids": ["REG-PRI-001"],
+    "rationale": "Pregunta natural sobre el plazo de conservación; conserva tiempo, guardan, datos y facturación."
+  },
+  {
+    "id": "Q-EN-021",
+    "mirror_pair_id": "MP-021",
+    "locale": "en-US",
+    "type": "paraphrase",
+    "split": "dev",
+    "query": "How long is billing data kept?",
+    "expected_ids": ["REG-PRV-001"],
+    "rationale": "Pregunta natural sobre el plazo de conservación; conserva tiempo, guardan, datos y facturación."
+  },
+  {
+    "id": "Q-ES-022",
+    "mirror_pair_id": "MP-022",
+    "locale": "es",
+    "type": "paraphrase",
+    "split": "holdout",
+    "query": "¿Qué ocurre con la eliminación de datos si hay una investigación judicial en curso?",
+    "expected_ids": ["REG-PRI-001"],
+    "rationale": "Pregunta natural sobre el bloqueo judicial; conserva eliminación, datos, investigación, judicial y curso."
+  },
+  {
+    "id": "Q-EN-022",
+    "mirror_pair_id": "MP-022",
+    "locale": "en-US",
+    "type": "paraphrase",
+    "split": "holdout",
+    "query": "What happens to data deletion during a court investigation?",
+    "expected_ids": ["REG-PRV-001"],
+    "rationale": "Pregunta natural sobre el bloqueo judicial; conserva eliminación, datos, investigación, judicial y curso."
+  },
+  {
+    "id": "Q-ES-023",
+    "mirror_pair_id": "MP-023",
+    "locale": "es",
+    "type": "ambiguous",
+    "split": "dev",
+    "query": "descuentos",
+    "expected_ids": ["REG-DES-001", "REG-DES-002", "REG-IMP-001", "REG-ENV-002"],
+    "rationale": "Término amplio presente en las dos reglas de descuentos y en las reglas fiscal y de envío que los mencionan."
+  },
+  {
+    "id": "Q-EN-023",
+    "mirror_pair_id": "MP-023",
+    "locale": "en-US",
+    "type": "ambiguous",
+    "split": "dev",
+    "query": "discounts",
+    "expected_ids": ["REG-DIS-001", "REG-DIS-002", "REG-TAX-001", "REG-SHI-002"],
+    "rationale": "Término amplio presente en las dos reglas de descuentos y en las reglas fiscal y de envío que los mencionan."
+  },
+  {
+    "id": "Q-ES-024",
+    "mirror_pair_id": "MP-024",
+    "locale": "es",
+    "type": "ambiguous",
+    "split": "holdout",
+    "query": "envíos",
+    "expected_ids": ["REG-ENV-001", "REG-ENV-002", "REG-DEV-001", "REG-DEV-002"],
+    "rationale": "Término amplio compartido por las reglas de envío y las de devolución que mencionan gastos o envío original."
+  },
+  {
+    "id": "Q-EN-024",
+    "mirror_pair_id": "MP-024",
+    "locale": "en-US",
+    "type": "ambiguous",
+    "split": "holdout",
+    "query": "shipping",
+    "expected_ids": ["REG-SHI-001", "REG-SHI-002", "REG-RET-001", "REG-RET-002"],
+    "rationale": "Término amplio compartido por las reglas de envío y las de devolución que mencionan gastos o envío original."
+  },
+  {
+    "id": "Q-ES-025",
+    "mirror_pair_id": "MP-025",
+    "locale": "es",
+    "type": "ambiguous",
+    "split": "dev",
+    "query": "devoluciones",
+    "expected_ids": ["REG-DEV-001", "REG-DEV-002"],
+    "rationale": "Término amplio que solapa con la regla general y su excepción de personalizados."
+  },
+  {
+    "id": "Q-EN-025",
+    "mirror_pair_id": "MP-025",
+    "locale": "en-US",
+    "type": "ambiguous",
+    "split": "dev",
+    "query": "returns",
+    "expected_ids": ["REG-RET-001", "REG-RET-002"],
+    "rationale": "Término amplio que solapa con la regla general y su excepción de personalizados."
+  },
+  {
+    "id": "Q-ES-026",
+    "mirror_pair_id": "MP-026",
+    "locale": "es",
+    "type": "ambiguous",
+    "split": "holdout",
+    "query": "impuestos",
+    "expected_ids": ["REG-FAC-002", "REG-IMP-001", "REG-IMP-002", "REG-ENV-002"],
+    "rationale": "Término amplio presente en las reglas fiscales y en las reglas de factura y envío que mencionan impuestos."
+  },
+  {
+    "id": "Q-EN-026",
+    "mirror_pair_id": "MP-026",
+    "locale": "en-US",
+    "type": "ambiguous",
+    "split": "holdout",
+    "query": "taxes",
+    "expected_ids": ["REG-BIL-002", "REG-TAX-001", "REG-TAX-002", "REG-SHI-002"],
+    "rationale": "Término amplio presente en las reglas fiscales y en las reglas de factura y envío que mencionan impuestos."
+  },
+  {
+    "id": "Q-ES-027",
+    "mirror_pair_id": "MP-027",
+    "locale": "es",
+    "type": "ambiguous",
+    "split": "dev",
+    "query": "vacaciones",
+    "expected_ids": ["REG-RRH-001", "REG-RRH-002"],
+    "rationale": "Término amplio que aparece en la regla de vacaciones y en la de trabajo remoto."
+  },
+  {
+    "id": "Q-EN-027",
+    "mirror_pair_id": "MP-027",
+    "locale": "en-US",
+    "type": "ambiguous",
+    "split": "dev",
+    "query": "vacation",
+    "expected_ids": ["REG-HRM-001", "REG-HRM-002"],
+    "rationale": "Término amplio que aparece en la regla de vacaciones y en la de trabajo remoto."
+  },
+  {
+    "id": "Q-ES-028",
+    "mirror_pair_id": "MP-028",
+    "locale": "es",
+    "type": "ambiguous",
+    "split": "holdout",
+    "query": "registros",
+    "expected_ids": ["REG-ACC-001", "REG-PRI-001"],
+    "rationale": "Término amplio compartido por la regla de acceso a registros de clientes y la de conservación de datos."
+  },
+  {
+    "id": "Q-EN-028",
+    "mirror_pair_id": "MP-028",
+    "locale": "en-US",
+    "type": "ambiguous",
+    "split": "holdout",
+    "query": "records",
+    "expected_ids": ["REG-ACS-001", "REG-PRV-001"],
+    "rationale": "Término amplio compartido por la regla de acceso a registros de clientes y la de conservación de datos."
+  },
+  {
+    "id": "Q-ES-029",
+    "mirror_pair_id": "MP-029",
+    "locale": "es",
+    "type": "ambiguous",
+    "split": "dev",
+    "query": "permisos",
+    "expected_ids": ["REG-ACC-001", "REG-ACC-002"],
+    "rationale": "Término amplio compartido por la regla de permisos y la revisión trimestral."
+  },
+  {
+    "id": "Q-EN-029",
+    "mirror_pair_id": "MP-029",
+    "locale": "en-US",
+    "type": "ambiguous",
+    "split": "dev",
+    "query": "permissions",
+    "expected_ids": ["REG-ACS-001", "REG-ACS-002"],
+    "rationale": "Término amplio compartido por la regla de permisos y la revisión trimestral."
+  },
+  {
+    "id": "Q-ES-030",
+    "mirror_pair_id": "MP-030",
+    "locale": "es",
+    "type": "ambiguous",
+    "split": "holdout",
+    "query": "plazos",
+    "expected_ids": ["REG-ENV-001", "REG-DEV-001", "REG-FAC-002", "REG-PRI-001"],
+    "rationale": "Término amplio de los plazos de envío, devolución, facturación y conservación."
+  },
+  {
+    "id": "Q-EN-030",
+    "mirror_pair_id": "MP-030",
+    "locale": "en-US",
+    "type": "ambiguous",
+    "split": "holdout",
+    "query": "deadlines",
+    "expected_ids": ["REG-SHI-001", "REG-RET-001", "REG-BIL-002", "REG-PRV-001"],
+    "rationale": "Término amplio de los plazos de envío, devolución, facturación y conservación."
+  },
+  {
+    "id": "Q-ES-031",
+    "mirror_pair_id": "MP-031",
+    "locale": "es",
+    "type": "no_answer",
+    "split": "dev",
+    "query": "¿Está permitido llevar mascotas a la oficina?",
+    "expected_ids": [],
+    "rationale": "Tema ausente y vocabulario sin solapamiento con el corpus."
+  },
+  {
+    "id": "Q-EN-031",
+    "mirror_pair_id": "MP-031",
+    "locale": "en-US",
+    "type": "no_answer",
+    "split": "dev",
+    "query": "Are pets permitted in the office?",
+    "expected_ids": [],
+    "rationale": "Tema ausente y vocabulario sin solapamiento con el corpus."
+  },
+  {
+    "id": "Q-ES-032",
+    "mirror_pair_id": "MP-032",
+    "locale": "es",
+    "type": "no_answer",
+    "split": "holdout",
+    "query": "¿Dónde puedo aparcar la bicicleta?",
+    "expected_ids": [],
+    "rationale": "Tema ausente y vocabulario sin solapamiento con el corpus."
+  },
+  {
+    "id": "Q-EN-032",
+    "mirror_pair_id": "MP-032",
+    "locale": "en-US",
+    "type": "no_answer",
+    "split": "holdout",
+    "query": "Where can I park my bicycle?",
+    "expected_ids": [],
+    "rationale": "Tema ausente y vocabulario sin solapamiento con el corpus."
+  },
+  {
+    "id": "Q-ES-033",
+    "mirror_pair_id": "MP-033",
+    "locale": "es",
+    "type": "no_answer",
+    "split": "dev",
+    "query": "¿Hay presupuesto para formación externa?",
+    "expected_ids": [],
+    "rationale": "Tema ausente y vocabulario sin solapamiento con el corpus."
+  },
+  {
+    "id": "Q-EN-033",
+    "mirror_pair_id": "MP-033",
+    "locale": "en-US",
+    "type": "no_answer",
+    "split": "dev",
+    "query": "Is there a budget for external training?",
+    "expected_ids": [],
+    "rationale": "Tema ausente y vocabulario sin solapamiento con el corpus."
+  },
+  {
+    "id": "Q-ES-034",
+    "mirror_pair_id": "MP-034",
+    "locale": "es",
+    "type": "no_answer",
+    "split": "holdout",
+    "query": "¿Pueden entrar perros en la cafetería?",
+    "expected_ids": [],
+    "rationale": "Tema ausente y vocabulario sin solapamiento con el corpus."
+  },
+  {
+    "id": "Q-EN-034",
+    "mirror_pair_id": "MP-034",
+    "locale": "en-US",
+    "type": "no_answer",
+    "split": "holdout",
+    "query": "Can dogs enter the cafeteria?",
+    "expected_ids": [],
+    "rationale": "Tema ausente y vocabulario sin solapamiento con el corpus."
+  },
+  {
+    "id": "Q-ES-035",
+    "mirror_pair_id": "MP-035",
+    "locale": "es",
+    "type": "no_answer",
+    "split": "dev",
+    "query": "¿Cuántas abejas viven en la colmena municipal?",
+    "expected_ids": [],
+    "rationale": "Tema ausente y vocabulario sin solapamiento con el corpus."
+  },
+  {
+    "id": "Q-EN-035",
+    "mirror_pair_id": "MP-035",
+    "locale": "en-US",
+    "type": "no_answer",
+    "split": "dev",
+    "query": "How many bees live in the municipal hive?",
+    "expected_ids": [],
+    "rationale": "Tema ausente y vocabulario sin solapamiento con el corpus."
+  },
+  {
+    "id": "Q-ES-036",
+    "mirror_pair_id": "MP-036",
+    "locale": "es",
+    "type": "no_answer",
+    "split": "holdout",
+    "query": "Normas para velas aromáticas en ascensores",
+    "expected_ids": [],
+    "rationale": "Tema ausente y vocabulario sin solapamiento con el corpus."
+  },
+  {
+    "id": "Q-EN-036",
+    "mirror_pair_id": "MP-036",
+    "locale": "en-US",
+    "type": "no_answer",
+    "split": "holdout",
+    "query": "Rules for scented candles in elevators",
+    "expected_ids": [],
+    "rationale": "Tema ausente y vocabulario sin solapamiento con el corpus."
+  },
+  {
+    "id": "Q-ES-037",
+    "mirror_pair_id": "MP-037",
+    "locale": "es",
+    "type": "no_answer",
+    "split": "dev",
+    "query": "¿Cuánto cuesta alquilar kayaks en el lago?",
+    "expected_ids": [],
+    "rationale": "Tema ausente y vocabulario sin solapamiento con el corpus."
+  },
+  {
+    "id": "Q-EN-037",
+    "mirror_pair_id": "MP-037",
+    "locale": "en-US",
+    "type": "no_answer",
+    "split": "dev",
+    "query": "How much does it cost to hire kayaks at the lake?",
+    "expected_ids": [],
+    "rationale": "Tema ausente y vocabulario sin solapamiento con el corpus."
+  },
+  {
+    "id": "Q-ES-038",
+    "mirror_pair_id": "MP-038",
+    "locale": "es",
+    "type": "no_answer",
+    "split": "holdout",
+    "query": "¿Hay taquillas para patinetes en la entrada?",
+    "expected_ids": [],
+    "rationale": "Tema ausente y vocabulario sin solapamiento con el corpus."
+  },
+  {
+    "id": "Q-EN-038",
+    "mirror_pair_id": "MP-038",
+    "locale": "en-US",
+    "type": "no_answer",
+    "split": "holdout",
+    "query": "Are there lockers for scooters at the entrance?",
+    "expected_ids": [],
+    "rationale": "Tema ausente y vocabulario sin solapamiento con el corpus."
+  },
+  {
+    "id": "Q-ES-039",
+    "mirror_pair_id": "MP-039",
+    "locale": "es",
+    "type": "no_answer",
+    "split": "dev",
+    "query": "¿Qué ingredientes lleva la sopa del viernes?",
+    "expected_ids": [],
+    "rationale": "Tema ausente y vocabulario sin solapamiento con el corpus."
+  },
+  {
+    "id": "Q-EN-039",
+    "mirror_pair_id": "MP-039",
+    "locale": "en-US",
+    "type": "no_answer",
+    "split": "dev",
+    "query": "What ingredients are in Friday's soup?",
+    "expected_ids": [],
+    "rationale": "Tema ausente y vocabulario sin solapamiento con el corpus."
+  },
+  {
+    "id": "Q-ES-040",
+    "mirror_pair_id": "MP-040",
+    "locale": "es",
+    "type": "no_answer",
+    "split": "holdout",
+    "query": "¿Se pueden reservar sillas de playa para la terraza?",
+    "expected_ids": [],
+    "rationale": "Tema ausente y vocabulario sin solapamiento con el corpus."
+  },
+  {
+    "id": "Q-EN-040",
+    "mirror_pair_id": "MP-040",
+    "locale": "en-US",
+    "type": "no_answer",
+    "split": "holdout",
+    "query": "Can guests reserve beach chairs for the terrace?",
+    "expected_ids": [],
+    "rationale": "Tema ausente y vocabulario sin solapamiento con el corpus."
+  }
+]

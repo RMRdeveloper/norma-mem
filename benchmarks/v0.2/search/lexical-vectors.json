@@ -1,0 +1,145 @@
+{
+  "schema_version": 1,
+  "vectors": [
+    {
+      "id": "vec-normalize-es-acento",
+      "op": "normalize",
+      "input": "Facturación",
+      "expected": "facturacion"
+    },
+    {
+      "id": "vec-normalize-es-nfd-combinada",
+      "op": "normalize",
+      "input": "facturación",
+      "expected": "facturacion"
+    },
+    {
+      "id": "vec-tokens-stopwords-antes-de-plural",
+      "op": "tokens",
+      "input": "reglas normas rules norma reg regla reglas rule rules",
+      "expected": []
+    },
+    {
+      "id": "vec-tokens-frase-es",
+      "op": "tokens",
+      "input": "Reglas de facturación: 3 pagos",
+      "expected": ["facturacion", "pago"]
+    },
+    {
+      "id": "vec-tokens-frase-en",
+      "op": "tokens",
+      "input": "Invoices and policies",
+      "expected": ["invoice", "policy"]
+    },
+    {
+      "id": "vec-plural-facturas",
+      "op": "reducePlural",
+      "input": "facturas",
+      "expected": "factura"
+    },
+    {
+      "id": "vec-plural-buses",
+      "op": "reducePlural",
+      "input": "buses",
+      "expected": "buse"
+    },
+    {
+      "id": "vec-plural-ciudades",
+      "op": "reducePlural",
+      "input": "ciudades",
+      "expected": "ciudade"
+    },
+    {
+      "id": "vec-plural-invoices",
+      "op": "reducePlural",
+      "input": "invoices",
+      "expected": "invoice"
+    },
+    {
+      "id": "vec-plural-policies",
+      "op": "reducePlural",
+      "input": "policies",
+      "expected": "policy"
+    },
+    {
+      "id": "vec-plural-statuses",
+      "op": "reducePlural",
+      "input": "statuses",
+      "expected": "status"
+    },
+    {
+      "id": "vec-plural-processes",
+      "op": "reducePlural",
+      "input": "processes",
+      "expected": "process"
+    },
+    {
+      "id": "vec-plural-analisis-raw",
+      "op": "reducePlural",
+      "input": "análisis",
+      "expected": "análisi"
+    },
+    {
+      "id": "vec-tokens-analisis",
+      "op": "tokens",
+      "input": "análisis",
+      "expected": ["analisi"]
+    },
+    {
+      "id": "vec-weight-reg-regla",
+      "op": "weight",
+      "query": "reg",
+      "document": "regla",
+      "expected": 0.6
+    },
+    {
+      "id": "vec-weight-reg-reglaa",
+      "op": "weight",
+      "query": "reg",
+      "document": "reglaa",
+      "expected": 0.6
+    },
+    {
+      "id": "vec-weight-reg-reglaxx",
+      "op": "weight",
+      "query": "reg",
+      "document": "reglaxx",
+      "expected": 0
+    },
+    {
+      "id": "vec-weight-re-regla",
+      "op": "weight",
+      "query": "re",
+      "document": "regla",
+      "expected": 0
+    },
+    {
+      "id": "vec-weight-fact-factura",
+      "op": "weight",
+      "query": "fact",
+      "document": "factura",
+      "expected": 0.6
+    },
+    {
+      "id": "vec-weight-fac-factura",
+      "op": "weight",
+      "query": "fac",
+      "document": "factura",
+      "expected": 0
+    },
+    {
+      "id": "vec-weight-exacto",
+      "op": "weight",
+      "query": "factura",
+      "document": "factura",
+      "expected": 1
+    },
+    {
+      "id": "vec-weight-prefijo-simetrico",
+      "op": "weight",
+      "query": "regla",
+      "document": "reg",
+      "expected": 0.6
+    }
+  ]
+}
