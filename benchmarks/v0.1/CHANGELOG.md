@@ -11,7 +11,7 @@ Los 50 archivos parciales sin rastrear de CUA Coder permanecieron en su sitio co
 
 No se tocaron `src/`, `package.json`, `package-lock.json`, `tsconfig.json`, `.github/workflows/`, configuración de lint/format ni dependencias; no se añadió `ajv` (`zod` 4.6.7 y `yaml` existentes). No hubo push, tags, releases, publicaciones, cuentas ni secretos. No se lanzaron sesiones DSH de evaluación, modelos, holdout ni `--golden-only` oficial sobre el golden set antes del snapshot; los dry-runs `--dev` se hicieron sobre el binario de desarrollo en un `--runs-dir` temporal fuera del repo y no son evidencia M5.
 
-Recuento de archivos de esta entrega: **Reutilizado** 1, **Reescrito** 49, **Actualizado** 2, **Nuevo** 143 (126 de la preparación inicial + 15 módulos/pruebas de la corrección FIX FIRST + 1 módulo de igualdad de mapas de hashes + 1 prueba de evidencias archivadas). El propio `benchmarks/v0.1/CHANGELOG.md` es nuevo; su SHA-256 final se registra en `master-manifest.json` del snapshot para evitar una dependencia circular de autoclasificación.
+Recuento de archivos de esta entrega: **Reutilizado** 1, **Reescrito** 49, **Actualizado** 2, **Nuevo** 148 (126 de la preparación inicial + 15 módulos/pruebas de la corrección FIX FIRST + 1 módulo de igualdad de mapas de hashes + 1 prueba de evidencias archivadas + 2 módulos y 3 archivos de prueba/ayudas de la tercera ronda). El propio `benchmarks/v0.1/CHANGELOG.md` es nuevo; su SHA-256 final se registra en `master-manifest.json` del snapshot para evitar una dependencia circular de autoclasificación.
 
 ## Decisiones y correcciones aplicadas
 
@@ -51,6 +51,15 @@ Revisión de solo lectura de Change Reviewer tras `6ce61a2` (2 High, 2 Medium nu
 4. **Medium 4 (fixtures POSIX en `win32`):** las pruebas de `finalize-dsh` que crean el fixture de snapshot con script `#!/bin/sh` y `chmod` (`test/benchmark-finalize-trace.test.ts`, `test/benchmark-finalize-fluency.test.ts` y `test/benchmark-finalize-archive.test.ts`) se omiten explícitamente en `win32` con `{ skip: process.platform === "win32" }`, como `test/benchmark-git-guards.test.ts`; `npm test`/`npm run check` quedan verdes en Windows con esas omisiones y completos en WSL/Linux.
 
 Pasada posterior de revisión Sideroom: se separó en `finalize.ts` la escritura final de `rubric_scores.json` (`writeFinalRubricScores`) de la orquestación (`finalizeRubricScores`), se extrajeron `locateVerifiedSnapshot` en la trazabilidad y `buildArchivedPaths` en el archivado, se eliminó la validación duplicada en `mergeEnvironmentSnapshots` y se separó la aserción del piloto dev. Sin cambios de contrato ni de comportamiento.
+
+## Correcciones de revisión pre-congelación (tercera ronda FIX FIRST)
+
+Revisión de solo lectura de Change Reviewer sobre `6ce61a2..ac8d31e` (1 High y 3 Medium nuevos/parciales en saneamiento de entorno/JSON, evidencias `.gz` y escritura de `rubric_scores.json`). Se corrigieron los 4 hallazgos sin ampliar alcance, sin crear snapshot ni corridas oficiales y sin modificar `src/`, dependencias, configuración ni datos de evaluación.
+
+1. **High 1 (valores no string bajo claves sensibles):** `environmentSnapshotFromText`/`environmentSnapshotFromTexts` registran ahora siempre todos los valores de claves sensibles (`PASSWORD=12345678`, `ACCESS_TOKEN=123456`, booleanos, modos, `null` o valores cortos), y `mergeEnvironmentSnapshots` aplica la misma regla al entorno explícito controlado (`{ACME_SECRET:"test"}`). Los valores comunes o cortos (longitud < 4) se redactan solo en su asignación `CLAVE=valor` como `CLAVE=<env:CLAVE>` sin reemplazo global, de modo que el resto del texto y las líneas JSON (`{"ok":true,"mode":"test"}`) quedan intactos; los valores largos no comunes mantienen el reemplazo global. Las reglas `env_value:<CLAVE>` registran ambos casos en `sanitization.rules`. La lógica de entorno se separó en `scripts/benchmark/sanitize-environment.ts`; pruebas en `test/benchmark-sanitize.test.ts` y `test/benchmark-transcripts.test.ts`.
+2. **Medium 2 (prefijos de secretos entre archivos o entorno explícito):** los patrones globales de entorno se ordenan por longitud de valor descendente antes de aplicarse, de modo que `ACME_SECRET=abcd` y `ACME_SECRET=abcdef` (o el derivado `valor-secreto` con el explícito `valor-secreto-123`) sustituyen primero el valor largo y no dejan sufijos `ef`/`-123` en claro. Pruebas directas y de unión de archivos en `test/benchmark-sanitize.test.ts` y `test/benchmark-transcripts.test.ts`.
+3. **Medium 3 (evidencias normalizadas y revalidación tras `.gz`):** `resolveEvidence` y `rewriteEvidenceReference` normalizan la ruta relativa antes de resolver o buscar en `archivedPaths` (barras `\` a `/` y segmentos `.`/`..`, rechazando escapes fuera del root), por lo que `transcripts/T/rep-1/./turn-1.events.jsonl#event-1` y `artifact:transcripts\T\rep-1\turn-1.events.jsonl#event-1` se reescriben al `.gz` archivado. `finalize-dsh` prepara el rubric final en un temporal (`scripts/benchmark/finalize-rubric.ts`), lo revalida contra el root archivado `transcripts/` antes de construir/publicar el manifiesto y solo entonces lo mueve a `rubric_scores.json`; si la revalidación falla, limpia el temporal y no publica el run. Pruebas unitarias en `test/benchmark-rubric-evidence.test.ts`, con evidencia `./` externa, con `artifact:` con barras invertidas in-place y con fallo de revalidación sin publicación ni residuos en `test/benchmark-finalize-archive.test.ts`.
+4. **Medium 4 (`--results` antes de archivar y escribir el rubric):** `finalizeDsh` resuelve y valida `--results` antes de archivar trazas o tocar `rubric_scores.json`; un archivo ausente, JSON inválido o no objeto falla con exit 3 dejando intactos rubric, manifiesto y transcripciones del run, y el reintento con el `--results` corregido completa la reescritura `.gz`, la actualización de hashes y la revalidación. Prueba de regresión con traza >50 MiB, fallo ausente y JSON inválido seguidos de reintento correcto en `test/benchmark-finalize-archive.test.ts`.
 
 ## Reutilizado (documentación de CUA Coder verificada)
 
@@ -117,7 +126,7 @@ Pasada posterior de revisión Sideroom: se separó en `finalize.ts` la escritura
 | Ruta                   | SHA-256 previo                                                     | SHA-256 final                                                      |
 | ---------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------ |
 | `.gitignore`           | `f24f95c88861bb0d7dec403013e467d45637122025807e0b70e69dcf82ff3965` | `03698088d02942eeea67212c30c838746f95164cb3714b73403870c3d32774f9` |
-| `benchmarks/README.md` | `f55633cd6a646e8c81c0290d7cac2e582f56abed3662fb8eaed68b4926506e0c` | `84615f55ff731bf13819af2ef8e9d2697119d6ea27226950df3b698603010a66` |
+| `benchmarks/README.md` | `f55633cd6a646e8c81c0290d7cac2e582f56abed3662fb8eaed68b4926506e0c` | `c69e2843e0c2c441bc774e45c2178597ee0d9107c31e9abe9f1d4537a2b3147e` |
 
 ## Nuevo (creado por el ejecutor en esta preparación)
 
@@ -176,7 +185,7 @@ Pasada posterior de revisión Sideroom: se separó en `finalize.ts` la escritura
 | `scripts/benchmark/dsh-prep-write.ts`                                     | `—`            | `289bb43b614fc1c1a38ba918dbe99cc2518e583104241d6b9724944bb95ff4c0` |
 | `scripts/benchmark/dsh-prep.ts`                                           | `—`            | `5ebe7c28398bc89114a047d4f5c8486902f1e7849bab026cefa4af35ee0164a2` |
 | `scripts/benchmark/finalize-support.ts`                                   | `—`            | `36b55677f1ac5aa5e1d8be90635f57a9f95d879dc440bb17d121ef4245a799f3` |
-| `scripts/benchmark/finalize.ts`                                           | `—`            | `67a93cb5dea5e5284ec176234970fa728b6cda217e7f523430a9b3c7158a9bba` |
+| `scripts/benchmark/finalize.ts`                                           | `—`            | `0fbca0dfe434a04142ff95f16e8cc9a39e2bbaa2973cd5f44da70784fe2d1c3e` |
 | `scripts/benchmark/fixture-actions.ts`                                    | `—`            | `7dab1ce87b757cbd8e779d083c8704613101b21473b8a4dcd3154e41ef53b789` |
 | `scripts/benchmark/fixture-declaration.ts`                                | `—`            | `c96e6bd07e42a6cef76fb50e354b322da693a1f5ce5eb1a7db62d3538fb20e74` |
 | `scripts/benchmark/fixture-state.ts`                                      | `—`            | `50e036b320342f5d841aed618cf903fa7eb30cd978ef3f06eca49c51c2c04d41` |
@@ -205,7 +214,7 @@ Pasada posterior de revisión Sideroom: se separó en `finalize.ts` la escritura
 | `scripts/benchmark/run-deterministic-support.ts`                          | `—`            | `7635e4ffbf921b8424522174857ec2d709361b838a1ac3a7f0fe7237b1d27ec6` |
 | `scripts/benchmark/run-deterministic.ts`                                  | `—`            | `6ca2f2ee5f2bf148cc7e1af98c4ddbb1aa2f60d9dd76165db441a40fc7b8fc3f` |
 | `scripts/benchmark/run-golden.ts`                                         | `—`            | `0bb1e33e2675cabab9cc4fdf690a259f4ae328fa3bab55f73181ff833793eff6` |
-| `scripts/benchmark/sanitize.ts`                                           | `—`            | `89a467760125dbba54cf46aa11765ff6ef722f68e78d0dd41eb3dd1e1a194358` |
+| `scripts/benchmark/sanitize.ts`                                           | `—`            | `d2a5ba3d9d7c7d84362f337f9f344cc780d77e924f4a9e82355940ecdcd285ba` |
 | `scripts/benchmark/search-accuracy.ts`                                    | `—`            | `89b4098ab89e622374ee275dc67b22713b2846a31e00175711d707a3405d70ed` |
 | `scripts/benchmark/search-aggregate.ts`                                   | `—`            | `bb2992086bddf828c14367eeb924f3454420ae77d2ec1524e167d5147a9127dd` |
 | `scripts/benchmark/search-cross.ts`                                       | `—`            | `24885cbd93819bc3a0812fb0055555f1524a3c796225cb35449502cb37d6d9f4` |
@@ -246,14 +255,14 @@ Pasada posterior de revisión Sideroom: se separó en `finalize.ts` la escritura
 | `scripts/benchmark/validation-types.ts`                                   | `—`            | `81901f0c6afba953098c60a8a6373693170b42f19e162c2ffd7ce21728f0afb6` |
 | `test/benchmark-finalize.test.ts`                                         | `—`            | `ee3562adf9e5700f41e7e75e123ff50c8cbc573a763307c493a36311392d62c8` |
 | `test/benchmark-lexical.test.ts`                                          | `—`            | `14af5be8dbb4b1d4d1a3b4f84e26a8ca973905d54dee898fba003665194e4255` |
-| `test/benchmark-runtime.test.ts`                                          | `—`            | `4d36591a0497ac303d9ef3950491e8b7a142684507b790f658f975039fb5ca84` |
+| `test/benchmark-runtime.test.ts`                                          | `—`            | `d31bc7227dc88e4eda5779ebd4d5cbaeaec253175f553b7af9ec037919f05744` |
 | `test/benchmark-validation.test.ts`                                       | `—`            | `19dce68aa230f2182d8c1c5abd0fcde505e1ac7d6bc3b31cbffdd96de204d239` |
 | `test/benchmark-workspaces.test.ts`                                       | `—`            | `4fdf5934ee68b651b29d950594acb759231055b83d6c2a8eca5cf48bd4023ae8` |
 | `scripts/benchmark/finalize-traceability.ts`                              | `—`            | `6e9136307c532b65de46936db86228231886f6efc33f899cecab79afee02fbeb` |
 | `scripts/benchmark/fluency-survey.ts`                                     | `—`            | `b318ae61c9af067b1d35004b39490c05899f531de6e2263800e3e80b1167985b` |
 | `scripts/benchmark/integrity-refs.ts`                                     | `—`            | `7e0e6e925b09207b406eb32f5bb73e070771a14ddb8bfbfecf740ab9b945255a` |
 | `scripts/benchmark/manifest-parts.ts`                                     | `—`            | `3102ff9d8c7db0c981ee29ebd0acb59c495ac13e1aed7723f806fd3a6cba20b8` |
-| `scripts/benchmark/rubric-evidence.ts`                                    | `—`            | `8a1de94c9176100f29c86ca65eccfe5993f026e5b7922b20acb51dd378ab87f3` |
+| `scripts/benchmark/rubric-evidence.ts`                                    | `—`            | `30d87fd7885761f9d9cdf9362304a6fd3a774b67a3be79b07dd1ddca4eae67b8` |
 | `scripts/benchmark/run-manifest.ts`                                       | `—`            | `c5a11b99239cb35efb9761f8599622b4fc2f4121db4537b149ca7a491b70bec3` |
 | `scripts/benchmark/task-matrix.ts`                                        | `—`            | `4b8866bb062873f5f5b1805b2e374e81c24a8433f2755943c05870b3ca0dc761` |
 | `test/benchmark-data-fixes.test.ts`                                       | `—`            | `a06a6d2e86f717164929bf8deb59005fec4be514f2cb7c89b8bae56de14b5b43` |
@@ -263,9 +272,14 @@ Pasada posterior de revisión Sideroom: se separó en `finalize.ts` la escritura
 | `test/benchmark-finalize-trace.test.ts`                                   | `—`            | `a5392af357a946cfc86dec9f6df1a94c8e30785d19f14d25745bf244362f23f5` |
 | `test/benchmark-git-guards.test.ts`                                       | `—`            | `fb8c5a6c97f40beb72832f483cba15529006ddde3a3c630007d475b08a398175` |
 | `test/benchmark-integrity-refs.test.ts`                                   | `—`            | `610cc0c6ab94f0bff6aa03b008ef0a1b76da66ef4675bf37fddb3d0151c15fd1` |
-| `test/benchmark-transcripts.test.ts`                                      | `—`            | `277f97f4d2535cd013427e4341b72607ef40cb880a4e950c950ab8e7302b9a66` |
-| `test/benchmark-finalize-archive.test.ts`                                 | `—`            | `a1e9809e2e19e0d8dd22436bad363810a3b72e273a9410fcc06205827cd1d649` |
+| `test/benchmark-transcripts.test.ts`                                      | `—`            | `40214ce8f94f4d91081e6cd6f450728ac615823ccb848ec69cf8ba3f15d35cff` |
+| `test/benchmark-finalize-archive.test.ts`                                 | `—`            | `eec88ccbd674d1f8678af8ad4b609f25bd2cefa1be757abc5f522461cb7bdb4c` |
 | `scripts/benchmark/hash-map.ts`                                           | `—`            | `cbeac687a02ddcc67f5ab3968b6ad57f754a10cf9990a603893cc1428dfbd6ff` |
+| `scripts/benchmark/sanitize-environment.ts`                               | `—`            | `a965b3f3d5913b0d990f7b89a5c317ed857e165b531cc4b2a501674e1a201bad` |
+| `scripts/benchmark/finalize-rubric.ts`                                    | `—`            | `3ab65c977bcd0f19527e0d5e3dd9c31aa61bf5bcedce6a27ab21df84f7fb0d4d` |
+| `test/benchmark-sanitize.test.ts`                                         | `—`            | `a00e09ebbc5faddc5dcda4958657698d74b3a4eb091ba776482eb925d9e50690` |
+| `test/benchmark-rubric-evidence.test.ts`                                  | `—`            | `03613d8969526ce269141b6ce43cb730976226b31f1128ddb6ee4e082b9f1fc9` |
+| `test/benchmark-finalize-archive-helpers.ts`                              | `—`            | `c10f15137ff2756fd04a2522ad47be5ed7e53b7d8da3b8ea02131b2d29d5f660` |
 
 ## Decisiones abiertas
 
