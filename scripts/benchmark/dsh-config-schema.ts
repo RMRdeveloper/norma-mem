@@ -52,10 +52,10 @@ export interface DshConfig {
   readonly archivos: Readonly<Record<string, DshConfigArchiveEntry>>;
 }
 
-export interface DshConfigReadResult {
-  readonly config: DshConfig | null;
-  readonly errors: readonly string[];
-}
+export type DshConfigReadResult =
+  | { readonly status: "ok"; readonly config: DshConfig; readonly errors: readonly string[] }
+  | { readonly status: "missing"; readonly config: null; readonly errors: readonly string[] }
+  | { readonly status: "invalid"; readonly config: null; readonly errors: readonly string[] };
 
 function copyOverlayEntry(source: z.infer<typeof overlayEntrySchema>): OverlayEntry {
   return {
@@ -104,6 +104,7 @@ function parseDshConfig(raw: unknown): DshConfigReadResult {
   const parsed = dshConfigSchema.safeParse(raw);
   if (!parsed.success) {
     return {
+      status: "invalid",
       config: null,
       errors: parsed.error.issues.map(
         (issue) =>
@@ -111,20 +112,20 @@ function parseDshConfig(raw: unknown): DshConfigReadResult {
       ),
     };
   }
-  return { config: toDomainConfig(parsed.data), errors: [] };
+  return { status: "ok", config: toDomainConfig(parsed.data), errors: [] };
 }
 
 export function readDshConfig(snapshotDir: string): DshConfigReadResult {
   const configPath = join(snapshotDir, DSH_CONFIG_FILE);
   if (!existsSync(configPath)) {
-    return { config: null, errors: [`snapshot ${DSH_CONFIG_FILE} is missing`] };
+    return { status: "missing", config: null, errors: [`snapshot ${DSH_CONFIG_FILE} is missing`] };
   }
   let raw: unknown;
   try {
     raw = JSON.parse(readFileSync(configPath, "utf8")) as unknown;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    return { config: null, errors: [`snapshot ${DSH_CONFIG_FILE} is not valid JSON: ${message}`] };
+    return { status: "invalid", config: null, errors: [`snapshot ${DSH_CONFIG_FILE} is not valid JSON: ${message}`] };
   }
   return parseDshConfig(raw);
 }

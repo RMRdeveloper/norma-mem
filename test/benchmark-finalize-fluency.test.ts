@@ -39,7 +39,7 @@ function setupFluencyRun(root: string): FluencyFixture {
   const runId = "finalize-fluency-run";
   const runDir = join(runsDir, runId);
   ensureDir(runDir);
-  const snapshot = createSnapshotFixture(runsDir, "snap-fluency-test");
+  const snapshot = createSnapshotFixture(runsDir, "snap-fluency-test", { includeDshConfig: false });
   const externalRoot = join(root, "external-evidence");
   writeTranscripts(join(externalRoot, "transcripts"), "fluency", "all");
   writeSurveys(runDir);

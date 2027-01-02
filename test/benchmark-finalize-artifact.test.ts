@@ -30,7 +30,7 @@ function setupInPlaceArchiveRun(root: string): ArchiveFixture {
   const runId = "finalize-artifact-run";
   const runDir = join(runsDir, runId);
   ensureDir(runDir);
-  const snapshot = createSnapshotFixture(runsDir, "snap-artifact-test");
+  const snapshot = createSnapshotFixture(runsDir, "snap-artifact-test", { includeDshConfig: false });
   const archiveRoot = join(runDir, "transcripts");
   writeTranscripts(archiveRoot, "agents", "all");
   const rubric = writeRubricScores({ runDir, runId, block: "agents", split: "all" });

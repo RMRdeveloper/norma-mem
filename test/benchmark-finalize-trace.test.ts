@@ -34,7 +34,7 @@ function setupAgentsRun(root: string): {
   const runId = "finalize-agents-run";
   const runDir = join(runsDir, runId);
   ensureDir(runDir);
-  const snapshot = createSnapshotFixture(runsDir, "snap-agents-test");
+  const snapshot = createSnapshotFixture(runsDir, "snap-agents-test", { includeDshConfig: false });
   const externalRoot = join(root, "external-evidence");
   writeTranscripts(join(externalRoot, "transcripts"), "agents", "all");
   const rubric = writeRubricScores({ runDir, runId, block: "agents", split: "all" });

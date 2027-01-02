@@ -6,7 +6,7 @@ import test from "node:test";
 import { DSH_CONFIG_FILE } from "../scripts/benchmark/dsh-config-schema.ts";
 import { verifyOverlayFileHash } from "../scripts/benchmark/dsh-config.ts";
 import { ensureDir, removePath, sha256File, writeJsonFile, writeTextFile } from "../scripts/benchmark/files.ts";
-import type { OverlayEntry } from "../scripts/benchmark/types.ts";
+import type { ModelEntry, OverlayEntry } from "../scripts/benchmark/types.ts";
 import { OTHER_MODEL_ID, TEST_MODEL } from "./benchmark-dsh-config-fixture.test.ts";
 import {
   cleanupRoot,
@@ -82,6 +82,53 @@ function checkWrongModel(fixture: ChainRunFixture): void {
   assert.match(mismatchDetails, /manifest\.models does not include declared model test-model/u);
 }
 
+function modelWithFields(overrides: Partial<ModelEntry>): ModelEntry {
+  return { ...TEST_MODEL, ...overrides };
+}
+
+function checkModelConsistency(fixture: ChainRunFixture): void {
+  const providerMismatch = {
+    ...fixture.manifest,
+    models: [modelWithFields({ provider: "other-provider" })],
+  };
+  const providerDetails = rejectedChainDetails({ fixture, manifest: providerMismatch });
+  assert.match(providerDetails, /manifest\.models entry test-model must match manifest\.model exactly/u);
+  assert.match(providerDetails, /mismatched fields: provider/u);
+
+  const fieldMismatchCases: readonly {
+    readonly field: keyof ModelEntry;
+    readonly overrides: Partial<ModelEntry>;
+  }[] = [
+    { field: "runtime", overrides: { runtime: "other-runtime" } },
+    { field: "version", overrides: { version: "2" } },
+    { field: "quantization", overrides: { quantization: "int8" } },
+    { field: "temperature", overrides: { temperature: TEST_MODEL.temperature + 1 } },
+    { field: "seed", overrides: { seed: 999 } },
+    { field: "host", overrides: { host: "other-host" } },
+    { field: "client", overrides: { client: "other-client" } },
+  ];
+  for (const mismatch of fieldMismatchCases) {
+    const details = rejectedChainDetails({
+      fixture,
+      manifest: { ...fixture.manifest, models: [modelWithFields(mismatch.overrides)] },
+    });
+    assert.match(details, /manifest\.models entry test-model must match manifest\.model exactly/u, mismatch.field);
+    assert.match(details, new RegExp(`mismatched fields: ${mismatch.field}`, "u"), mismatch.field);
+  }
+
+  const duplicateIdentical = { ...fixture.manifest, models: [TEST_MODEL, TEST_MODEL] };
+  const duplicateIdenticalDetails = rejectedChainDetails({ fixture, manifest: duplicateIdentical });
+  assert.match(duplicateIdenticalDetails, /manifest\.models must declare exactly one model; found 2/u);
+
+  const duplicateWithDifferentFields = {
+    ...fixture.manifest,
+    models: [TEST_MODEL, modelWithFields({ provider: "other-provider" })],
+  };
+  const duplicateDetails = rejectedChainDetails({ fixture, manifest: duplicateWithDifferentFields });
+  assert.match(duplicateDetails, /manifest\.models must declare exactly one model; found 2/u);
+  assert.match(duplicateDetails, /mismatched fields: provider/u);
+}
+
 function checkConfigFileFailures(fixture: ChainRunFixture): void {
   const configPath = join(fixture.snapshot.snapshotDir, DSH_CONFIG_FILE);
   const savedConfig = readFileSync(configPath, "utf8");
@@ -101,6 +148,28 @@ function checkConfigFileFailures(fixture: ChainRunFixture): void {
   const snapshotMismatchDetails = rejectedChainDetails({ fixture, manifest: fixture.manifest });
   assert.match(snapshotMismatchDetails, /snapshot_id snap-otro does not match snapshot snap-chain-test/u);
   writeTextFile(configPath, savedConfig);
+}
+
+function checkMissingArchiveEntries(fixture: ChainRunFixture): void {
+  const configPath = join(fixture.snapshot.snapshotDir, DSH_CONFIG_FILE);
+  const savedConfig = readFileSync(configPath, "utf8");
+  const rawConfig = JSON.parse(savedConfig) as {
+    readonly archivos: Readonly<Record<string, unknown>>;
+  };
+  const withoutEntry = (fileName: string): Record<string, unknown> => ({
+    ...rawConfig,
+    archivos: Object.fromEntries(Object.entries(rawConfig.archivos).filter(([name]) => name !== fileName)),
+  });
+  try {
+    writeJsonFile(configPath, withoutEntry("config-opencode-go.cordis.yml"));
+    const configDetails = rejectedChainDetails({ fixture, manifest: fixture.manifest });
+    assert.match(configDetails, /archivos is missing an entry for config-opencode-go\.cordis\.yml/u);
+    writeJsonFile(configPath, withoutEntry(`model-${TEST_MODEL.id}.cordis.yml`));
+    const modelDetails = rejectedChainDetails({ fixture, manifest: fixture.manifest });
+    assert.match(modelDetails, /archivos is missing an entry for model-test-model\.cordis\.yml/u);
+  } finally {
+    writeTextFile(configPath, savedConfig);
+  }
 }
 
 test("finalize-dsh rejects unregistered or extra config/model overlays", { skip: process.platform === "win32" }, () => {
@@ -139,12 +208,38 @@ test(
 );
 
 test(
+  "finalize-dsh rejects manifest.models entries that differ from manifest.model",
+  { skip: process.platform === "win32" },
+  () => {
+    const root = testRoot("test-dsh-model-consistency");
+    try {
+      checkModelConsistency(setupChainRun(root));
+    } finally {
+      cleanupRoot(root);
+    }
+  },
+);
+
+test(
   "finalize-dsh rejects missing, invalid or snapshot-mismatched dsh-config.json",
   { skip: process.platform === "win32" },
   () => {
     const root = testRoot("test-dsh-config-file");
     try {
       checkConfigFileFailures(setupChainRun(root));
+    } finally {
+      cleanupRoot(root);
+    }
+  },
+);
+
+test(
+  "finalize-dsh rejects config/model overlays missing from dsh-config archivos",
+  { skip: process.platform === "win32" },
+  () => {
+    const root = testRoot("test-dsh-archive-entry");
+    try {
+      checkMissingArchiveEntries(setupChainRun(root));
     } finally {
       cleanupRoot(root);
     }

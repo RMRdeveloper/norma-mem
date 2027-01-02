@@ -86,7 +86,7 @@ function archiveConsistencyErrors(input: {
   const fileName = basename(input.overlay.path);
   const entry = input.config.archivos[fileName];
   if (entry === undefined) {
-    return [];
+    return [`${DSH_CONFIG_FILE} archivos is missing an entry for ${fileName} (overlay ${input.overlay.overlay_id})`];
   }
   if ("files" in entry) {
     return [`${DSH_CONFIG_FILE} archivos entry ${fileName} must be a file hash`];

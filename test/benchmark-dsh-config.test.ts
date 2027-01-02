@@ -200,6 +200,50 @@ test(
   },
 );
 
+test(
+  "finalize-dsh rejects MCP-only manifests when the snapshot has dsh-config.json",
+  { skip: process.platform === "win32" },
+  () => {
+    const root = testRoot("test-dsh-mcp-only-with-config");
+    try {
+      const runsDir = join(root, "runs");
+      const runId = "finalize-mcp-only-with-config";
+      const runDir = join(runsDir, runId);
+      ensureDir(runDir);
+      const snapshot = createSnapshotFixture(runsDir, "snap-mcp-only-with-config");
+      assert.equal(existsSync(join(snapshot.snapshotDir, DSH_CONFIG_FILE)), true);
+      const externalRoot = join(root, "external-evidence");
+      writeTranscripts(join(externalRoot, "transcripts"), "agents", "all");
+      const rubric = writeRubricScores({ runDir, runId, block: "agents", split: "all" });
+      const manifest = buildDshManifest({ runId, block: "agents", split: "all", snapshot, rubricHash: rubric.hash });
+      assert.equal(
+        (manifest["overlays"] as readonly OverlayEntry[]).every((overlay) => overlay.role === "mcp"),
+        true,
+      );
+      writeJsonFile(join(runDir, "manifest.json"), manifest);
+      const error = expectBenchmarkError(
+        () =>
+          finalizeDsh({
+            block: "agents",
+            runId,
+            transcripts: externalRoot,
+            rubricScores: rubric.path,
+            runsDir,
+          }),
+        "finalize_hash_mismatch",
+        3,
+      );
+      const details = JSON.stringify(error.details);
+      assert.match(details, /MCP -> config -> model/u);
+      assert.match(details, /manifest overlays are missing config overlay config-opencode-go/u);
+      assert.match(details, /manifest overlays are missing model overlay model-test-model/u);
+      assert.equal(existsSync(join(runDir, "results.json")), false);
+    } finally {
+      cleanupRoot(root);
+    }
+  },
+);
+
 test("prepare-dsh rejects a snapshot without dsh-config.json", { skip: process.platform === "win32" }, async () => {
   const root = testRoot("test-dsh-prepare-missing");
   try {

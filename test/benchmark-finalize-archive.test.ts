@@ -29,7 +29,7 @@ function setupArchiveRun(root: string): ArchiveFixture {
   const runId = "finalize-archive-run";
   const runDir = join(runsDir, runId);
   ensureDir(runDir);
-  const snapshot = createSnapshotFixture(runsDir, "snap-archive-test");
+  const snapshot = createSnapshotFixture(runsDir, "snap-archive-test", { includeDshConfig: false });
   const externalRoot = join(root, "external-evidence");
   writeTranscripts(join(externalRoot, "transcripts"), "agents", "all");
   const rubric = writeRubricScores({ runDir, runId, block: "agents", split: "all" });

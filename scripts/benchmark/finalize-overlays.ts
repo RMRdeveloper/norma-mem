@@ -9,6 +9,7 @@ import {
 } from "./dsh-config.ts";
 import { buildTaskSources } from "./dsh-prep-tasks.ts";
 import type { MasterManifest, RunManifest } from "./manifest-schema.ts";
+import type { ModelEntry } from "./types.ts";
 
 interface SplitOverlays {
   readonly mcpOverlays: readonly OverlayEntryView[];
@@ -126,14 +127,41 @@ function chainPositionErrors(input: {
   return errors;
 }
 
-function manifestModelConsistencyErrors(manifest: RunManifest, modelId: string): readonly string[] {
+const MODEL_ENTRY_FIELDS = [
+  "provider",
+  "runtime",
+  "id",
+  "version",
+  "quantization",
+  "temperature",
+  "seed",
+  "host",
+  "client",
+] as const satisfies readonly (keyof ModelEntry)[];
+
+function modelFieldMismatches(candidate: ModelEntry, declaredModel: ModelEntry): readonly string[] {
+  return MODEL_ENTRY_FIELDS.filter((field) => !Object.is(candidate[field], declaredModel[field]));
+}
+
+function manifestModelConsistencyErrors(manifest: RunManifest, declaredModel: ModelEntry): readonly string[] {
   const errors: string[] = [];
-  if (!manifest.models.some((model) => model.id === modelId)) {
-    errors.push(`manifest.models does not include declared model ${modelId}`);
+  if (manifest.models.length !== 1) {
+    errors.push(`manifest.models must declare exactly one model; found ${String(manifest.models.length)}`);
   }
-  const otherModelIds = manifest.models.filter((model) => model.id !== modelId).map((model) => model.id);
+  if (!manifest.models.some((model) => model.id === declaredModel.id)) {
+    errors.push(`manifest.models does not include declared model ${declaredModel.id}`);
+  }
+  const otherModelIds = manifest.models.filter((model) => model.id !== declaredModel.id).map((model) => model.id);
   if (otherModelIds.length > 0) {
-    errors.push(`manifest.models must declare only the selected model ${modelId}`);
+    errors.push(`manifest.models must declare only the selected model ${declaredModel.id}`);
+  }
+  for (const model of manifest.models) {
+    const mismatchedFields = modelFieldMismatches(model, declaredModel);
+    if (mismatchedFields.length > 0) {
+      errors.push(
+        `manifest.models entry ${model.id} must match manifest.model exactly (mismatched fields: ${mismatchedFields.join(", ")})`,
+      );
+    }
   }
   return errors;
 }
@@ -165,28 +193,27 @@ function verifySelectedChain(input: {
   ];
 }
 
-function verifyAdditionalOverlayChain(input: {
+function additionalOverlayChainErrors(input: {
   readonly manifest: RunManifest;
   readonly master: MasterManifest;
   readonly snapshotDir: string;
   readonly additionalOverlays: readonly OverlayEntryView[];
+  readonly config: DshConfig;
 }): readonly string[] {
-  const errors: string[] = [...additionalChainShapeErrors(input.additionalOverlays)];
-  const readResult = readDshConfig(input.snapshotDir);
-  if (readResult.config === null) {
-    return [
-      ...errors,
-      ...readResult.errors.map((message) => `config/model overlays require snapshot ${DSH_CONFIG_FILE}: ${message}`),
-    ];
-  }
-  const config: DshConfig = readResult.config;
-  errors.push(...additionalOverlayRegistrationErrors({ config, additionalOverlays: input.additionalOverlays }));
+  const errors: string[] = [
+    ...additionalChainShapeErrors(input.additionalOverlays),
+    ...additionalOverlayRegistrationErrors({ config: input.config, additionalOverlays: input.additionalOverlays }),
+  ];
   const declaredModel = input.manifest.model;
   if (declaredModel === undefined) {
     return [...errors, "manifest.model is required to validate config/model overlays"];
   }
-  errors.push(...manifestModelConsistencyErrors(input.manifest, declaredModel.id));
-  const selection = selectModelOverlayChain({ config, snapshotId: input.master.snapshot_id, model: declaredModel });
+  errors.push(...manifestModelConsistencyErrors(input.manifest, declaredModel));
+  const selection = selectModelOverlayChain({
+    config: input.config,
+    snapshotId: input.master.snapshot_id,
+    model: declaredModel,
+  });
   errors.push(...selection.errors);
   if (selection.chain !== null) {
     errors.push(
@@ -224,15 +251,25 @@ export function verifyOverlayTraceability(input: {
   }
   const { mcpOverlays, additionalOverlays } = splitOverlays(overlays);
   errors.push(...verifyMcpOverlayTraceability({ manifest: input.manifest, master: input.master, mcpOverlays }));
-  if (additionalOverlays.length > 0) {
-    errors.push(
-      ...verifyAdditionalOverlayChain({
-        manifest: input.manifest,
-        master: input.master,
-        snapshotDir: input.snapshotDir,
-        additionalOverlays,
-      }),
-    );
+  const configRead = readDshConfig(input.snapshotDir);
+  if (additionalOverlays.length === 0 && configRead.status === "missing") {
+    return errors;
   }
+  if (configRead.status !== "ok") {
+    errors.push(
+      ...additionalChainShapeErrors(additionalOverlays),
+      ...configRead.errors.map((message) => `config/model overlays require snapshot ${DSH_CONFIG_FILE}: ${message}`),
+    );
+    return errors;
+  }
+  errors.push(
+    ...additionalOverlayChainErrors({
+      manifest: input.manifest,
+      master: input.master,
+      snapshotDir: input.snapshotDir,
+      additionalOverlays,
+      config: configRead.config,
+    }),
+  );
   return errors;
 }
