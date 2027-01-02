@@ -228,6 +228,31 @@ function additionalOverlayChainErrors(input: {
   return errors;
 }
 
+function additionalOverlayTraceabilityErrors(input: {
+  readonly manifest: RunManifest;
+  readonly master: MasterManifest;
+  readonly snapshotDir: string;
+  readonly additionalOverlays: readonly OverlayEntryView[];
+}): readonly string[] {
+  const configRead = readDshConfig(input.snapshotDir);
+  if (input.additionalOverlays.length === 0 && configRead.status === "missing") {
+    return [];
+  }
+  if (configRead.status !== "ok") {
+    return [
+      ...additionalChainShapeErrors(input.additionalOverlays),
+      ...configRead.errors.map((message) => `config/model overlays require snapshot ${DSH_CONFIG_FILE}: ${message}`),
+    ];
+  }
+  return additionalOverlayChainErrors({
+    manifest: input.manifest,
+    master: input.master,
+    snapshotDir: input.snapshotDir,
+    additionalOverlays: input.additionalOverlays,
+    config: configRead.config,
+  });
+}
+
 export function verifyOverlayTraceability(input: {
   readonly manifest: RunManifest;
   readonly master: MasterManifest;
@@ -250,25 +275,13 @@ export function verifyOverlayTraceability(input: {
     }
   }
   const { mcpOverlays, additionalOverlays } = splitOverlays(overlays);
-  errors.push(...verifyMcpOverlayTraceability({ manifest: input.manifest, master: input.master, mcpOverlays }));
-  const configRead = readDshConfig(input.snapshotDir);
-  if (additionalOverlays.length === 0 && configRead.status === "missing") {
-    return errors;
-  }
-  if (configRead.status !== "ok") {
-    errors.push(
-      ...additionalChainShapeErrors(additionalOverlays),
-      ...configRead.errors.map((message) => `config/model overlays require snapshot ${DSH_CONFIG_FILE}: ${message}`),
-    );
-    return errors;
-  }
   errors.push(
-    ...additionalOverlayChainErrors({
+    ...verifyMcpOverlayTraceability({ manifest: input.manifest, master: input.master, mcpOverlays }),
+    ...additionalOverlayTraceabilityErrors({
       manifest: input.manifest,
       master: input.master,
       snapshotDir: input.snapshotDir,
       additionalOverlays,
-      config: configRead.config,
     }),
   );
   return errors;
