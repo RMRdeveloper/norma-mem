@@ -4,7 +4,7 @@ import { join, resolve } from "node:path";
 import { REPO_ROOT } from "./data.ts";
 import { findOverlaySpec, overlayEntries, type OverlaySpec } from "./dsh-overlays.ts";
 import { dataError, environmentError } from "./errors.ts";
-import { modelEntrySchema } from "./manifest-schema.ts";
+import { modelEntrySchema } from "./manifest-parts.ts";
 import type { DshBlock, ModelEntry, OverlayEntry } from "./types.ts";
 
 export function parseModelsFile(path: string): ModelEntry {

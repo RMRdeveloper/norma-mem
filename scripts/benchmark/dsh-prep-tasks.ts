@@ -2,6 +2,7 @@ import { loadAgentTasks, loadFluencyData, loadMcpTasks, loadProposalTasks } from
 import { entryForSpec, overlaySpecFor } from "./dsh-prep-support.ts";
 import type { TaskScript } from "./dsh-prep-types.ts";
 import { dataError } from "./errors.ts";
+import { repetitionsForBlock } from "./task-matrix.ts";
 import type { DshBlock } from "./types.ts";
 
 export interface TaskBuildInput {
@@ -33,10 +34,11 @@ function buildAgentTasks(input: TaskBuildInput): readonly TaskScript[] {
 }
 
 function buildMcpTasks(input: TaskBuildInput): readonly TaskScript[] {
+  const repetitions = repetitionsForBlock("mcp-tools");
   return loadMcpTasks()
     .filter((task) => input.split === "all" || task.split === "dev")
     .flatMap((task) =>
-      [1, 2, 3].map((rep) => ({
+      Array.from({ length: repetitions }, (_item, index) => index + 1).map((rep) => ({
         task_id: task.id,
         rep,
         locale: task.locale,

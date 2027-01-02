@@ -1,10 +1,13 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
+import { gzipSync } from "node:zlib";
 
 import { sha256Buffer, toPosix } from "./files.ts";
 import { parseEventsJsonl } from "./metrics.ts";
-import { mergeSanitizationReports, sanitizeText } from "./sanitize.ts";
+import { environmentSnapshotFromText, mergeSanitizationReports, sanitizeText } from "./sanitize.ts";
 import type { SanitizationReport } from "./types.ts";
+
+export const TRANSCRIPT_GZIP_THRESHOLD_BYTES = 50 * 1024 * 1024;
 
 export interface TranscriptTaskSpec {
   readonly taskId: string;
@@ -81,9 +84,32 @@ export function validateTranscripts(input: {
   return { errors, root };
 }
 
+export interface CompressedTranscriptRecord {
+  readonly original_path: string;
+  readonly archived_path: string;
+  readonly original_sha256: string;
+  readonly original_size_bytes: number;
+  readonly sha256: string;
+  readonly size_bytes: number;
+}
+
+export interface ArchivedSanitizationReport extends SanitizationReport {
+  readonly files: Readonly<Record<string, string>>;
+  readonly compressed?: readonly CompressedTranscriptRecord[];
+}
+
 export interface ArchivedTranscripts {
-  readonly report: SanitizationReport & { readonly files: Readonly<Record<string, string>> };
+  readonly report: ArchivedSanitizationReport;
   readonly fileCount: number;
+}
+
+interface PreparedTranscript {
+  readonly relativePath: string;
+  readonly archivedRelativePath: string;
+  readonly bytes: Buffer;
+  readonly sha256: string;
+  readonly report: SanitizationReport;
+  readonly compressed?: CompressedTranscriptRecord;
 }
 
 function listTextFiles(root: string): readonly string[] {
@@ -104,39 +130,111 @@ function listTextFiles(root: string): readonly string[] {
   return files;
 }
 
+function traceEnvironment(
+  content: string,
+  explicit: Readonly<Record<string, string>> | undefined,
+): Readonly<Record<string, string>> {
+  const derived = environmentSnapshotFromText(content);
+  return explicit === undefined ? derived : { ...derived, ...explicit };
+}
+
+function prepareTranscript(input: {
+  readonly source: string;
+  readonly sourceRoot: string;
+  readonly maxUncompressedBytes: number;
+  readonly environment: Readonly<Record<string, string>> | undefined;
+}): PreparedTranscript {
+  const relativePath = toPosix(relative(input.sourceRoot, input.source));
+  const rawBytes = readFileSync(input.source);
+  const content = rawBytes.toString("utf8");
+  const sanitized = sanitizeText(content, { environment: traceEnvironment(content, input.environment) });
+  const textBytes = Buffer.from(sanitized.text, "utf8");
+  if (rawBytes.byteLength > input.maxUncompressedBytes) {
+    const compressedBytes = gzipSync(textBytes);
+    const archivedRelativePath = `${relativePath}.gz`;
+    const digest = sha256Buffer(compressedBytes);
+    return {
+      relativePath,
+      archivedRelativePath,
+      bytes: compressedBytes,
+      sha256: digest,
+      report: sanitized.report,
+      compressed: {
+        original_path: relativePath,
+        archived_path: archivedRelativePath,
+        original_sha256: sha256Buffer(rawBytes),
+        original_size_bytes: rawBytes.byteLength,
+        sha256: digest,
+        size_bytes: compressedBytes.byteLength,
+      },
+    };
+  }
+  const digest = sha256Buffer(textBytes);
+  return {
+    relativePath,
+    archivedRelativePath: relativePath,
+    bytes: textBytes,
+    sha256: digest,
+    report: sanitized.report,
+  };
+}
+
+function removeObsoleteArchiveFiles(
+  prepared: readonly PreparedTranscript[],
+  destRoot: string,
+  sourceRoot: string,
+): void {
+  if (!existsSync(destRoot) || destRoot === sourceRoot) {
+    return;
+  }
+  for (const file of listTextFiles(destRoot)) {
+    const rel = toPosix(relative(destRoot, file));
+    if (!prepared.some((item) => item.archivedRelativePath === rel)) {
+      unlinkSync(file);
+    }
+  }
+}
+
+function writePreparedArchive(input: {
+  readonly prepared: readonly PreparedTranscript[];
+  readonly destRoot: string;
+  readonly sourceRoot: string;
+}): Readonly<Record<string, string>> {
+  removeObsoleteArchiveFiles(input.prepared, input.destRoot, input.sourceRoot);
+  const hashes: Record<string, string> = {};
+  for (const item of input.prepared) {
+    const dest = join(input.destRoot, item.archivedRelativePath);
+    mkdirSync(dirname(dest), { recursive: true });
+    if (!existsSync(dest) || !readFileSync(dest).equals(item.bytes)) {
+      writeFileSync(dest, item.bytes);
+    }
+    hashes[item.archivedRelativePath] = item.sha256;
+  }
+  return hashes;
+}
+
 export function archiveSanitizedTranscripts(input: {
   readonly sourceRoot: string;
   readonly destRoot: string;
+  readonly maxUncompressedBytes?: number;
+  readonly environment?: Readonly<Record<string, string>>;
 }): ArchivedTranscripts {
   const sourceRoot = resolve(input.sourceRoot);
   const destRoot = resolve(input.destRoot);
-  const sourceFiles = listTextFiles(sourceRoot);
-  const prepared = sourceFiles.map((source) => {
-    const relativePath = toPosix(relative(sourceRoot, source));
-    const content = readFileSync(source, "utf8");
-    const sanitized = sanitizeText(content);
-    return { relativePath, text: sanitized.text, report: sanitized.report };
-  });
-  if (existsSync(destRoot) && destRoot !== sourceRoot) {
-    for (const file of listTextFiles(destRoot)) {
-      const rel = toPosix(relative(destRoot, file));
-      if (!prepared.some((item) => item.relativePath === rel)) {
-        unlinkSync(file);
-      }
-    }
-  }
-  const hashes: Record<string, string> = {};
-  for (const item of prepared) {
-    const dest = join(destRoot, item.relativePath);
-    mkdirSync(dirname(dest), { recursive: true });
-    if (!existsSync(dest) || readFileSync(dest, "utf8") !== item.text) {
-      writeFileSync(dest, item.text, "utf8");
-    }
-    hashes[item.relativePath] = sha256Buffer(item.text);
-  }
+  const maxUncompressedBytes = input.maxUncompressedBytes ?? TRANSCRIPT_GZIP_THRESHOLD_BYTES;
+  const prepared = listTextFiles(sourceRoot).map((source) =>
+    prepareTranscript({ source, sourceRoot, maxUncompressedBytes, environment: input.environment }),
+  );
+  const hashes = writePreparedArchive({ prepared, destRoot, sourceRoot });
   const merged = mergeSanitizationReports(prepared.map((item) => item.report));
+  const compressed = prepared.flatMap((item) => (item.compressed === undefined ? [] : [item.compressed]));
   return {
-    report: { ...merged, applied: true, files: hashes },
+    report: {
+      ...merged,
+      applied: true,
+      files: hashes,
+      ...(compressed.length === 0 ? {} : { compressed }),
+    },
     fileCount: prepared.length,
   };
 }

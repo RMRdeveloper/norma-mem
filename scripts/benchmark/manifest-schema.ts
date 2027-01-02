@@ -1,5 +1,14 @@
 import { z } from "zod";
 
+import {
+  binaryEntrySchema,
+  dshConfigSchema,
+  localeSchema,
+  modelEntrySchema,
+  overlayEntrySchema,
+  sanitizationSchema,
+} from "./manifest-parts.ts";
+
 const HEX64 = /^[0-9a-f]{64}$/u;
 const HEX40 = /^[0-9a-f]{40}$/u;
 const RUN_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{2,80}$/u;
@@ -8,58 +17,9 @@ const hex64Schema = z.string().regex(HEX64, "expected 64 lowercase hex character
 const hexMapSchema = z.record(z.string().min(1), hex64Schema);
 const nonEmptyHexMapSchema = hexMapSchema.refine((value) => Object.keys(value).length > 0, "map must not be empty");
 
-export const localeSchema = z.enum(["es", "en-US"]);
 export const blockSchema = z.enum(["search", "integrity", "agents", "mcp-tools", "proposal-language", "fluency"]);
 export const dshBlockSchema = z.enum(["agents", "mcp-tools", "proposal-language", "fluency"]);
 export const modeSchema = z.enum(["full", "golden_only"]);
-export const profileSchema = z.enum(["full", "no-approve", "read-only"]);
-
-export const overlayEntrySchema = z.strictObject({
-  role: z.enum(["mcp", "model", "config"]),
-  overlay_id: z.string().min(1),
-  path: z.string().min(1),
-  sha256: hex64Schema,
-  args: z.array(z.string()).optional(),
-  profile: profileSchema.optional(),
-  locale: localeSchema.optional(),
-});
-
-export const modelEntrySchema = z.strictObject({
-  provider: z.string().min(1),
-  runtime: z.string().min(1),
-  id: z.string().min(1),
-  version: z.string().min(1),
-  quantization: z.string().min(1),
-  temperature: z.number(),
-  seed: z.number().int().nullable(),
-  host: z.string().min(1),
-  client: z.string().min(1),
-});
-
-export const sanitizationSchema = z.strictObject({
-  applied: z.boolean(),
-  rules: z.array(z.string().min(1)),
-  replacements_count: z.number().int().min(0),
-  files: z.record(z.string().min(1), hex64Schema).optional(),
-});
-
-export const dshConfigSchema = z.strictObject({
-  version: z.string().min(1),
-  profile: z.literal("headless"),
-  host: z.string().min(1).nullable(),
-  models: z.unknown().nullable(),
-  open_decisions: z.array(z.string()),
-});
-
-export const binaryEntrySchema = z.strictObject({
-  platform: z.enum(["linux-x64", "win-x64"]),
-  name: z.string().min(1),
-  source: z.string().min(1),
-  sha256: hex64Schema,
-  size_bytes: z.number().int().min(0),
-  embedded_node: z.string().min(1).optional(),
-  build_command: z.string().min(1).optional(),
-});
 
 export const masterManifestSchema = z.strictObject({
   schema_version: z.literal(1),
@@ -156,11 +116,43 @@ export const runManifestBaseSchema = z.strictObject({
   rubric_scores_sha256: hex64Schema.optional(),
   fixture_resolved: z.string().min(1).optional(),
   prepared_tasks: z.array(z.record(z.string(), z.unknown())).optional(),
+  survey_sha256: hexMapSchema.optional(),
 });
 
 const DSH_BLOCKS = new Set(["agents", "mcp-tools", "proposal-language", "fluency"]);
 
 type ManifestShape = z.infer<typeof runManifestBaseSchema>;
+
+function dshDevModeIssues(manifest: ManifestShape): readonly string[] {
+  const issues: string[] = [];
+  if (manifest.binary_source !== "snapshot") {
+    issues.push("DSH dev pilots must use binary_source snapshot");
+  }
+  if (manifest.dataset_split !== "dev") {
+    issues.push("DSH dev pilots require dataset_split dev");
+  }
+  if (manifest.snapshot_id === null) {
+    issues.push("DSH dev pilots require snapshot_id");
+  }
+  if (manifest.block === "fluency") {
+    issues.push("fluency has no dev split");
+  }
+  return issues;
+}
+
+function deterministicDevModeIssues(manifest: ManifestShape): readonly string[] {
+  const issues: string[] = [];
+  if (manifest.binary_source !== "dev") {
+    issues.push("dev runs must use binary_source dev");
+  }
+  if (manifest.block === "search" && manifest.dataset_split !== "dev") {
+    issues.push("dev search runs require dataset_split dev");
+  }
+  if (manifest.block === "integrity" && manifest.dataset_split !== "all") {
+    issues.push("integrity runs require dataset_split all");
+  }
+  return issues;
+}
 
 function modeIssues(manifest: ManifestShape): readonly string[] {
   const issues: string[] = [];
@@ -171,12 +163,12 @@ function modeIssues(manifest: ManifestShape): readonly string[] {
     issues.push("dev runs must set evidence_eligible false");
   }
   if (manifest.dev) {
-    if (manifest.binary_source !== "dev") {
-      issues.push("dev runs must use binary_source dev");
-    }
     if (manifest.limitations.length === 0) {
       issues.push("dev runs require non-empty limitations");
     }
+    issues.push(
+      ...(DSH_BLOCKS.has(manifest.block) ? dshDevModeIssues(manifest) : deterministicDevModeIssues(manifest)),
+    );
   }
   if (!manifest.dev) {
     if (manifest.snapshot_id === null) {
@@ -185,15 +177,9 @@ function modeIssues(manifest: ManifestShape): readonly string[] {
     if (manifest.binary_source !== "snapshot") {
       issues.push("official runs must use binary_source snapshot");
     }
-  }
-  if (manifest.block === "search" && manifest.dev && manifest.dataset_split !== "dev") {
-    issues.push("dev search runs require dataset_split dev");
-  }
-  if (manifest.block === "integrity" && manifest.dataset_split !== "all") {
-    issues.push("integrity runs require dataset_split all");
-  }
-  if (!manifest.dev && manifest.dataset_split !== "all") {
-    issues.push("official runs require dataset_split all");
+    if (manifest.dataset_split !== "all") {
+      issues.push("official runs require dataset_split all");
+    }
   }
   return issues;
 }

@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { join } from "node:path";
 
+import { resolveEvidence } from "./rubric-evidence.ts";
 import { rubricScoresSchema, type RubricScoresFile } from "./rubric-schema.ts";
 import type { DshBlock } from "./types.ts";
 
@@ -67,30 +68,12 @@ function issue(file: string, path: string, message: string): RubricValidationIss
   return { file, path, message };
 }
 
-function resolveEvidence(runDir: string, reference: string): string | null {
-  const cleanReference = reference.split("#")[0] ?? reference;
-  const target = cleanReference.startsWith("artifact:")
-    ? join(runDir, cleanReference.slice("artifact:".length))
-    : cleanReference.startsWith("transcripts/")
-      ? join(runDir, cleanReference)
-      : null;
-  if (target === null) {
-    return null;
-  }
-  const resolved = resolve(target);
-  const allowedRoot = cleanReference.startsWith("artifact:") ? resolve(runDir) : resolve(runDir, "transcripts");
-  const rel = relative(allowedRoot, resolved);
-  if (rel.startsWith("..") || resolve(allowedRoot, rel) !== resolved) {
-    return null;
-  }
-  return existsSync(resolved) ? resolved : null;
-}
-
 function checkEntryShape(input: {
   readonly entry: RubricScoresFile["scores"][number];
   readonly index: number;
   readonly filePath: string;
   readonly runDir: string;
+  readonly transcriptRoot: string;
   readonly issues: RubricValidationIssue[];
 }): void {
   const base = `scores[${String(input.index)}]`;
@@ -101,7 +84,7 @@ function checkEntryShape(input: {
     input.issues.push(issue(input.filePath, `${base}.disagreements`, "disagreements require second_evaluator"));
   }
   for (const [evidenceIndex, evidence] of input.entry.evidence.entries()) {
-    if (resolveEvidence(input.runDir, evidence) === null) {
+    if (resolveEvidence(input.runDir, evidence, input.transcriptRoot) === null) {
       input.issues.push(
         issue(
           input.filePath,
@@ -178,6 +161,32 @@ function buildExpectedCriteria(input: {
   return { taskMap, expectedKeys, rangesByTask, criteriaCount };
 }
 
+function checkEntryCriterion(input: {
+  readonly entry: RubricScoresFile["scores"][number];
+  readonly base: string;
+  readonly expected: ExpectedCriteria;
+  readonly filePath: string;
+  readonly issues: RubricValidationIssue[];
+}): void {
+  const { entry, base, expected, filePath, issues } = input;
+  const range = expected.rangesByTask.get(entry.task_id)?.get(entry.criterion);
+  if (range === undefined) {
+    issues.push(
+      issue(filePath, `${base}.criterion`, `criterion ${entry.criterion} is not applicable to ${entry.task_id}`),
+    );
+    return;
+  }
+  if (entry.score < range.min || entry.score > range.max) {
+    issues.push(
+      issue(
+        filePath,
+        `${base}.score`,
+        `score ${String(entry.score)} out of range ${String(range.min)}..${String(range.max)} for ${entry.criterion}`,
+      ),
+    );
+  }
+}
+
 function checkEntry(input: {
   readonly entry: RubricScoresFile["scores"][number];
   readonly index: number;
@@ -185,6 +194,7 @@ function checkEntry(input: {
   readonly repetitions: number;
   readonly filePath: string;
   readonly runDir: string;
+  readonly transcriptRoot: string;
   readonly seen: Set<string>;
   readonly issues: RubricValidationIssue[];
 }): void {
@@ -206,23 +216,19 @@ function checkEntry(input: {
       issue(filePath, `${base}.rep`, `rep ${String(entry.rep)} is out of range 1..${String(input.repetitions)}`),
     );
   }
-  const range = expected.rangesByTask.get(entry.task_id)?.get(entry.criterion);
-  if (range === undefined) {
-    issues.push(
-      issue(filePath, `${base}.criterion`, `criterion ${entry.criterion} is not applicable to ${entry.task_id}`),
-    );
+  if (expected.rangesByTask.get(entry.task_id)?.get(entry.criterion) === undefined) {
+    checkEntryCriterion({ entry, base, expected, filePath, issues });
     return;
   }
-  if (entry.score < range.min || entry.score > range.max) {
-    issues.push(
-      issue(
-        filePath,
-        `${base}.score`,
-        `score ${String(entry.score)} out of range ${String(range.min)}..${String(range.max)} for ${entry.criterion}`,
-      ),
-    );
-  }
-  checkEntryShape({ entry, index, filePath, runDir: input.runDir, issues });
+  checkEntryCriterion({ entry, base, expected, filePath, issues });
+  checkEntryShape({
+    entry,
+    index,
+    filePath,
+    runDir: input.runDir,
+    transcriptRoot: input.transcriptRoot,
+    issues,
+  });
 }
 
 function checkMissing(
@@ -246,6 +252,7 @@ export function validateRubricScoresFile(input: {
   readonly block: DshBlock;
   readonly tasks: readonly RubricTaskContext[];
   readonly repetitions: number;
+  readonly transcriptRoot?: string;
 }): RubricValidationResult {
   const summary = { entries: 0, tasks: input.tasks.length, repetitions: input.repetitions, criteria: 0 };
   const parsed = parseRubricFile({ filePath: input.filePath, runId: input.runId, block: input.block });
@@ -254,6 +261,7 @@ export function validateRubricScoresFile(input: {
   }
   const issues: RubricValidationIssue[] = [...parsed.errors];
   const expected = buildExpectedCriteria({ block: input.block, tasks: input.tasks, repetitions: input.repetitions });
+  const transcriptRoot = input.transcriptRoot ?? join(input.runDir, "transcripts");
   const seen = new Set<string>();
   for (const [index, entry] of parsed.data.scores.entries()) {
     checkEntry({
@@ -263,6 +271,7 @@ export function validateRubricScoresFile(input: {
       repetitions: input.repetitions,
       filePath: input.filePath,
       runDir: input.runDir,
+      transcriptRoot,
       seen,
       issues,
     });

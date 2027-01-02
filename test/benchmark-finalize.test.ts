@@ -1,192 +1,169 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 
+import type { BinarySpec } from "../scripts/benchmark/binary.ts";
 import { REPO_ROOT } from "../scripts/benchmark/data.ts";
 import { overlayEntries } from "../scripts/benchmark/dsh-overlays.ts";
-import {
-  ensureDir,
-  randomSuffix,
-  removePath,
-  sha256File,
-  writeJsonFile,
-  writeTextFile,
-} from "../scripts/benchmark/files.ts";
-import { finalizeDsh } from "../scripts/benchmark/finalize.ts";
-import { criteriaForTask } from "../scripts/benchmark/rubric-validation.ts";
-import { computeDatasetHashes, computeHarnessHashes, gitCommitAndTree } from "../scripts/benchmark/snapshots.ts";
-import { archiveSanitizedTranscripts } from "../scripts/benchmark/transcripts.ts";
+import { buildSkeletonManifest } from "../scripts/benchmark/dsh-prep-write.ts";
+import { ensureDir, randomSuffix, removePath, writeJsonFile } from "../scripts/benchmark/files.ts";
+import { loadFinalizeContext } from "../scripts/benchmark/finalize-support.ts";
+import { runManifestSchema } from "../scripts/benchmark/manifest-schema.ts";
+import { buildMasterManifest } from "../scripts/benchmark/snapshot-manifest.ts";
+import { computeDatasetHashes, computeHarnessHashes } from "../scripts/benchmark/snapshots.ts";
 import { defaultTmpEvalRoot } from "../scripts/benchmark/workspace-guard.ts";
+import {
+  buildDshManifest,
+  expectBenchmarkError,
+  fakeSnapshotInfo,
+  HASH_A,
+  TEST_MODEL,
+} from "./benchmark-finalize-fixtures.test.ts";
 
-function buildRubricScores(runDir: string, runId: string): { readonly path: string; readonly hash: string } {
-  const criteria = criteriaForTask("mcp-tools", { id: "MCP-ES-02" }).map((range) => range.name);
-  const scores = criteria.map((criterion) => ({
-    task_id: "MCP-ES-02",
-    rep: 1,
-    criterion,
-    score: 1,
-    evaluator: "evaluator-a",
-    evidence: ["transcripts/MCP-ES-02/rep-1/turn-1.events.jsonl#event-1"],
-    disagreements: [],
-  }));
-  const path = join(runDir, "rubric_scores.json");
-  writeJsonFile(path, { schema_version: 1, run_id: runId, block: "mcp-tools", scores });
-  return { path, hash: sha256File(path) };
-}
-
-function writeTranscripts(runDir: string): void {
-  const dir = join(runDir, "transcripts", "MCP-ES-02", "rep-1");
-  ensureDir(dir);
-  const events = [
-    JSON.stringify({ type: "tool_call", id: "c1", name: "norma_check" }),
-    JSON.stringify({ type: "tool_result", call_id: "c1", isError: false }),
-    JSON.stringify({ type: "final", text: "contacto ana@example.invalid" }),
-  ].join("\n");
-  writeTextFile(join(dir, "turn-1.events.jsonl"), `${events}\n`);
-  writeTextFile(join(dir, "turn-1.stderr"), "");
-  writeTextFile(join(dir, "turn-1.final.txt"), "contacto ana@example.invalid\n");
-}
-
-function manifestHeader(
-  runId: string,
-  rubricHash: string,
-  git: ReturnType<typeof gitCommitAndTree>,
-): Record<string, unknown> {
-  return {
-    schema_version: 1,
-    run_id: runId,
-    eval_version: "v0.1",
-    block: "mcp-tools",
-    mode: "full",
-    evidence_eligible: true,
-    dev: false,
-    dataset_split: "all",
-    simulated_user: true,
-    date_started: "2027-01-01T00:00:00.000Z",
-    date_finished: "2027-01-01T00:01:00.000Z",
-    operator: "test-operator",
-    snapshot_id: "snap-test",
-    git_commit: git.commit,
-    git_tree: git.tree,
-    git_dirty: false,
-    binary_source: "snapshot",
-    binary_name: "norma",
-    binary_sha256: "a".repeat(64),
-    binary_size_bytes: 1,
-    binary_version: "norma 0.1.1",
-    os: "Linux",
-    arch: "x64",
-    node_version: process.version,
-    harness_node_version: process.version.slice(1),
-    dataset_sha256: computeDatasetHashes(),
-    rubric_sha256: {
-      "benchmarks/v0.1/rubrics/mcp-tools.md": sha256File(join(REPO_ROOT, "benchmarks/v0.1/rubrics/mcp-tools.md")),
-    },
-    harness_sha256: computeHarnessHashes(),
-    rubric_scores_file: "rubric_scores.json",
-    rubric_scores_sha256: rubricHash,
+function buildPilotSkeleton(): Record<string, unknown> {
+  const master = buildMasterManifest({
+    commit: "a".repeat(40),
+    tree: "c".repeat(40),
+    snapshotId: "snap-test",
+    linuxPath: join(REPO_ROOT, "dist", "norma-linux-x64"),
+    linuxProbe: { sha256: "b".repeat(64), sizeBytes: 123, version: "norma 0.1.1" },
+    now: new Date("2027-01-01T00:00:00.000Z"),
+    datasetHashes: computeDatasetHashes(),
+    harnessHashes: computeHarnessHashes(),
+  });
+  const overlay = overlayEntries()[0];
+  assert.ok(overlay !== undefined);
+  const binary: BinarySpec = {
+    source: "snapshot",
+    name: "norma",
+    execPath: "/tmp/norma",
+    prefixArgs: [],
+    binaryPath: "/tmp/norma",
+    binaryPathRecord: "bin/norma",
+    sha256: "b".repeat(64),
+    sizeBytes: 123,
+    version: "norma 0.1.1",
   };
+  return buildSkeletonManifest({
+    options: {
+      block: "mcp-tools",
+      snapshotId: "snap-test",
+      runId: "pilot-run",
+      modelsFile: "models.json",
+      split: "dev",
+    },
+    binary,
+    model: TEST_MODEL,
+    collection: {
+      fixtureEntries: [],
+      promptsSha: { "MCP-ES-02/rep-1": "e".repeat(64) },
+      preparedTasks: [{ task_id: "MCP-ES-02", rep: 1 }],
+      usedOverlays: [overlay],
+    },
+    master,
+  });
 }
 
-function manifestDshDetails(overlay: NonNullable<ReturnType<typeof overlayEntries>[number]>): Record<string, unknown> {
-  const hash64 = "a".repeat(64);
-  return {
-    overlays: [overlay],
-    overlay_id: overlay.overlay_id,
-    patch_sha256: overlay.sha256,
-    seed: null,
-    repetitions: 1,
-    result_files: ["manifest.json", "results.json", "report.md"],
-    report_path: "report.md",
-    limitations: [],
+test("DSH dev pilot skeleton keeps snapshot binary with dev split and matches schema", () => {
+  const skeleton = buildPilotSkeleton();
+  assert.equal(skeleton["dev"], true);
+  assert.equal(skeleton["binary_source"], "snapshot");
+  assert.equal(skeleton["dataset_split"], "dev");
+  assert.equal(skeleton["evidence_eligible"], false);
+  assert.equal((skeleton["limitations"] as readonly string[]).length > 0, true);
+  const faithful = {
+    ...skeleton,
     status: "completed",
-    error: null,
-    models: [],
-    dsh: { dsh_version: "0.4.0-rc.2", dsh_profile: "headless", models: [] },
-    dsh_version: "0.4.0-rc.2",
-    dsh_profile: "headless",
-    session_ids: ["session-1"],
-    locale: "es",
-    model: {
-      provider: "test",
-      runtime: "test-runtime",
-      id: "test-model",
-      version: "1",
-      quantization: "none",
-      temperature: 0,
-      seed: 1,
-      host: "test-host",
-      client: "dsh",
-    },
-    prompts_sha256: { "MCP-ES-02/rep-1": hash64 },
-    instructions_sha256: { harness: hash64 },
-    exposed_tools: ["mcp__norma__norma_check"],
-    sanitization: { applied: true, rules: [], replacements_count: 0 },
-    fixture_resolved: "fixture-resolved.json",
-    prepared_tasks: [{ task_id: "MCP-ES-02" }],
+    rubric_scores_sha256: "d".repeat(64),
     gate: { pass: true, failures: [] },
     counts: { tasks: 1 },
   };
-}
-
-function buildCompletedManifest(input: {
-  readonly runId: string;
-  readonly rubricHash: string;
-}): Record<string, unknown> {
-  const overlay = overlayEntries()[0];
-  assert.ok(overlay !== undefined);
-  const git = gitCommitAndTree();
-  return { ...manifestHeader(input.runId, input.rubricHash, git), ...manifestDshDetails(overlay) };
-}
-
-test("finalize-dsh validates hashes, rubric and traces, sanitizes transcripts and writes final artifacts", () => {
-  const runsDir = join(defaultTmpEvalRoot(), `test-finalize-runs-${randomSuffix()}`);
-  const runId = "finalize-test-run";
-  const runDir = join(runsDir, runId);
-  try {
-    ensureDir(runDir);
-    writeTranscripts(runDir);
-    const rubric = buildRubricScores(runDir, runId);
-    const manifest = buildCompletedManifest({ runId, rubricHash: rubric.hash });
-    writeJsonFile(join(runDir, "manifest.json"), manifest);
-    const result = finalizeDsh({
-      block: "mcp-tools",
-      runId,
-      transcripts: join(runDir, "transcripts"),
-      rubricScores: rubric.path,
-      runsDir,
-    });
-    assert.equal(result.manifest.status, "completed");
-    assert.equal((result.manifest.sanitization?.replacements_count ?? 0) > 0, true);
-    assert.equal(result.rubricSummary.entries, 6);
-    assert.equal(result.results["rubric_scores_file"], "rubric_scores.json");
-    assert.equal(result.results["gate"] !== undefined, true);
-    assert.equal(existsSync(join(runDir, "results.json")), true);
-    assert.equal(existsSync(join(runDir, "report.md")), true);
-    const report = readFileSync(join(runDir, "report.md"), "utf8");
-    assert.ok(report.includes("PASS"));
-    const sanitized = readFileSync(join(runDir, "transcripts", "MCP-ES-02", "rep-1", "turn-1.events.jsonl"), "utf8");
-    assert.equal(sanitized.includes("ana@example.invalid"), false);
-    assert.ok(sanitized.includes("<email>"));
-  } finally {
-    removePath(runsDir);
+  const parsed = runManifestSchema.safeParse(faithful);
+  assert.equal(parsed.success, true, JSON.stringify(parsed.error?.issues));
+  for (const invalid of [
+    { ...faithful, binary_source: "dev" },
+    { ...faithful, dataset_split: "all" },
+    { ...faithful, evidence_eligible: true },
+    { ...faithful, snapshot_id: null },
+    { ...faithful, block: "fluency" },
+  ]) {
+    assert.equal(runManifestSchema.safeParse(invalid).success, false);
   }
 });
 
-test("archiving sanitized transcripts removes obsolete destination files", () => {
-  const root = join(defaultTmpEvalRoot(), `test-transcripts-${randomSuffix()}`);
-  const sourceRoot = join(root, "source");
-  const destRoot = join(root, "dest");
+test("prepared_tasks must cover the complete catalog matrix for the block and split", () => {
+  const root = join(defaultTmpEvalRoot(), `test-matrix-${randomSuffix()}`);
+  const runsDir = join(root, "runs");
+  const runId = "matrix-run";
+  const manifestPath = join(runsDir, runId, "manifest.json");
+  const loadOptions = { block: "mcp-tools" as const, runId, transcripts: "unused", rubricScores: "unused", runsDir };
   try {
-    writeTextFile(join(sourceRoot, "NUEVA", "rep-1", "turn-1.events.jsonl"), "hola\n");
-    writeTextFile(join(destRoot, "OBSOLETA", "rep-1", "turn-1.events.jsonl"), "vieja\n");
-    const archived = archiveSanitizedTranscripts({ sourceRoot, destRoot });
-    assert.equal(existsSync(join(destRoot, "OBSOLETA", "rep-1", "turn-1.events.jsonl")), false);
-    assert.equal(archived.fileCount, 1);
-    assert.equal(archived.report.files["NUEVA/rep-1/turn-1.events.jsonl"] !== undefined, true);
-    assert.equal(readFileSync(join(destRoot, "NUEVA", "rep-1", "turn-1.events.jsonl"), "utf8"), "hola\n");
+    ensureDir(join(runsDir, runId));
+    const snapshot = fakeSnapshotInfo("snap-matrix");
+    const fullManifest = buildDshManifest({
+      runId,
+      block: "mcp-tools",
+      split: "all",
+      snapshot,
+      rubricHash: HASH_A,
+    });
+    assert.equal(runManifestSchema.safeParse(fullManifest).success, true);
+    writeJsonFile(manifestPath, fullManifest);
+    const fullContext = loadFinalizeContext(loadOptions);
+    assert.equal(fullContext.taskIds.length, 24);
+    assert.equal(fullContext.manifest.repetitions, 3);
+    assert.equal((fullContext.manifest.prepared_tasks ?? []).length, 72);
+    const devManifest = buildDshManifest({
+      runId,
+      block: "mcp-tools",
+      split: "dev",
+      snapshot,
+      rubricHash: HASH_A,
+    });
+    assert.equal(runManifestSchema.safeParse(devManifest).success, true);
+    writeJsonFile(manifestPath, devManifest);
+    const devContext = loadFinalizeContext(loadOptions);
+    assert.equal(devContext.taskIds.length, 12);
+    assert.equal(devContext.taskIds.includes("MCP-ES-03"), false);
+    assert.equal(devContext.taskIds.includes("MCP-EN-09"), false);
+    assert.equal((devContext.manifest.prepared_tasks ?? []).length, 36);
+    assertInvalidPreparedMatrices(manifestPath, loadOptions, fullManifest);
   } finally {
     removePath(root);
   }
 });
+
+function assertInvalidPreparedMatrices(
+  manifestPath: string,
+  loadOptions: Parameters<typeof loadFinalizeContext>[0],
+  fullManifest: Record<string, unknown>,
+): void {
+  const fullPrepared = fullManifest["prepared_tasks"] as readonly Record<string, unknown>[];
+  const withoutPrepared = { ...fullManifest };
+  delete withoutPrepared["prepared_tasks"];
+  const missingRep = fullPrepared.filter((entry) => !(entry["task_id"] === "MCP-EN-09" && entry["rep"] === 3));
+  const invalidCases: readonly {
+    readonly manifest: Record<string, unknown>;
+    readonly pattern: RegExp;
+  }[] = [
+    {
+      manifest: { ...fullManifest, prepared_tasks: [{ task_id: "MCP-ES-02", rep: 1 }] },
+      pattern: /missing prepared_tasks entry/u,
+    },
+    { manifest: withoutPrepared, pattern: /prepared_tasks is required/u },
+    {
+      manifest: { ...fullManifest, prepared_tasks: [...fullPrepared, fullPrepared[0]] },
+      pattern: /duplicate prepared_tasks entry/u,
+    },
+    { manifest: { ...fullManifest, prepared_tasks: missingRep }, pattern: /MCP-EN-09 rep 3/u },
+    {
+      manifest: { ...fullManifest, repetitions: 1, prepared_tasks: [{ task_id: "MCP-ES-02", rep: 1 }] },
+      pattern: /repetitions must be 3/u,
+    },
+  ];
+  for (const invalidCase of invalidCases) {
+    writeJsonFile(manifestPath, invalidCase.manifest);
+    const error = expectBenchmarkError(() => loadFinalizeContext(loadOptions), "finalize_tasks_invalid", 3);
+    assert.match(JSON.stringify(error.details), invalidCase.pattern);
+  }
+}

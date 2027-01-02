@@ -9,6 +9,7 @@ import type { PrepareDshOptions, PreparedCollection } from "./dsh-prep-types.ts"
 import { environmentError } from "./errors.ts";
 import { movePath, randomSuffix, removePath, sha256File, sha256Text, writeJsonFile, writeTextFile } from "./files.ts";
 import { computeDatasetHashes, computeHarnessHashes, readMasterManifest, snapshotDirFor } from "./snapshots.ts";
+import { repetitionsForBlock } from "./task-matrix.ts";
 import { assertRunsDirOutsideRepo } from "./workspace-guard.ts";
 
 export function resolvePrepareRunsDir(options: PrepareDshOptions): string {
@@ -60,7 +61,7 @@ function skeletonRuntime(input: {
     snapshot_id: input.options.snapshotId,
     git_commit: input.master.git_commit,
     git_tree: input.master.git_tree,
-    git_dirty: false,
+    git_dirty: input.master.git_dirty,
     binary_source: "snapshot",
     binary_name: input.binary.name,
     binary_sha256: input.binary.sha256,
@@ -90,7 +91,7 @@ function skeletonRunDetails(input: {
       ? {}
       : { overlay_id: primary.overlay_id, patch_sha256: primary.sha256, locale: primary.locale }),
     seed: null,
-    repetitions: input.options.block === "mcp-tools" ? 3 : 1,
+    repetitions: repetitionsForBlock(input.options.block),
     result_files: ["manifest.json", "results.json", "report.md", "fixture-resolved.json", "rubric_scores.json"],
     report_path: "report.md",
     limitations:

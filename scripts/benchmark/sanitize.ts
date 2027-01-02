@@ -26,6 +26,8 @@ const API_KEY_PATTERN = /\bAPI[_-]?KEY\b\s*[=:]\s*\S+/gu;
 const PRIVATE_KEY_PATTERN = /-----BEGIN [A-Z ]*PRIVATE KEY-----/u;
 const REAL_GHP_PATTERN = /\bghp_[A-Za-z0-9]{30,}\b/u;
 const REAL_SK_PATTERN = /\bsk-(?:proj-)?[A-Za-z0-9_-]{24,}\b/u;
+const ENV_ASSIGNMENT_PATTERN = /\b([A-Z][A-Z0-9_]{2,})=(?:"([^"\r\n]+)"|'([^'\r\n]+)'|([^\s"',;}\]]+))/gu;
+const MIN_ENV_VALUE_LENGTH = 4;
 
 function escapeRegExp(text: string): string {
   return text.replaceAll(/[.*+?^${}()|[\]\\]/gu, "\\$&");
@@ -82,7 +84,7 @@ function envPatterns(
   }
   const patterns: { pattern: RegExp; replacement: string; rule: string }[] = [];
   for (const [key, value] of Object.entries(environment)) {
-    if (value.length >= 4) {
+    if (value.length >= MIN_ENV_VALUE_LENGTH) {
       patterns.push({
         pattern: new RegExp(escapeRegExp(value), "gu"),
         replacement: `<env:${key}>`,
@@ -91,6 +93,30 @@ function envPatterns(
     }
   }
   return patterns;
+}
+
+export function environmentSnapshotFromText(text: string): Readonly<Record<string, string>> {
+  const snapshot: Record<string, string> = {};
+  for (const match of text.matchAll(ENV_ASSIGNMENT_PATTERN)) {
+    const key = match[1];
+    const value = match[2] ?? match[3] ?? match[4] ?? "";
+    if (key === undefined || value.length < MIN_ENV_VALUE_LENGTH) {
+      continue;
+    }
+    if (snapshot[key] === undefined) {
+      snapshot[key] = value;
+      continue;
+    }
+    if (snapshot[key] === value) {
+      continue;
+    }
+    let suffix = 2;
+    while (snapshot[`${key}_${String(suffix)}`] !== undefined) {
+      suffix += 1;
+    }
+    snapshot[`${key}_${String(suffix)}`] = value;
+  }
+  return snapshot;
 }
 
 export function assertNoRealSecret(text: string): void {

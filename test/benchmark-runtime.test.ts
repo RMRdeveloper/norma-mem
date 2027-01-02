@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
 
 import { BinaryVerifier, createDevBinary } from "../scripts/benchmark/binary.ts";
 import { isBenchmarkError } from "../scripts/benchmark/errors.ts";
+import { randomSuffix, removePath, writeTextFile } from "../scripts/benchmark/files.ts";
 import {
   computeTimeToFirstRule,
   countToolCalls,
@@ -17,6 +20,8 @@ import { assertNoRealSecret, sanitizeText } from "../scripts/benchmark/sanitize.
 import { evaluateLatencyGate, percentile95 } from "../scripts/benchmark/search-latency.ts";
 import type { LatencyMeasurement } from "../scripts/benchmark/search-types.ts";
 import type { GoldenSet } from "../scripts/benchmark/task-types.ts";
+import { archiveSanitizedTranscripts } from "../scripts/benchmark/transcripts.ts";
+import { defaultTmpEvalRoot } from "../scripts/benchmark/workspace-guard.ts";
 
 test("sanitization masks user paths, emails, env values and token patterns", () => {
   const home = homedir();
@@ -49,6 +54,24 @@ test("sanitization masks user paths, emails, env values and token patterns", () 
     () => assertNoRealSecret("-----BEGIN PRIVATE KEY-----\nabc"),
     (error: unknown) => isBenchmarkError(error) && error.code === "secret_detected",
   );
+});
+
+test("archived transcripts mask environment values present in trace content", () => {
+  const root = join(defaultTmpEvalRoot(), `test-archive-env-${randomSuffix()}`);
+  const sourceRoot = join(root, "source");
+  const destRoot = join(root, "dest");
+  try {
+    writeTextFile(join(sourceRoot, "TAREA", "rep-1", "turn-1.final.txt"), "ACME_SECRET=valor-secreto\nresto intacto\n");
+    const archived = archiveSanitizedTranscripts({ sourceRoot, destRoot });
+    const stored = readFileSync(join(destRoot, "TAREA", "rep-1", "turn-1.final.txt"), "utf8");
+    assert.equal(stored.includes("valor-secreto"), false);
+    assert.ok(stored.includes("<env:ACME_SECRET>"));
+    assert.ok(stored.includes("resto intacto"));
+    assert.ok(archived.report.rules.includes("env_value:ACME_SECRET"));
+    assert.equal(archived.report.replacements_count >= 1, true);
+  } finally {
+    removePath(root);
+  }
 });
 
 test("events.jsonl parsing and time_to_first_rule use two turns and one successful approval tool_result", () => {

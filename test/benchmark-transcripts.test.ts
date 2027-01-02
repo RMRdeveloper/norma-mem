@@ -1,0 +1,98 @@
+import assert from "node:assert/strict";
+import { existsSync, statSync } from "node:fs";
+import { join } from "node:path";
+import test from "node:test";
+
+import { randomSuffix, removePath, sha256File, writeTextFile } from "../scripts/benchmark/files.ts";
+import { runManifestSchema } from "../scripts/benchmark/manifest-schema.ts";
+import { computeDatasetHashes, computeHarnessHashes, gitCommitAndTree } from "../scripts/benchmark/snapshots.ts";
+import { archiveSanitizedTranscripts, TRANSCRIPT_GZIP_THRESHOLD_BYTES } from "../scripts/benchmark/transcripts.ts";
+import { defaultTmpEvalRoot } from "../scripts/benchmark/workspace-guard.ts";
+import { HASH_A } from "./benchmark-finalize-fixtures.test.ts";
+
+function archiveSchemaManifest(
+  report: ReturnType<typeof archiveSanitizedTranscripts>["report"],
+): Record<string, unknown> {
+  const git = gitCommitAndTree();
+  return {
+    schema_version: 1,
+    run_id: "archive-test",
+    eval_version: "v0.1",
+    block: "search",
+    mode: "full",
+    evidence_eligible: true,
+    dev: false,
+    dataset_split: "all",
+    simulated_user: false,
+    date_started: "2027-01-01T00:00:00.000Z",
+    date_finished: "2027-01-01T00:01:00.000Z",
+    operator: "test-operator",
+    snapshot_id: "snap-test",
+    git_commit: git.commit,
+    git_tree: git.tree,
+    git_dirty: false,
+    binary_source: "snapshot",
+    binary_name: "norma",
+    binary_sha256: HASH_A,
+    binary_size_bytes: 1,
+    binary_version: "norma 0.1.1",
+    os: "Linux",
+    arch: "x64",
+    node_version: process.version,
+    harness_node_version: process.version.slice(1),
+    dataset_sha256: computeDatasetHashes(),
+    rubric_sha256: {},
+    harness_sha256: computeHarnessHashes(),
+    overlays: [],
+    seed: null,
+    repetitions: 1,
+    result_files: ["results.json"],
+    report_path: "report.md",
+    limitations: [],
+    status: "completed",
+    error: null,
+    models: [],
+    dsh: null,
+    gate: { pass: true, failures: [] },
+    counts: {},
+    sanitization: report,
+  };
+}
+
+test("archiving sanitized transcripts masks trace env values and gzips large traces with metadata", () => {
+  const root = join(defaultTmpEvalRoot(), `test-transcripts-${randomSuffix()}`);
+  const sourceRoot = join(root, "source");
+  const destRoot = join(root, "dest");
+  try {
+    assert.equal(TRANSCRIPT_GZIP_THRESHOLD_BYTES, 50 * 1024 * 1024);
+    writeTextFile(join(sourceRoot, "NUEVA", "rep-1", "turn-1.events.jsonl"), "hola\n");
+    writeTextFile(
+      join(sourceRoot, "GRANDE", "rep-1", "turn-1.events.jsonl"),
+      `${"x".repeat(200)}\nACME_SECRET=valor-secreto\n`,
+    );
+    writeTextFile(join(destRoot, "OBSOLETA", "rep-1", "turn-1.events.jsonl"), "vieja\n");
+    const archived = archiveSanitizedTranscripts({ sourceRoot, destRoot, maxUncompressedBytes: 100 });
+    assert.equal(existsSync(join(destRoot, "OBSOLETA", "rep-1", "turn-1.events.jsonl")), false);
+    assert.equal(archived.fileCount, 2);
+    assert.equal(archived.report.rules.includes("env_value:ACME_SECRET"), true);
+    assert.equal(
+      archived.report.files["NUEVA/rep-1/turn-1.events.jsonl"],
+      sha256File(join(destRoot, "NUEVA", "rep-1", "turn-1.events.jsonl")),
+    );
+    const archivedLarge = join(destRoot, "GRANDE", "rep-1", "turn-1.events.jsonl.gz");
+    assert.equal(existsSync(archivedLarge), true);
+    assert.equal(existsSync(join(destRoot, "GRANDE", "rep-1", "turn-1.events.jsonl")), false);
+    assert.equal(archived.report.files["GRANDE/rep-1/turn-1.events.jsonl.gz"], sha256File(archivedLarge));
+    const record = archived.report.compressed?.[0];
+    assert.ok(record !== undefined);
+    assert.equal(record.original_path, "GRANDE/rep-1/turn-1.events.jsonl");
+    assert.equal(record.archived_path, "GRANDE/rep-1/turn-1.events.jsonl.gz");
+    assert.equal(record.original_sha256, sha256File(join(sourceRoot, record.original_path)));
+    assert.equal(record.original_size_bytes, statSync(join(sourceRoot, record.original_path)).size);
+    assert.equal(record.sha256, sha256File(archivedLarge));
+    assert.equal(record.size_bytes, statSync(archivedLarge).size);
+    assert.equal(runManifestSchema.safeParse(archiveSchemaManifest(archived.report)).success, true);
+  } finally {
+    removePath(root);
+  }
+});

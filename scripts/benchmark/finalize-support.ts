@@ -2,12 +2,14 @@ import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 import { BLOCK_RUBRICS } from "./block-rubrics.ts";
-import { loadAgentTasks, loadFluencyData, loadMcpTasks, loadProposalTasks, REPO_ROOT } from "./data.ts";
+import { REPO_ROOT } from "./data.ts";
 import { environmentError } from "./errors.ts";
 import { movePath, sha256File, writeJsonFile } from "./files.ts";
-import { runManifestSchema, type RunManifest } from "./manifest-schema.ts";
+import { verifyManifestTraceability } from "./finalize-traceability.ts";
+import { runManifestSchema, type MasterManifest, type RunManifest } from "./manifest-schema.ts";
 import type { RubricTaskContext } from "./rubric-validation.ts";
-import { computeDatasetHashes, computeHarnessHashes } from "./snapshots.ts";
+import { computeDatasetHashes, computeHarnessHashes, snapshotDirFor, verifySnapshot } from "./snapshots.ts";
+import { catalogTasksFor, repetitionsForBlock } from "./task-matrix.ts";
 import type { TranscriptTaskSpec } from "./transcripts.ts";
 import type { DshBlock } from "./types.ts";
 import { isRecord } from "./validation-types.ts";
@@ -29,61 +31,6 @@ export interface FinalizeDshResult {
   readonly rubricSummary: Readonly<Record<string, number>>;
 }
 
-export interface BlockTaskContext {
-  readonly context: RubricTaskContext;
-  readonly turns: number;
-}
-
-export function blockTaskMap(block: DshBlock): ReadonlyMap<string, BlockTaskContext> {
-  const map = new Map<string, BlockTaskContext>();
-  if (block === "agents") {
-    for (const task of loadAgentTasks()) {
-      map.set(task.id, { context: { id: task.id, criteria: task.criteria }, turns: 1 });
-    }
-  } else if (block === "mcp-tools") {
-    for (const task of loadMcpTasks()) {
-      map.set(task.id, { context: { id: task.id }, turns: task.turns.length });
-    }
-  } else if (block === "proposal-language") {
-    for (const task of loadProposalTasks()) {
-      map.set(task.id, {
-        context: { id: task.id, archetype: task.archetype },
-        turns: task.clarification_if_asked === null ? 1 : 2,
-      });
-    }
-  } else {
-    for (const task of loadFluencyData().tasks) {
-      map.set(task.id, { context: { id: task.id, criteria: task.criteria }, turns: task.turns.length });
-    }
-  }
-  return map;
-}
-
-function taskIdsForManifest(
-  manifest: RunManifest,
-  block: DshBlock,
-): { readonly ids: readonly string[]; readonly errors: readonly string[] } {
-  const taskMap = blockTaskMap(block);
-  const prepared = manifest.prepared_tasks;
-  if (prepared === undefined || prepared.length === 0) {
-    return { ids: [...taskMap.keys()].toSorted(), errors: [] };
-  }
-  const ids = new Set<string>();
-  const errors: string[] = [];
-  for (const entry of prepared) {
-    const taskId = typeof entry["task_id"] === "string" ? entry["task_id"] : null;
-    if (taskId === null) {
-      errors.push("prepared_tasks entry lacks task_id");
-      continue;
-    }
-    if (!taskMap.has(taskId)) {
-      errors.push(`prepared_tasks references unknown task ${taskId}`);
-    }
-    ids.add(taskId);
-  }
-  return { ids: [...ids].toSorted(), errors };
-}
-
 export interface LoadedFinalizeContext {
   readonly runsDir: string;
   readonly runDir: string;
@@ -91,6 +38,96 @@ export interface LoadedFinalizeContext {
   readonly taskIds: readonly string[];
   readonly taskContexts: readonly RubricTaskContext[];
   readonly transcriptTasks: readonly TranscriptTaskSpec[];
+}
+
+interface PreparedSelection {
+  readonly ids: readonly string[];
+  readonly errors: readonly string[];
+}
+
+function expectedPreparedKeys(catalog: ReturnType<typeof catalogTasksFor>, repetitions: number): ReadonlySet<string> {
+  const keys = new Set<string>();
+  for (const task of catalog) {
+    for (let rep = 1; rep <= repetitions; rep += 1) {
+      keys.add(`${task.taskId}#${String(rep)}`);
+    }
+  }
+  return keys;
+}
+
+function checkPreparedEntry(input: {
+  readonly entry: Record<string, unknown>;
+  readonly block: DshBlock;
+  readonly split: "all" | "dev";
+  readonly taskIds: ReadonlySet<string>;
+  readonly expectedRepetitions: number;
+  readonly seen: Set<string>;
+  readonly errors: string[];
+}): void {
+  const { entry, block, split, taskIds, expectedRepetitions, seen, errors } = input;
+  const taskId = typeof entry["task_id"] === "string" ? entry["task_id"] : null;
+  if (taskId === null) {
+    errors.push("prepared_tasks entry lacks task_id");
+    return;
+  }
+  const rep = typeof entry["rep"] === "number" && Number.isInteger(entry["rep"]) ? entry["rep"] : null;
+  if (rep === null || rep < 1) {
+    errors.push(`prepared_tasks entry for ${taskId} lacks a valid positive integer rep`);
+    return;
+  }
+  if (!taskIds.has(taskId)) {
+    errors.push(`prepared_tasks references task ${taskId} outside ${block}/${split}`);
+    return;
+  }
+  if (rep > expectedRepetitions) {
+    errors.push(`prepared_tasks references rep ${String(rep)} outside 1..${String(expectedRepetitions)} for ${taskId}`);
+    return;
+  }
+  const key = `${taskId}#${String(rep)}`;
+  if (seen.has(key)) {
+    errors.push(`duplicate prepared_tasks entry for ${taskId} rep ${String(rep)}`);
+  }
+  seen.add(key);
+}
+
+function validatePreparedTasks(manifest: RunManifest, block: DshBlock): PreparedSelection {
+  if (block === "fluency" && manifest.dataset_split !== "all") {
+    return { ids: [], errors: ["fluency requires dataset_split all"] };
+  }
+  const catalog = catalogTasksFor(block, manifest.dataset_split);
+  const expectedRepetitions = repetitionsForBlock(block);
+  if (catalog.length === 0) {
+    return { ids: [], errors: [`catalog for ${block}/${manifest.dataset_split} is empty`] };
+  }
+  const errors: string[] = [];
+  if (manifest.repetitions !== expectedRepetitions) {
+    errors.push(`repetitions must be ${String(expectedRepetitions)} for ${block}`);
+  }
+  const prepared = manifest.prepared_tasks;
+  if (prepared === undefined || prepared.length === 0) {
+    errors.push("prepared_tasks is required and must not be empty");
+    return { ids: catalog.map((task) => task.taskId), errors };
+  }
+  const taskIds = new Set(catalog.map((task) => task.taskId));
+  const seen = new Set<string>();
+  for (const entry of prepared) {
+    checkPreparedEntry({
+      entry,
+      block,
+      split: manifest.dataset_split,
+      taskIds,
+      expectedRepetitions,
+      seen,
+      errors,
+    });
+  }
+  for (const key of [...expectedPreparedKeys(catalog, expectedRepetitions)].toSorted()) {
+    if (!seen.has(key)) {
+      const [taskId, rep] = key.split("#");
+      errors.push(`missing prepared_tasks entry for ${taskId ?? ""} rep ${rep ?? ""}`);
+    }
+  }
+  return { ids: catalog.map((task) => task.taskId), errors };
 }
 
 export function loadFinalizeContext(options: FinalizeDshOptions): LoadedFinalizeContext {
@@ -122,16 +159,21 @@ export function loadFinalizeContext(options: FinalizeDshOptions): LoadedFinalize
   if (manifest.status !== "completed") {
     throw environmentError("finalize_manifest_incomplete", "manifest status must be completed before finalize-dsh");
   }
-  const selection = taskIdsForManifest(manifest, options.block);
+  const selection = validatePreparedTasks(manifest, options.block);
   if (selection.errors.length > 0) {
-    throw environmentError("finalize_tasks_invalid", "prepared_tasks is invalid", { errors: selection.errors });
+    throw environmentError("finalize_tasks_invalid", "prepared_tasks is missing, incomplete or invalid", {
+      errors: selection.errors,
+    });
   }
-  const taskMap = blockTaskMap(options.block);
-  const taskContexts = selection.ids
-    .map((id) => taskMap.get(id)?.context)
-    .filter((item): item is RubricTaskContext => item !== undefined);
-  const transcriptTasks = selection.ids.map((id) => ({ taskId: id, turns: taskMap.get(id)?.turns ?? 1 }));
-  return { runsDir, runDir, manifest, taskIds: selection.ids, taskContexts, transcriptTasks };
+  const catalog = catalogTasksFor(options.block, manifest.dataset_split);
+  return {
+    runsDir,
+    runDir,
+    manifest,
+    taskIds: selection.ids,
+    taskContexts: catalog.map((task) => task.context),
+    transcriptTasks: catalog.map((task) => ({ taskId: task.taskId, turns: task.turns })),
+  };
 }
 
 function mapsEqual(left: Readonly<Record<string, string>>, right: Readonly<Record<string, string>>): boolean {
@@ -140,10 +182,27 @@ function mapsEqual(left: Readonly<Record<string, string>>, right: Readonly<Recor
   return JSON.stringify(leftKeys) === JSON.stringify(rightKeys) && leftKeys.every((key) => left[key] === right[key]);
 }
 
+function verifyFileHashes(input: {
+  readonly entries: readonly (readonly [string, string])[];
+  readonly label: string;
+}): readonly string[] {
+  const errors: string[] = [];
+  for (const [relativePath, expectedHash] of input.entries) {
+    const absolute = join(REPO_ROOT, relativePath);
+    if (!existsSync(absolute)) {
+      errors.push(`${input.label} missing: ${relativePath}`);
+    } else if (sha256File(absolute) !== expectedHash) {
+      errors.push(`${input.label} hash mismatch: ${relativePath}`);
+    }
+  }
+  return errors;
+}
+
 export function verifyManifestHashes(
   manifest: RunManifest,
   block: DshBlock,
   rubricScoresPath: string,
+  runsDir: string,
 ): readonly string[] {
   const errors: string[] = [];
   if (!mapsEqual(manifest.dataset_sha256, computeDatasetHashes())) {
@@ -156,22 +215,26 @@ export function verifyManifestHashes(
   if (manifest.rubric_sha256[requiredRubric] === undefined) {
     errors.push(`rubric_sha256 must include ${requiredRubric}`);
   }
-  for (const [relativePath, expectedHash] of Object.entries(manifest.rubric_sha256)) {
-    const absolute = join(REPO_ROOT, relativePath);
-    if (!existsSync(absolute)) {
-      errors.push(`rubric file missing: ${relativePath}`);
-    } else if (sha256File(absolute) !== expectedHash) {
-      errors.push(`rubric hash mismatch: ${relativePath}`);
-    }
+  errors.push(
+    ...verifyFileHashes({ entries: Object.entries(manifest.rubric_sha256), label: "rubric file" }),
+    ...verifyFileHashes({
+      entries: manifest.overlays.map((overlay) => [overlay.path, overlay.sha256] as const),
+      label: "overlay",
+    }),
+  );
+  if (manifest.snapshot_id === null) {
+    errors.push("snapshot_id is required for finalized DSH evidence");
+    return errors;
   }
-  for (const overlay of manifest.overlays) {
-    const absolute = join(REPO_ROOT, overlay.path);
-    if (!existsSync(absolute)) {
-      errors.push(`overlay missing: ${overlay.path}`);
-    } else if (sha256File(absolute) !== overlay.sha256) {
-      errors.push(`overlay hash mismatch: ${overlay.path}`);
-    }
+  const snapshotDir = snapshotDirFor(runsDir, manifest.snapshot_id);
+  let master: MasterManifest;
+  try {
+    master = verifySnapshot(snapshotDir);
+  } catch (error) {
+    errors.push(error instanceof Error ? error.message : "snapshot verification failed");
+    return errors;
   }
+  errors.push(...verifyManifestTraceability({ manifest, master, runsDir }));
   if (sha256File(rubricScoresPath) !== manifest.rubric_scores_sha256) {
     errors.push("rubric_scores_sha256 does not match rubric scores file");
   }
