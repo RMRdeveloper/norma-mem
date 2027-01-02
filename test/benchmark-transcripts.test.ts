@@ -168,6 +168,33 @@ test("trace environment union masks secrets across files while preserving JSON",
   }
 });
 
+test("archived trace environment masks numbered assignments and keeps scientific notation JSON valid", () => {
+  const root = join(defaultTmpEvalRoot(), `test-transcripts-numbered-${randomSuffix()}`);
+  const sourceRoot = join(root, "source");
+  const destRoot = join(root, "dest");
+  try {
+    const event = JSON.stringify({ max_tokens: 1e21, ok: true });
+    writeTextFile(
+      join(sourceRoot, "TAREA", "rep-1", "turn-1.final.txt"),
+      ["PASSWORD=very-long-base-secret", "PASSWORD_2=12345678", "MAX_TOKENS=1e+21", event, ""].join("\n"),
+    );
+    const archived = archiveSanitizedTranscripts({ sourceRoot, destRoot });
+    const stored = readFileSync(join(destRoot, "TAREA", "rep-1", "turn-1.final.txt"), "utf8");
+    const [baseAssignment, numberedAssignment, maxTokensAssignment, jsonLine] = stored.trim().split("\n");
+    assert.equal(baseAssignment, "PASSWORD=<env:PASSWORD>");
+    assert.equal(numberedAssignment, "PASSWORD_2=<env:PASSWORD_2>");
+    assert.equal(maxTokensAssignment, "MAX_TOKENS=<env:MAX_TOKENS>");
+    assert.deepEqual(JSON.parse(jsonLine ?? "") as unknown, { max_tokens: 1e21, ok: true });
+    assert.equal(stored.includes("very-long-base-secret"), false);
+    assert.equal(stored.includes("12345678"), false);
+    assert.ok(archived.report.rules.includes("env_value:PASSWORD"));
+    assert.ok(archived.report.rules.includes("env_value:PASSWORD_2"));
+    assert.ok(archived.report.rules.includes("env_value:MAX_TOKENS"));
+  } finally {
+    removePath(root);
+  }
+});
+
 test("explicit environment keeps derived trace secrets under the same key", () => {
   const root = join(defaultTmpEvalRoot(), `test-transcripts-explicit-${randomSuffix()}`);
   const sourceRoot = join(root, "source");

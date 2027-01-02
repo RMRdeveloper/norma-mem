@@ -2,7 +2,7 @@ const ENV_ASSIGNMENT_PATTERN =
   /\b([A-Z][A-Z0-9_]{2,})=(?:\\"((?:[^"\\\r\n]|\\.)+)\\"|"([^"\r\n]+)"|'([^'\r\n]+)'|([^\s"',;}\]\\][^\s"',;}\]]*))/gu;
 const SENSITIVE_ENV_KEY_PATTERN = /(?:SECRET|TOKEN|KEY|PASSWORD|CREDENTIAL|AUTH|COOKIE)/iu;
 const COMMON_ENV_VALUE_PATTERN =
-  /^(?:true|false|null|undefined|yes|no|on|off|test|testing|dev|develop|development|prod|production|staging|local|debug|info|warn|warning|error|-?\d+(?:\.\d+)?)$/iu;
+  /^(?:true|false|null|undefined|yes|no|on|off|test|testing|dev|develop|development|prod|production|staging|local|debug|info|warn|warning|error|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)$/iu;
 const MIN_GLOBAL_ENV_VALUE_LENGTH = 4;
 const ENV_LABEL_SUFFIX_PATTERN = /^(.*)_(\d+)$/u;
 const ENV_RULE_PREFIX = "env_value:";
@@ -102,8 +102,13 @@ function assignmentEntriesByKey(
     if (!entry.assignmentOnly) {
       continue;
     }
-    const key = entry.sourceKey.toUpperCase();
-    grouped.set(key, [...(grouped.get(key) ?? []), entry]);
+    for (const lookupKey of [entry.label, entry.sourceKey]) {
+      const key = lookupKey.toUpperCase();
+      const candidates = grouped.get(key) ?? [];
+      if (!candidates.includes(entry)) {
+        grouped.set(key, [...candidates, entry]);
+      }
+    }
   }
   return grouped;
 }

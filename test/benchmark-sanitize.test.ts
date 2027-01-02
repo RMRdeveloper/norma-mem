@@ -153,6 +153,41 @@ test("sanitization preserves JSON validity for escaped quoted assignments", () =
   assert.ok(numeric.rules.includes("env_value:PASSWORD"));
 });
 
+test("sanitization masks numbered sensitive assignments when the base key exists", () => {
+  const trace = "PASSWORD=very-long-base-secret\nPASSWORD_2=12345678";
+  const snapshot = environmentSnapshotFromText(trace);
+  assert.deepEqual(snapshot, { PASSWORD: "very-long-base-secret", PASSWORD_2: "12345678" });
+  const sanitized = sanitizeText(trace, { environment: snapshot });
+  assert.equal(sanitized.text, "PASSWORD=<env:PASSWORD>\nPASSWORD_2=<env:PASSWORD_2>");
+  assert.equal(sanitized.text.includes("very-long-base-secret"), false);
+  assert.equal(sanitized.text.includes("12345678"), false);
+  assert.ok(sanitized.rules.includes("env_value:PASSWORD"));
+  assert.ok(sanitized.rules.includes("env_value:PASSWORD_2"));
+  assert.equal(sanitized.report.replacements_count, 2);
+});
+
+test("sanitization treats scientific-notation JSON numbers as common env values", () => {
+  const event = JSON.stringify({ max_tokens: 1e21, ok: true });
+  assert.equal(event, '{"max_tokens":1e+21,"ok":true}');
+  const trace = `MAX_TOKENS=1e+21\n${event}`;
+  const snapshot = environmentSnapshotFromText(trace);
+  assert.deepEqual(snapshot, { MAX_TOKENS: "1e+21" });
+  const sanitized = sanitizeText(trace, { environment: snapshot });
+  assert.equal(sanitized.text, 'MAX_TOKENS=<env:MAX_TOKENS>\n{"max_tokens":1e+21,"ok":true}');
+  assert.deepEqual(JSON.parse(sanitized.text.split("\n")[1] ?? "") as unknown, {
+    max_tokens: 1e21,
+    ok: true,
+  });
+  assert.deepEqual(sanitized.rules, ["env_value:MAX_TOKENS"]);
+  assert.equal(sanitized.report.replacements_count, 1);
+  for (const numericValue of ["-1.5e-7", "2.5E+3"]) {
+    const numericTrace = `MAX_TOKENS=${numericValue}\n{"value":${numericValue}}`;
+    const numeric = sanitizeText(numericTrace, { environment: { MAX_TOKENS: numericValue } });
+    assert.equal(numeric.text, `MAX_TOKENS=<env:MAX_TOKENS>\n{"value":${numericValue}}`);
+    assert.deepEqual(numeric.rules, ["env_value:MAX_TOKENS"]);
+  }
+});
+
 test("archived transcripts mask environment values present in trace content", () => {
   const root = join(defaultTmpEvalRoot(), `test-archive-env-${randomSuffix()}`);
   const sourceRoot = join(root, "source");
