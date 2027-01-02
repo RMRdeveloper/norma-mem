@@ -11,7 +11,7 @@ Los 50 archivos parciales sin rastrear de CUA Coder permanecieron en su sitio co
 
 No se tocaron `src/`, `package.json`, `package-lock.json`, `tsconfig.json`, `.github/workflows/`, configuración de lint/format ni dependencias; no se añadió `ajv` (`zod` 4.6.7 y `yaml` existentes). No hubo push, tags, releases, publicaciones, cuentas ni secretos. No se lanzaron sesiones DSH de evaluación, modelos, holdout ni `--golden-only` oficial sobre el golden set antes del snapshot; los dry-runs `--dev` se hicieron sobre el binario de desarrollo en un `--runs-dir` temporal fuera del repo y no son evidencia M5.
 
-Recuento de archivos de esta entrega: **Reutilizado** 1, **Reescrito** 49, **Actualizado** 2, **Nuevo** 148 (126 de la preparación inicial + 15 módulos/pruebas de la corrección FIX FIRST + 1 módulo de igualdad de mapas de hashes + 1 prueba de evidencias archivadas + 2 módulos y 3 archivos de prueba/ayudas de la tercera ronda). El propio `benchmarks/v0.1/CHANGELOG.md` es nuevo; su SHA-256 final se registra en `master-manifest.json` del snapshot para evitar una dependencia circular de autoclasificación.
+Recuento de archivos de esta entrega: **Reutilizado** 1, **Reescrito** 49, **Actualizado** 2, **Nuevo** 149 (126 de la preparación inicial + 15 módulos/pruebas de la corrección FIX FIRST + 1 módulo de igualdad de mapas de hashes + 1 prueba de evidencias archivadas + 2 módulos y 3 archivos de prueba/ayudas de la tercera ronda + 1 archivo de prueba de la cuarta ronda). El propio `benchmarks/v0.1/CHANGELOG.md` es nuevo; su SHA-256 final se registra en `master-manifest.json` del snapshot para evitar una dependencia circular de autoclasificación.
 
 ## Decisiones y correcciones aplicadas
 
@@ -62,6 +62,14 @@ Revisión de solo lectura de Change Reviewer sobre `6ce61a2..ac8d31e` (1 High y 
 4. **Medium 4 (`--results` antes de archivar y escribir el rubric):** `finalizeDsh` resuelve y valida `--results` antes de archivar trazas o tocar `rubric_scores.json`; un archivo ausente, JSON inválido o no objeto falla con exit 3 dejando intactos rubric, manifiesto y transcripciones del run, y el reintento con el `--results` corregido completa la reescritura `.gz`, la actualización de hashes y la revalidación. Prueba de regresión con traza >50 MiB, fallo ausente y JSON inválido seguidos de reintento correcto en `test/benchmark-finalize-archive.test.ts`.
 
 Pasada posterior de revisión Sideroom: se modeló el artefacto preparado del rubric como unión discriminada `destination`/`staged` con `rubricArtifactPath`, la escritura del temporal se aisló en `writeStagedRubricFile` con limpieza explícita si falla, la redacción global de entorno se separó en `redactGlobalEnvironmentValues` y el fixture de pruebas separa la reescritura del rubric de la sincronización de su hash en el manifiesto. Sin cambios de comportamiento.
+
+## Correcciones de revisión pre-congelación (cuarta ronda FIX FIRST)
+
+Revisión de solo lectura de Change Reviewer sobre `ac8d31e..938e426` (1 High y 2 Medium abiertos; los hallazgos #2 y #4 de la ronda anterior quedaron resueltos). Se corrigieron los 3 hallazgos sin ampliar alcance, sin crear snapshot ni corridas oficiales y sin modificar `src/`, dependencias, configuración ni datos de evaluación.
+
+1. **High 1 (asignación sensible con sufijo numérico):** `assignmentEntriesByKey` registra cada entrada redactable bajo su `label` y su `sourceKey` (deduplicando candidatos), de modo que `PASSWORD_2=12345678` con base `PASSWORD=very-long-base-secret` se redacta como `PASSWORD_2=<env:PASSWORD_2>` y añade la regla `env_value:PASSWORD_2`; la resolución por `sourceKey` se conserva para asignaciones que referencian la clave base. Pruebas en `test/benchmark-sanitize.test.ts` y `test/benchmark-transcripts.test.ts`.
+2. **Medium 2 (`artifact:` con ruta no canónica):** `rewriteEvidenceReference` normaliza la ruta completa tras `artifact:` antes de detectar `transcripts/`, por lo que `artifact:./transcripts/...` y `artifact:x/../transcripts/...` se reescriben al `.gz` archivado conservando el prefijo `artifact:transcripts/` y el fragmento; `resolveEvidence` ya los aceptaba. Pruebas unitarias en `test/benchmark-rubric-evidence.test.ts` y de finalización con traza >50 MiB y trazas in-place en `test/benchmark-finalize-artifact.test.ts`.
+3. **Medium 3 (notación científica JSON):** `COMMON_ENV_VALUE_PATTERN` acepta exponente (`-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?`), de modo que `MAX_TOKENS=1e+21` se trata como valor numérico común: solo se redacta su asignación `MAX_TOKENS=<env:MAX_TOKENS>` y `{"max_tokens":1e+21,"ok":true}` permanece como JSON válido. Pruebas en `test/benchmark-sanitize.test.ts` y `test/benchmark-transcripts.test.ts`.
 
 ## Reutilizado (documentación de CUA Coder verificada)
 
@@ -128,7 +136,7 @@ Pasada posterior de revisión Sideroom: se modeló el artefacto preparado del ru
 | Ruta                   | SHA-256 previo                                                     | SHA-256 final                                                      |
 | ---------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------ |
 | `.gitignore`           | `f24f95c88861bb0d7dec403013e467d45637122025807e0b70e69dcf82ff3965` | `03698088d02942eeea67212c30c838746f95164cb3714b73403870c3d32774f9` |
-| `benchmarks/README.md` | `f55633cd6a646e8c81c0290d7cac2e582f56abed3662fb8eaed68b4926506e0c` | `c69e2843e0c2c441bc774e45c2178597ee0d9107c31e9abe9f1d4537a2b3147e` |
+| `benchmarks/README.md` | `f55633cd6a646e8c81c0290d7cac2e582f56abed3662fb8eaed68b4926506e0c` | `3e71c80f910658cc0c303b33a684200e444a50de3fb7c2ed4262f0d4e68cdb97` |
 
 ## Nuevo (creado por el ejecutor en esta preparación)
 
@@ -264,7 +272,7 @@ Pasada posterior de revisión Sideroom: se modeló el artefacto preparado del ru
 | `scripts/benchmark/fluency-survey.ts`                                     | `—`            | `b318ae61c9af067b1d35004b39490c05899f531de6e2263800e3e80b1167985b` |
 | `scripts/benchmark/integrity-refs.ts`                                     | `—`            | `7e0e6e925b09207b406eb32f5bb73e070771a14ddb8bfbfecf740ab9b945255a` |
 | `scripts/benchmark/manifest-parts.ts`                                     | `—`            | `3102ff9d8c7db0c981ee29ebd0acb59c495ac13e1aed7723f806fd3a6cba20b8` |
-| `scripts/benchmark/rubric-evidence.ts`                                    | `—`            | `30d87fd7885761f9d9cdf9362304a6fd3a774b67a3be79b07dd1ddca4eae67b8` |
+| `scripts/benchmark/rubric-evidence.ts`                                    | `—`            | `9c4574a45ca8a55d9ebc1e405b54a238671da82ff3b06bd76c93c4d1e7127a23` |
 | `scripts/benchmark/run-manifest.ts`                                       | `—`            | `c5a11b99239cb35efb9761f8599622b4fc2f4121db4537b149ca7a491b70bec3` |
 | `scripts/benchmark/task-matrix.ts`                                        | `—`            | `4b8866bb062873f5f5b1805b2e374e81c24a8433f2755943c05870b3ca0dc761` |
 | `test/benchmark-data-fixes.test.ts`                                       | `—`            | `a06a6d2e86f717164929bf8deb59005fec4be514f2cb7c89b8bae56de14b5b43` |
@@ -274,14 +282,15 @@ Pasada posterior de revisión Sideroom: se modeló el artefacto preparado del ru
 | `test/benchmark-finalize-trace.test.ts`                                   | `—`            | `a5392af357a946cfc86dec9f6df1a94c8e30785d19f14d25745bf244362f23f5` |
 | `test/benchmark-git-guards.test.ts`                                       | `—`            | `fb8c5a6c97f40beb72832f483cba15529006ddde3a3c630007d475b08a398175` |
 | `test/benchmark-integrity-refs.test.ts`                                   | `—`            | `610cc0c6ab94f0bff6aa03b008ef0a1b76da66ef4675bf37fddb3d0151c15fd1` |
-| `test/benchmark-transcripts.test.ts`                                      | `—`            | `40214ce8f94f4d91081e6cd6f450728ac615823ccb848ec69cf8ba3f15d35cff` |
+| `test/benchmark-transcripts.test.ts`                                      | `—`            | `c979381804ab760cfe4621c56511a896601e7b9391ffaca16580cf49f97da72e` |
 | `test/benchmark-finalize-archive.test.ts`                                 | `—`            | `eec88ccbd674d1f8678af8ad4b609f25bd2cefa1be757abc5f522461cb7bdb4c` |
 | `scripts/benchmark/hash-map.ts`                                           | `—`            | `cbeac687a02ddcc67f5ab3968b6ad57f754a10cf9990a603893cc1428dfbd6ff` |
-| `scripts/benchmark/sanitize-environment.ts`                               | `—`            | `a1d92723000459341ebd9c556fb9af4f317a1562b022c42cbdfe03a7eafeee5b` |
+| `scripts/benchmark/sanitize-environment.ts`                               | `—`            | `9afe57710e9b488798d70ef4ab5e67d8e8be37318f4d7d553b138371ca1ed12b` |
 | `scripts/benchmark/finalize-rubric.ts`                                    | `—`            | `97ab1fe23f20c15114139266c6570f812428c1677c4282047102657a7c819d3d` |
-| `test/benchmark-sanitize.test.ts`                                         | `—`            | `a6cac26310f7cc5ceb7596b60a27a9da957532113e94c8412022bafd6a216370` |
-| `test/benchmark-rubric-evidence.test.ts`                                  | `—`            | `03613d8969526ce269141b6ce43cb730976226b31f1128ddb6ee4e082b9f1fc9` |
+| `test/benchmark-sanitize.test.ts`                                         | `—`            | `443c3d5ef307b070fad072db49bc4c35ad2ab4d6a249cef810e28faafc60f8f2` |
+| `test/benchmark-rubric-evidence.test.ts`                                  | `—`            | `45b568d8509f746f8e0816a052a38a1e145e6efe0f231b5fe87583a88a94c96d` |
 | `test/benchmark-finalize-archive-helpers.ts`                              | `—`            | `67a295ac7379db36f209ca8ffb640437973de49093428476ea3887df046b9336` |
+| `test/benchmark-finalize-artifact.test.ts`                                | `—`            | `b7d9a010186aea68abe9058a3ff63a8fd8c63348590a225386e2e1d042d9a70b` |
 
 ## Decisiones abiertas
 
