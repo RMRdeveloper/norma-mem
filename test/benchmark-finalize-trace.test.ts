@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 
+import { prepareDsh } from "../scripts/benchmark/dsh-prep.ts";
 import { ensureDir, randomSuffix, removePath, writeJsonFile } from "../scripts/benchmark/files.ts";
 import { finalizeDsh } from "../scripts/benchmark/finalize.ts";
 import { runManifestSchema } from "../scripts/benchmark/manifest-schema.ts";
@@ -10,9 +11,11 @@ import { defaultTmpEvalRoot } from "../scripts/benchmark/workspace-guard.ts";
 import { expectedRubricEntries, writeRubricScores, writeTranscripts } from "./benchmark-finalize-evidence.test.ts";
 import {
   buildDshManifest,
+  createRunnableSnapshotFixture,
   createSnapshotFixture,
   expectBenchmarkError,
   HASH_A,
+  TEST_MODEL,
   type PhysicalSnapshot,
 } from "./benchmark-finalize-fixtures.test.ts";
 
@@ -128,6 +131,100 @@ test(
       }
     } finally {
       removePath(root);
+    }
+  },
+);
+
+interface DevPilotFixture {
+  readonly snapshot: PhysicalSnapshot;
+  readonly prepared: Awaited<ReturnType<typeof prepareDsh>>;
+  readonly externalRoot: string;
+  readonly rubric: { readonly path: string; readonly hash: string };
+}
+
+async function prepareDevPilot(input: {
+  readonly root: string;
+  readonly runsDir: string;
+  readonly officialRunsDir: string;
+  readonly runId: string;
+}): Promise<DevPilotFixture> {
+  const snapshot = createRunnableSnapshotFixture(input.officialRunsDir, "snap-dev-fallback");
+  ensureDir(input.runsDir);
+  const modelsPath = join(input.root, "models.json");
+  writeJsonFile(modelsPath, TEST_MODEL);
+  const prepared = await prepareDsh({
+    block: "agents",
+    snapshotId: snapshot.snapshotId,
+    runId: input.runId,
+    modelsFile: modelsPath,
+    split: "dev",
+    runsDir: input.runsDir,
+    officialRunsDir: input.officialRunsDir,
+  });
+  assert.equal(prepared.tasks.length, 6);
+  assert.equal(
+    prepared.tasks.every((task) => task.task_id.startsWith("AGT-")),
+    true,
+  );
+  assert.equal(existsSync(join(input.runsDir, "_snapshots", snapshot.snapshotId)), false);
+  assert.equal(prepared.manifest["dev"], true);
+  assert.equal(prepared.manifest["dataset_split"], "dev");
+  assert.equal(prepared.manifest["evidence_eligible"], false);
+  assert.equal(prepared.manifest["binary_source"], "snapshot");
+  assert.equal(prepared.manifest["snapshot_id"], snapshot.snapshotId);
+  const externalRoot = join(input.root, "external-evidence");
+  writeTranscripts(join(externalRoot, "transcripts"), "agents", "dev");
+  const rubric = writeRubricScores({ runDir: prepared.runDir, runId: input.runId, block: "agents", split: "dev" });
+  writeJsonFile(join(prepared.runDir, "manifest.json"), {
+    ...prepared.manifest,
+    status: "completed",
+    rubric_scores_sha256: rubric.hash,
+    gate: { pass: true, failures: [] },
+    counts: { tasks: prepared.tasks.length },
+  });
+  return { snapshot, prepared, externalRoot, rubric };
+}
+
+function assertFinalizedDevPilot(input: {
+  readonly finalized: ReturnType<typeof finalizeDsh>;
+  readonly fixture: DevPilotFixture;
+  readonly runsDir: string;
+}): void {
+  const { finalized, fixture, runsDir } = input;
+  assert.equal(finalized.manifest.status, "completed");
+  assert.equal(finalized.manifest.dev, true);
+  assert.equal(finalized.manifest.evidence_eligible, false);
+  assert.equal(finalized.manifest.dataset_split, "dev");
+  assert.equal(finalized.manifest.snapshot_id, fixture.snapshot.snapshotId);
+  assert.equal(finalized.manifest.binary_sha256, fixture.snapshot.binarySha256);
+  assert.equal(finalized.manifest.repetitions, 1);
+  assert.equal(finalized.results["rubric_scores_sha256"], fixture.rubric.hash);
+  assert.equal(existsSync(join(finalized.runDir, "results.json")), true);
+  assert.equal(existsSync(join(runsDir, "_snapshots", fixture.snapshot.snapshotId)), false);
+}
+
+test(
+  "prepare-dsh dev and finalize-dsh share official snapshot fallback",
+  { skip: process.platform === "win32" },
+  async () => {
+    const root = join(defaultTmpEvalRoot(), `test-finalize-dev-${randomSuffix()}`);
+    const runsDir = join(root, "pilot-runs");
+    const officialRunsDir = join(root, "official-runs");
+    const runId = `finalize-dev-${randomSuffix()}`;
+    try {
+      const fixture = await prepareDevPilot({ root, runsDir, officialRunsDir, runId });
+      const finalized = finalizeDsh({
+        block: "agents",
+        runId,
+        transcripts: fixture.externalRoot,
+        rubricScores: fixture.rubric.path,
+        runsDir,
+        officialRunsDir,
+      });
+      assertFinalizedDevPilot({ finalized, fixture, runsDir });
+    } finally {
+      removePath(root);
+      removePath(join(defaultTmpEvalRoot(), runId));
     }
   },
 );

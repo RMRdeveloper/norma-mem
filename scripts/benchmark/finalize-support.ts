@@ -21,6 +21,7 @@ export interface FinalizeDshOptions {
   readonly rubricScores: string;
   readonly results?: string;
   readonly runsDir?: string;
+  readonly officialRunsDir?: string;
 }
 
 export interface FinalizeDshResult {

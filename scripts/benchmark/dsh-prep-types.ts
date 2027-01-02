@@ -7,6 +7,7 @@ export interface PrepareDshOptions {
   readonly modelsFile: string;
   readonly split: "dev" | "all";
   readonly runsDir?: string;
+  readonly officialRunsDir?: string;
   readonly operator?: string;
 }
 

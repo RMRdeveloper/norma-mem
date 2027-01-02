@@ -49,17 +49,29 @@ export function fakeSnapshotInfo(snapshotId: string): SnapshotInfo {
   };
 }
 
-export function createSnapshotFixture(runsDir: string, snapshotId: string): PhysicalSnapshot {
+interface SnapshotFixtureInput {
+  readonly runsDir: string;
+  readonly snapshotId: string;
+  readonly binaryScript: string;
+}
+
+const POSIX_VERSION_SCRIPT = '#!/bin/sh\nif [ "$1" = "--version" ]; then echo "norma 0.1.1"; fi\n';
+
+function shellQuote(value: string): string {
+  return `'${value.replaceAll("'", "'\"'\"'")}'`;
+}
+
+function writeSnapshotFixture(input: SnapshotFixtureInput): PhysicalSnapshot {
   const git = gitCommitAndTree();
-  const snapshotDir = join(runsDir, "_snapshots", snapshotId);
+  const snapshotDir = join(input.runsDir, "_snapshots", input.snapshotId);
   ensureDir(join(snapshotDir, "bin"));
   const binaryName = process.platform === "win32" ? "norma.exe" : "norma";
   const binaryPath = join(snapshotDir, "bin", binaryName);
-  writeTextFile(binaryPath, '#!/bin/sh\nif [ "$1" = "--version" ]; then echo "norma 0.1.1"; fi\n');
+  writeTextFile(binaryPath, input.binaryScript);
   chmodSync(binaryPath, 0o755);
   const master = masterManifestSchema.parse({
     schema_version: 1,
-    snapshot_id: snapshotId,
+    snapshot_id: input.snapshotId,
     created_at: "2027-01-01T00:00:00.000Z",
     eval_version: "v0.1",
     package_version: "0.1.1",
@@ -84,13 +96,23 @@ export function createSnapshotFixture(runsDir: string, snapshotId: string): Phys
   });
   writeJsonFile(join(snapshotDir, "master-manifest.json"), master);
   return {
-    snapshotId,
+    snapshotId: input.snapshotId,
     snapshotDir,
     binaryName,
     binarySha256: sha256File(binaryPath),
     binarySizeBytes: statSync(binaryPath).size,
     git,
   };
+}
+
+export function createSnapshotFixture(runsDir: string, snapshotId: string): PhysicalSnapshot {
+  return writeSnapshotFixture({ runsDir, snapshotId, binaryScript: POSIX_VERSION_SCRIPT });
+}
+
+export function createRunnableSnapshotFixture(runsDir: string, snapshotId: string): PhysicalSnapshot {
+  const bundlePath = join(REPO_ROOT, "dist", "norma.cjs");
+  const binaryScript = `#!/bin/sh\nexec ${shellQuote(process.execPath)} ${shellQuote(bundlePath)} "$@"\n`;
+  return writeSnapshotFixture({ runsDir, snapshotId, binaryScript });
 }
 
 function uniqueOverlays(block: DshBlock, split: "all" | "dev"): readonly OverlayEntry[] {

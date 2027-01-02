@@ -7,12 +7,12 @@ import { loadCorpusRules, loadFixtureDefinitions, loadLatencyRules } from "./dat
 import { copyProjectInto, parseModelsFile, renderValue } from "./dsh-prep-support.ts";
 import { buildTaskSources } from "./dsh-prep-tasks.ts";
 import type { PreparedCollection, PrepareDshOptions, PrepareDshResult, TaskScript } from "./dsh-prep-types.ts";
-import { buildSkeletonManifest, locateSnapshot, resolvePrepareRunsDir, writePreparedRun } from "./dsh-prep-write.ts";
+import { buildSkeletonManifest, resolvePrepareRunsDir, writePreparedRun } from "./dsh-prep-write.ts";
 import { environmentError } from "./errors.ts";
 import { ensureDir, hashTree, randomSuffix, removePath, sha256Text } from "./files.ts";
 import type { FixtureCatalogs } from "./fixture-actions.ts";
 import { cloneResolvedFixture, materializeFixture } from "./fixtures.ts";
-import { assertCleanSnapshotCheckout, verifySnapshot } from "./snapshots.ts";
+import { assertCleanSnapshotCheckout, locateSnapshot, verifySnapshot } from "./snapshots.ts";
 import type { ResolvedFixture } from "./types.ts";
 import { assertWorkspaceGuard, defaultTmpEvalRoot } from "./workspace-guard.ts";
 
@@ -178,7 +178,11 @@ export async function prepareDsh(options: PrepareDshOptions): Promise<PrepareDsh
     throw environmentError("run_id_exists", `Run directory already exists and is immutable: ${options.runId}`);
   }
   const model = parseModelsFile(options.modelsFile);
-  const snapshotDir = locateSnapshot(runsDir, options.snapshotId);
+  const snapshotDir = locateSnapshot({
+    runsDir,
+    snapshotId: options.snapshotId,
+    ...(options.officialRunsDir === undefined ? {} : { officialRunsDir: options.officialRunsDir }),
+  });
   const master = verifySnapshot(snapshotDir);
   assertCleanSnapshotCheckout(master);
   const binary = createSnapshotBinary(snapshotDir);

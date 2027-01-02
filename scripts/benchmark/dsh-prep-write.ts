@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 import { createSnapshotBinary } from "./binary.ts";
@@ -8,7 +8,7 @@ import { parseModelsFile } from "./dsh-prep-support.ts";
 import type { PrepareDshOptions, PreparedCollection } from "./dsh-prep-types.ts";
 import { environmentError } from "./errors.ts";
 import { movePath, randomSuffix, removePath, sha256File, sha256Text, writeJsonFile, writeTextFile } from "./files.ts";
-import { computeDatasetHashes, computeHarnessHashes, readMasterManifest, snapshotDirFor } from "./snapshots.ts";
+import { computeDatasetHashes, computeHarnessHashes, readMasterManifest } from "./snapshots.ts";
 import { repetitionsForBlock } from "./task-matrix.ts";
 import { assertRunsDirOutsideRepo } from "./workspace-guard.ts";
 
@@ -23,18 +23,6 @@ export function resolvePrepareRunsDir(options: PrepareDshOptions): string {
     return assertRunsDirOutsideRepo(options.runsDir);
   }
   return resolve(options.runsDir ?? join(REPO_ROOT, "benchmarks", "runs"));
-}
-
-export function locateSnapshot(runsDir: string, snapshotId: string): string {
-  const candidate = snapshotDirFor(runsDir, snapshotId);
-  if (existsSync(candidate)) {
-    return candidate;
-  }
-  const official = snapshotDirFor(join(REPO_ROOT, "benchmarks", "runs"), snapshotId);
-  if (existsSync(official)) {
-    return official;
-  }
-  throw environmentError("snapshot_missing", `Snapshot ${snapshotId} was not found in runs-dir`);
 }
 
 function skeletonRuntime(input: {

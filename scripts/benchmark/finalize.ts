@@ -121,7 +121,11 @@ function validateInputs(context: LoadedFinalizeContext, options: FinalizeDshOpti
   }
   const hashErrors = [
     ...verifyManifestHashes(context.manifest, options.block, rubricScoresPath),
-    ...verifySnapshotBinding({ manifest: context.manifest, runsDir: context.runsDir }),
+    ...verifySnapshotBinding({
+      manifest: context.manifest,
+      runsDir: context.runsDir,
+      ...(options.officialRunsDir === undefined ? {} : { officialRunsDir: options.officialRunsDir }),
+    }),
   ];
   if (hashErrors.length > 0) {
     throw environmentError("finalize_hash_mismatch", "Manifest hashes or snapshot traceability do not match", {

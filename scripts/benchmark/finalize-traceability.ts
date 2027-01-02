@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { EXPECTED_NORMA_VERSION } from "./binary.ts";
 import { hashMapsEqual } from "./hash-map.ts";
 import type { MasterManifest, RunManifest } from "./manifest-schema.ts";
-import { probeBinary, snapshotDirFor, verifySnapshot } from "./snapshots.ts";
+import { locateSnapshot, probeBinary, verifySnapshot } from "./snapshots.ts";
 
 const LINUX_PLATFORM = "linux-x64";
 const WINDOWS_PLATFORM = "win-x64";
@@ -135,13 +135,19 @@ function verifyManifestTraceability(input: {
 export function verifySnapshotBinding(input: {
   readonly manifest: RunManifest;
   readonly runsDir: string;
+  readonly officialRunsDir?: string;
 }): readonly string[] {
   if (input.manifest.snapshot_id === null) {
     return ["snapshot_id is required for finalized DSH evidence"];
   }
-  const snapshotDir = snapshotDirFor(input.runsDir, input.manifest.snapshot_id);
+  let snapshotDir: string;
   let master: MasterManifest;
   try {
+    snapshotDir = locateSnapshot({
+      runsDir: input.runsDir,
+      snapshotId: input.manifest.snapshot_id,
+      ...(input.officialRunsDir === undefined ? {} : { officialRunsDir: input.officialRunsDir }),
+    });
     master = verifySnapshot(snapshotDir);
   } catch (error) {
     return [error instanceof Error ? error.message : "snapshot verification failed"];

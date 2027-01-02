@@ -257,3 +257,24 @@ export function verifySnapshot(snapshotDir: string, repoRoot: string = REPO_ROOT
 export function snapshotDirFor(runsDir: string, snapshotId: string): string {
   return join(resolve(runsDir), "_snapshots", snapshotId);
 }
+
+export interface LocateSnapshotInput {
+  readonly runsDir: string;
+  readonly snapshotId: string;
+  readonly officialRunsDir?: string;
+}
+
+export function locateSnapshot(input: LocateSnapshotInput): string {
+  const localCandidate = snapshotDirFor(input.runsDir, input.snapshotId);
+  if (existsSync(localCandidate)) {
+    return localCandidate;
+  }
+  const officialCandidate = snapshotDirFor(
+    input.officialRunsDir ?? join(REPO_ROOT, "benchmarks", "runs"),
+    input.snapshotId,
+  );
+  if (existsSync(officialCandidate)) {
+    return officialCandidate;
+  }
+  throw environmentError("snapshot_missing", `Snapshot ${input.snapshotId} was not found in runs-dir`);
+}
