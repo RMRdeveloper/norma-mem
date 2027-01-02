@@ -55,33 +55,45 @@ export function resolveEvidence(runDir: string, reference: string, transcriptRoo
   return existsSync(resolved) ? resolved : null;
 }
 
-function transcriptPrefixFor(cleanReference: string): string | null {
-  if (cleanReference.startsWith(TRANSCRIPTS_PREFIX)) {
-    return TRANSCRIPTS_PREFIX;
+interface TranscriptEvidenceTarget {
+  readonly prefix: string;
+  readonly relativePath: string;
+}
+
+function transcriptEvidenceTarget(cleanReference: string): TranscriptEvidenceTarget | null {
+  if (cleanReference.startsWith(ARTIFACT_PREFIX)) {
+    const normalizedPath = normalizePosixRelativePath(cleanReference.slice(ARTIFACT_PREFIX.length));
+    if (normalizedPath === null || !normalizedPath.startsWith(TRANSCRIPTS_PREFIX)) {
+      return null;
+    }
+    return {
+      prefix: ARTIFACT_TRANSCRIPTS_PREFIX,
+      relativePath: normalizedPath.slice(TRANSCRIPTS_PREFIX.length),
+    };
   }
-  if (cleanReference.startsWith(ARTIFACT_TRANSCRIPTS_PREFIX)) {
-    return ARTIFACT_TRANSCRIPTS_PREFIX;
+  if (!cleanReference.startsWith(TRANSCRIPTS_PREFIX)) {
+    return null;
   }
-  return null;
+  const relativePath = normalizePosixRelativePath(cleanReference.slice(TRANSCRIPTS_PREFIX.length));
+  if (relativePath === null) {
+    return null;
+  }
+  return { prefix: TRANSCRIPTS_PREFIX, relativePath };
 }
 
 export function rewriteEvidenceReference(reference: string, archivedPaths: Readonly<Record<string, string>>): string {
   const separatorIndex = reference.indexOf(FRAGMENT_SEPARATOR);
   const cleanReference = (separatorIndex === -1 ? reference : reference.slice(0, separatorIndex)).replaceAll("\\", "/");
   const fragment = separatorIndex === -1 ? "" : reference.slice(separatorIndex);
-  const prefix = transcriptPrefixFor(cleanReference);
-  if (prefix === null) {
+  const target = transcriptEvidenceTarget(cleanReference);
+  if (target === null) {
     return reference;
   }
-  const relativePath = normalizePosixRelativePath(cleanReference.slice(prefix.length));
-  if (relativePath === null) {
-    return reference;
-  }
-  const archivedPath = archivedPaths[relativePath];
+  const archivedPath = archivedPaths[target.relativePath];
   if (archivedPath === undefined) {
     return reference;
   }
-  const candidate = `${prefix}${archivedPath}${fragment}`;
+  const candidate = `${target.prefix}${archivedPath}${fragment}`;
   return candidate === reference ? reference : candidate;
 }
 
