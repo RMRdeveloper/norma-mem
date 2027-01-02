@@ -218,15 +218,14 @@ export function mergeEnvironmentSnapshots(
   return merged;
 }
 
-export function sanitizeEnvironmentValues(input: {
+function redactGlobalEnvironmentValues(input: {
   readonly text: string;
-  readonly environment: Readonly<Record<string, string>> | undefined;
+  readonly entries: readonly EnvironmentEntry[];
 }): EnvironmentSanitization {
-  const entries = environmentEntries(input.environment);
   const rules: string[] = [];
   let replacements = 0;
   let current = input.text;
-  for (const item of globalEnvPatterns(entries)) {
+  for (const item of globalEnvPatterns(input.entries)) {
     const matches = current.match(item.pattern);
     if (matches === null || matches.length === 0) {
       continue;
@@ -235,8 +234,19 @@ export function sanitizeEnvironmentValues(input: {
     rules.push(item.rule);
     replacements += matches.length;
   }
-  const assignment = redactEnvironmentAssignments({ text: current, entries });
-  rules.push(...assignment.rules);
-  replacements += assignment.replacements;
-  return { text: assignment.text, rules: [...new Set(rules)], replacements };
+  return { text: current, rules: [...new Set(rules)], replacements };
+}
+
+export function sanitizeEnvironmentValues(input: {
+  readonly text: string;
+  readonly environment: Readonly<Record<string, string>> | undefined;
+}): EnvironmentSanitization {
+  const entries = environmentEntries(input.environment);
+  const global = redactGlobalEnvironmentValues({ text: input.text, entries });
+  const assignments = redactEnvironmentAssignments({ text: global.text, entries });
+  return {
+    text: assignments.text,
+    rules: [...new Set([...global.rules, ...assignments.rules])],
+    replacements: global.replacements + assignments.replacements,
+  };
 }

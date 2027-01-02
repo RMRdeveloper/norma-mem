@@ -6,6 +6,7 @@ import { movePath, writeTextFile } from "./files.ts";
 import {
   cleanupStagedRubric,
   persistPreparedRubric,
+  rubricArtifactPath,
   stageRubricScores,
   type PreparedRubricArtifact,
 } from "./finalize-rubric.ts";
@@ -34,6 +35,8 @@ import { archiveSanitizedTranscripts, validateTranscripts, type ArchivedTranscri
 import type { DshBlock } from "./types.ts";
 
 export type { FinalizeDshOptions, FinalizeDshResult } from "./finalize-support.ts";
+
+const ARCHIVED_TRANSCRIPTS_DIR = "transcripts";
 
 interface ValidatedInputs {
   readonly rubricScoresPath: string;
@@ -163,7 +166,7 @@ function validateInputs(context: LoadedFinalizeContext, options: FinalizeDshOpti
 function archiveTranscripts(context: LoadedFinalizeContext, transcriptRoot: string): ArchivedTranscripts {
   return archiveSanitizedTranscripts({
     sourceRoot: transcriptRoot,
-    destRoot: join(context.runDir, "transcripts"),
+    destRoot: join(context.runDir, ARCHIVED_TRANSCRIPTS_DIR),
   });
 }
 
@@ -175,8 +178,8 @@ function revalidateArchivedRubric(input: {
   validateRubricScores({
     context: input.context,
     options: input.options,
-    rubricScoresPath: input.artifact.stagedPath ?? input.artifact.destination,
-    transcriptRoot: join(input.context.runDir, "transcripts"),
+    rubricScoresPath: rubricArtifactPath(input.artifact),
+    transcriptRoot: join(input.context.runDir, ARCHIVED_TRANSCRIPTS_DIR),
   });
 }
 
@@ -262,14 +265,13 @@ export function finalizeDsh(options: FinalizeDshOptions): FinalizeDshResult {
   const validated = validateInputs(context, options);
   const resultsInput = resolveResultsInput(options.results, context.runDir);
   const archived = archiveTranscripts(context, validated.transcriptRoot);
-  let artifact: PreparedRubricArtifact | undefined;
+  const artifact = stageRubricScores({
+    runDir: context.runDir,
+    sourcePath: validated.rubricScoresPath,
+    scoresFile: validated.rubricResult.data,
+    archivedPaths: archived.archivedPaths,
+  });
   try {
-    artifact = stageRubricScores({
-      runDir: context.runDir,
-      sourcePath: validated.rubricScoresPath,
-      scoresFile: validated.rubricResult.data,
-      archivedPaths: archived.archivedPaths,
-    });
     revalidateArchivedRubric({ context, options, artifact });
     const archivedEvidence: ArchivedEvidenceBinding = {
       rubricScoresSha256: artifact.sha256,

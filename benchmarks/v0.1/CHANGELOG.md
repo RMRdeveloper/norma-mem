@@ -61,6 +61,8 @@ Revisión de solo lectura de Change Reviewer sobre `6ce61a2..ac8d31e` (1 High y 
 3. **Medium 3 (evidencias normalizadas y revalidación tras `.gz`):** `resolveEvidence` y `rewriteEvidenceReference` normalizan la ruta relativa antes de resolver o buscar en `archivedPaths` (barras `\` a `/` y segmentos `.`/`..`, rechazando escapes fuera del root), por lo que `transcripts/T/rep-1/./turn-1.events.jsonl#event-1` y `artifact:transcripts\T\rep-1\turn-1.events.jsonl#event-1` se reescriben al `.gz` archivado. `finalize-dsh` prepara el rubric final en un temporal (`scripts/benchmark/finalize-rubric.ts`), lo revalida contra el root archivado `transcripts/` antes de construir/publicar el manifiesto y solo entonces lo mueve a `rubric_scores.json`; si la revalidación falla, limpia el temporal y no publica el run. Pruebas unitarias en `test/benchmark-rubric-evidence.test.ts`, con evidencia `./` externa, con `artifact:` con barras invertidas in-place y con fallo de revalidación sin publicación ni residuos en `test/benchmark-finalize-archive.test.ts`.
 4. **Medium 4 (`--results` antes de archivar y escribir el rubric):** `finalizeDsh` resuelve y valida `--results` antes de archivar trazas o tocar `rubric_scores.json`; un archivo ausente, JSON inválido o no objeto falla con exit 3 dejando intactos rubric, manifiesto y transcripciones del run, y el reintento con el `--results` corregido completa la reescritura `.gz`, la actualización de hashes y la revalidación. Prueba de regresión con traza >50 MiB, fallo ausente y JSON inválido seguidos de reintento correcto en `test/benchmark-finalize-archive.test.ts`.
 
+Pasada posterior de revisión Sideroom: se modeló el artefacto preparado del rubric como unión discriminada `destination`/`staged` con `rubricArtifactPath`, la escritura del temporal se aisló en `writeStagedRubricFile` con limpieza explícita si falla, la redacción global de entorno se separó en `redactGlobalEnvironmentValues` y el fixture de pruebas separa la reescritura del rubric de la sincronización de su hash en el manifiesto. Sin cambios de comportamiento.
+
 ## Reutilizado (documentación de CUA Coder verificada)
 
 | Ruta                               | SHA-256 previo                                                     | SHA-256 final                                                      |
@@ -185,7 +187,7 @@ Revisión de solo lectura de Change Reviewer sobre `6ce61a2..ac8d31e` (1 High y 
 | `scripts/benchmark/dsh-prep-write.ts`                                     | `—`            | `289bb43b614fc1c1a38ba918dbe99cc2518e583104241d6b9724944bb95ff4c0` |
 | `scripts/benchmark/dsh-prep.ts`                                           | `—`            | `5ebe7c28398bc89114a047d4f5c8486902f1e7849bab026cefa4af35ee0164a2` |
 | `scripts/benchmark/finalize-support.ts`                                   | `—`            | `36b55677f1ac5aa5e1d8be90635f57a9f95d879dc440bb17d121ef4245a799f3` |
-| `scripts/benchmark/finalize.ts`                                           | `—`            | `0fbca0dfe434a04142ff95f16e8cc9a39e2bbaa2973cd5f44da70784fe2d1c3e` |
+| `scripts/benchmark/finalize.ts`                                           | `—`            | `ab737ac187ad97c4cb9c21a1d2a3770adb281ecc74903445561670df53399576` |
 | `scripts/benchmark/fixture-actions.ts`                                    | `—`            | `7dab1ce87b757cbd8e779d083c8704613101b21473b8a4dcd3154e41ef53b789` |
 | `scripts/benchmark/fixture-declaration.ts`                                | `—`            | `c96e6bd07e42a6cef76fb50e354b322da693a1f5ce5eb1a7db62d3538fb20e74` |
 | `scripts/benchmark/fixture-state.ts`                                      | `—`            | `50e036b320342f5d841aed618cf903fa7eb30cd978ef3f06eca49c51c2c04d41` |
@@ -275,11 +277,11 @@ Revisión de solo lectura de Change Reviewer sobre `6ce61a2..ac8d31e` (1 High y 
 | `test/benchmark-transcripts.test.ts`                                      | `—`            | `40214ce8f94f4d91081e6cd6f450728ac615823ccb848ec69cf8ba3f15d35cff` |
 | `test/benchmark-finalize-archive.test.ts`                                 | `—`            | `eec88ccbd674d1f8678af8ad4b609f25bd2cefa1be757abc5f522461cb7bdb4c` |
 | `scripts/benchmark/hash-map.ts`                                           | `—`            | `cbeac687a02ddcc67f5ab3968b6ad57f754a10cf9990a603893cc1428dfbd6ff` |
-| `scripts/benchmark/sanitize-environment.ts`                               | `—`            | `984e8fd177e945c98352bd918588877fa7514e85f01e492bb3a73f0c5088d24a` |
-| `scripts/benchmark/finalize-rubric.ts`                                    | `—`            | `3ab65c977bcd0f19527e0d5e3dd9c31aa61bf5bcedce6a27ab21df84f7fb0d4d` |
+| `scripts/benchmark/sanitize-environment.ts`                               | `—`            | `a1d92723000459341ebd9c556fb9af4f317a1562b022c42cbdfe03a7eafeee5b` |
+| `scripts/benchmark/finalize-rubric.ts`                                    | `—`            | `97ab1fe23f20c15114139266c6570f812428c1677c4282047102657a7c819d3d` |
 | `test/benchmark-sanitize.test.ts`                                         | `—`            | `a6cac26310f7cc5ceb7596b60a27a9da957532113e94c8412022bafd6a216370` |
 | `test/benchmark-rubric-evidence.test.ts`                                  | `—`            | `03613d8969526ce269141b6ce43cb730976226b31f1128ddb6ee4e082b9f1fc9` |
-| `test/benchmark-finalize-archive-helpers.ts`                              | `—`            | `c10f15137ff2756fd04a2522ad47be5ed7e53b7d8da3b8ea02131b2d29d5f660` |
+| `test/benchmark-finalize-archive-helpers.ts`                              | `—`            | `67a295ac7379db36f209ca8ffb640437973de49093428476ea3887df046b9336` |
 
 ## Decisiones abiertas
 

@@ -13,10 +13,10 @@ export interface ArchiveFixture {
   readonly rubric: { readonly path: string; readonly hash: string };
 }
 
-export function updateRubricEvidence(input: {
+function rewriteRubricEvidenceFile(input: {
   readonly fixture: ArchiveFixture;
   readonly transform: (taskId: string, reference: string) => string;
-}): ArchiveFixture {
+}): { readonly rubricPath: string; readonly hash: string } {
   const rubricPath = join(input.fixture.runDir, "rubric_scores.json");
   const parsed = JSON.parse(readFileSync(rubricPath, "utf8")) as RubricScoresFile;
   const updated: RubricScoresFile = {
@@ -28,11 +28,22 @@ export function updateRubricEvidence(input: {
     ),
   };
   writeJsonFile(rubricPath, updated);
-  const hash = sha256File(rubricPath);
-  const manifestPath = join(input.fixture.runDir, "manifest.json");
+  return { rubricPath, hash: sha256File(rubricPath) };
+}
+
+function syncManifestRubricHash(input: { readonly runDir: string; readonly hash: string }): void {
+  const manifestPath = join(input.runDir, "manifest.json");
   const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as Record<string, unknown>;
-  writeJsonFile(manifestPath, { ...manifest, rubric_scores_sha256: hash });
-  return { ...input.fixture, rubric: { path: rubricPath, hash } };
+  writeJsonFile(manifestPath, { ...manifest, rubric_scores_sha256: input.hash });
+}
+
+export function updateRubricEvidence(input: {
+  readonly fixture: ArchiveFixture;
+  readonly transform: (taskId: string, reference: string) => string;
+}): ArchiveFixture {
+  const rewritten = rewriteRubricEvidenceFile({ fixture: input.fixture, transform: input.transform });
+  syncManifestRubricHash({ runDir: input.fixture.runDir, hash: rewritten.hash });
+  return { ...input.fixture, rubric: { path: rewritten.rubricPath, hash: rewritten.hash } };
 }
 
 export function assertFinalizeUntouched(input: {
