@@ -1,7 +1,8 @@
+import { benchmarkDataRelativePath } from "./data.ts";
 import type { SearchQuery } from "./types.ts";
 import { addError, type MutableValidation } from "./validation-types.ts";
 
-const QUERIES_FILE = "benchmarks/v0.1/search/queries.json";
+const QUERIES_FILE = benchmarkDataRelativePath("search", "queries.json");
 const QUERY_TYPES = ["literal", "paraphrase", "ambiguous", "no_answer"] as const;
 
 export function validateQueryMirrorPairs(queries: readonly SearchQuery[], errors: MutableValidation): void {

@@ -18,7 +18,7 @@ function archiveSchemaManifest(
   return {
     schema_version: 1,
     run_id: "archive-test",
-    eval_version: "v0.1",
+    eval_version: "v0.2",
     block: "search",
     mode: "full",
     evidence_eligible: true,

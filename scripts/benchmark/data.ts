@@ -18,8 +18,9 @@ import type {
 } from "./types.ts";
 
 export const REPO_ROOT = resolve(import.meta.dirname, "..", "..");
-export const BENCHMARK_VERSION = "v0.1";
+export const BENCHMARK_VERSION = "v0.2";
 export const BENCHMARK_DATA_DIR = join("benchmarks", BENCHMARK_VERSION);
+export const BENCHMARK_DATA_RELATIVE_DIR = `benchmarks/${BENCHMARK_VERSION}`;
 
 const ES_AREAS = new Set(["FAC", "DES", "IMP", "ENV", "DEV", "RRH", "ACC", "PRI"]);
 const EN_AREAS = new Set(["BIL", "DIS", "TAX", "SHI", "RET", "HRM", "ACS", "PRV"]);
@@ -27,6 +28,10 @@ const RULE_MARKDOWN = /^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/u;
 
 export function versionedPath(...segments: readonly string[]): string {
   return join(REPO_ROOT, BENCHMARK_DATA_DIR, ...segments);
+}
+
+export function benchmarkDataRelativePath(...segments: readonly string[]): string {
+  return [BENCHMARK_DATA_RELATIVE_DIR, ...segments].join("/");
 }
 
 export function benchmarkDataPath(...segments: readonly string[]): string {
@@ -206,7 +211,7 @@ export function listFilesRecursive(root: string): readonly string[] {
 }
 
 export function listDatasetRelativePaths(): readonly string[] {
-  const dataRoot = join(REPO_ROOT, "benchmarks", BENCHMARK_VERSION);
+  const dataRoot = join(REPO_ROOT, BENCHMARK_DATA_DIR);
   const files = listFilesRecursive(dataRoot).map((full) => full.slice(REPO_ROOT.length + 1).replaceAll("\\", "/"));
   files.push("benchmarks/README.md");
   return files.toSorted();

@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 
+import { BENCHMARK_VERSION } from "./data.ts";
 import { environmentError } from "./errors.ts";
 import { movePath, writeTextFile } from "./files.ts";
 import {
@@ -221,7 +222,7 @@ function buildResults(input: {
     ...input.resultsInput,
     block: input.options.block,
     run_id: input.options.runId,
-    eval_version: "v0.1",
+    eval_version: BENCHMARK_VERSION,
     evidence_eligible: input.context.manifest.evidence_eligible,
     simulated_user: input.context.manifest.simulated_user,
     gate: input.context.manifest.gate,

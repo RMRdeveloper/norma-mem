@@ -39,7 +39,10 @@ function pilotOverlays(): readonly [OverlayEntry, OverlayEntry, OverlayEntry] {
   return [overlay, configOverlay, modelOverlay];
 }
 
-function buildPilotSkeleton(): Record<string, unknown> {
+function buildPilotSkeleton(): {
+  readonly skeleton: Record<string, unknown>;
+  readonly master: ReturnType<typeof buildMasterManifest>;
+} {
   const master = buildMasterManifest({
     commit: "a".repeat(40),
     tree: "c".repeat(40),
@@ -61,7 +64,7 @@ function buildPilotSkeleton(): Record<string, unknown> {
     sizeBytes: 123,
     version: "norma 0.1.1",
   };
-  return buildSkeletonManifest({
+  const skeleton = buildSkeletonManifest({
     options: {
       block: "mcp-tools",
       snapshotId: "snap-test",
@@ -79,10 +82,13 @@ function buildPilotSkeleton(): Record<string, unknown> {
     master,
     overlays: pilotOverlays(),
   });
+  return { skeleton, master };
 }
 
 test("DSH dev pilot skeleton keeps snapshot binary with dev split and matches schema", () => {
-  const skeleton = buildPilotSkeleton();
+  const { skeleton, master } = buildPilotSkeleton();
+  assert.equal(master.eval_version, "v0.2");
+  assert.equal(skeleton["eval_version"], "v0.2");
   assert.equal(skeleton["dev"], true);
   assert.equal(skeleton["binary_source"], "snapshot");
   assert.equal(skeleton["dataset_split"], "dev");

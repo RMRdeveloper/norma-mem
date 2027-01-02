@@ -1,13 +1,13 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 
-import { loadFixtureDefinitions, loadFluencyData, REPO_ROOT } from "./data.ts";
+import { benchmarkDataRelativePath, loadFixtureDefinitions, loadFluencyData, REPO_ROOT } from "./data.ts";
 import type { FluencyTask } from "./task-types.ts";
 import { fixtureActionRefs } from "./validate-fixtures.ts";
 import { expectedCriteria, expectedFixture, validateProtocol, validateSurvey } from "./validate-fluency-meta.ts";
 import { addError, containsProposalIdLiteral, isRecord, type MutableValidation } from "./validation-types.ts";
 
-const FLUENCY_FILE = "benchmarks/v0.1/fluency/tasks.json";
+const FLUENCY_FILE = benchmarkDataRelativePath("fluency", "tasks.json");
 const BASE_TASKS = ["F-01", "F-02", "F-03", "F-04", "F-05", "F-06", "F-07"];
 const REQUIRED_TOOLS = new Set([
   "norma_init_project",

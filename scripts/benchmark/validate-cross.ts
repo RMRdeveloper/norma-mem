@@ -1,8 +1,8 @@
-import { loadCrossLanguageQueries, loadQueries } from "./data.ts";
+import { benchmarkDataRelativePath, loadCrossLanguageQueries, loadQueries } from "./data.ts";
 import type { CorpusRule } from "./types.ts";
 import { addError, containsProposalIdLiteral, type MutableValidation } from "./validation-types.ts";
 
-const CROSS_FILE = "benchmarks/v0.1/search/cross_language_queries.json";
+const CROSS_FILE = benchmarkDataRelativePath("search", "cross_language_queries.json");
 
 function checkCrossEntry(input: {
   readonly entry: ReturnType<typeof loadCrossLanguageQueries>[number];

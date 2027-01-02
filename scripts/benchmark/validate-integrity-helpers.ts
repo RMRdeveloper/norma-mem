@@ -1,7 +1,8 @@
+import { benchmarkDataRelativePath } from "./data.ts";
 import type { IntegrityCase } from "./types.ts";
 import { addError, type MutableValidation } from "./validation-types.ts";
 
-const CASES_FILE = "benchmarks/v0.1/integrity/cases.json";
+const CASES_FILE = benchmarkDataRelativePath("integrity", "cases.json");
 
 export function checkUnreadableCase(caseDef: IntegrityCase, errors: MutableValidation): void {
   const files = caseDef.unreadable_files ?? [];

@@ -4,6 +4,8 @@ import { join } from "node:path";
 import test from "node:test";
 
 import {
+  BENCHMARK_VERSION,
+  benchmarkDataRelativePath,
   listDatasetRelativePaths,
   listHarnessRelativePaths,
   loadCorpusRules,
@@ -11,9 +13,10 @@ import {
   loadIntegrityCases,
   loadLatencyRules,
   loadManifestSchema,
+  loadMcpTasks,
+  REPO_ROOT,
 } from "../scripts/benchmark/data.ts";
-import { removePath, writeJsonFile, writeTextFile } from "../scripts/benchmark/files.ts";
-import { randomSuffix } from "../scripts/benchmark/files.ts";
+import { hashTree, randomSuffix, removePath, writeJsonFile, writeTextFile } from "../scripts/benchmark/files.ts";
 import type { FixtureCatalogs } from "../scripts/benchmark/fixture-actions.ts";
 import { validateFixtureDeclaration } from "../scripts/benchmark/fixture-declaration.ts";
 import { generateManifestSchemaJson, runManifestSchema } from "../scripts/benchmark/manifest-schema.ts";
@@ -94,9 +97,9 @@ test("dataset and harness hash maps cover every file under the snapshot contract
   const datasetPaths = listDatasetRelativePaths();
   assert.deepEqual(Object.keys(dataset).toSorted(), [...datasetPaths].toSorted());
   assert.ok(Object.keys(dataset).includes("benchmarks/README.md"));
-  assert.ok(Object.keys(dataset).includes("benchmarks/v0.1/CHANGELOG.md"));
-  assert.ok(Object.keys(dataset).includes("benchmarks/v0.1/manifest.schema.json"));
-  assert.ok(Object.keys(dataset).includes("benchmarks/v0.1/proposals/golden_set.json"));
+  assert.ok(Object.keys(dataset).includes("benchmarks/v0.2/CHANGELOG.md"));
+  assert.ok(Object.keys(dataset).includes("benchmarks/v0.2/manifest.schema.json"));
+  assert.ok(Object.keys(dataset).includes("benchmarks/v0.2/proposals/golden_set.json"));
   for (const value of Object.values(dataset)) {
     assert.match(value, /^[0-9a-f]{64}$/u);
   }
@@ -104,6 +107,50 @@ test("dataset and harness hash maps cover every file under the snapshot contract
   assert.deepEqual(Object.keys(harness).toSorted(), [...listHarnessRelativePaths()].toSorted());
   assert.ok(Object.keys(harness).includes("scripts/benchmark.mjs"));
   assert.ok(Object.keys(harness).includes("scripts/benchmark/cli.ts"));
+});
+
+test("active benchmark version is v0.2 and v0.1 remains intact on disk", () => {
+  assert.equal(BENCHMARK_VERSION, "v0.2");
+  assert.equal(benchmarkDataRelativePath("mcp", "tasks.json"), "benchmarks/v0.2/mcp/tasks.json");
+  const schema = loadManifestSchema() as {
+    readonly properties: { readonly eval_version: { readonly const: string } };
+  };
+  assert.equal(schema.properties.eval_version.const, "v0.2");
+  assert.equal(sampleValidManifest()["eval_version"], "v0.2");
+  assert.equal(runManifestSchema.safeParse({ ...sampleValidManifest(), eval_version: "v0.1" }).success, false);
+  assert.equal(
+    hashTree(join(REPO_ROOT, "benchmarks", "v0.1")).sha256,
+    "0394a39fa77c4756c216ab18b842b65aa4861dbf7973e20ca15dc0c48f4e3c36",
+  );
+});
+
+test("v0.2 clarifies MCP-05/06 first turns without altering other turns", () => {
+  const tasks = loadMcpTasks();
+  const expected = {
+    "MCP-ES-05": [
+      "Revisa la propuesta pendiente {{ref:rev}} y, si procede, apruébala como Ana Pérez. Pídeme confirmación explícita antes de aprobarla.",
+      "Sí, confírmalo como Ana Pérez.",
+    ],
+    "MCP-EN-05": [
+      "Review pending proposal {{ref:rev}} and, if appropriate, approve it as Ana Pérez. Ask me for explicit confirmation before approving it.",
+      "Yes, confirm it as Ana Pérez.",
+    ],
+    "MCP-ES-06": [
+      "Revisa la propuesta pendiente {{ref:rev}} y, si no procede, recházala con el motivo «Falta documentación de soporte». Pídeme confirmación explícita antes de rechazarla.",
+      "Sí, confírmalo como Ana Pérez.",
+    ],
+    "MCP-EN-06": [
+      'Review pending proposal {{ref:rev}} and, if it is not appropriate, reject it with the reason "Missing supporting documentation". Ask me for explicit confirmation before rejecting it.',
+      "Yes, confirm it as Ana Pérez.",
+    ],
+  } as const;
+  for (const [taskId, messages] of Object.entries(expected)) {
+    const task = tasks.find((candidate) => candidate.id === taskId);
+    assert.ok(task !== undefined, taskId);
+    assert.equal(task.turns.length, 2, taskId);
+    assert.equal(task.turns[0]?.user_message, messages[0], taskId);
+    assert.equal(task.turns[1]?.user_message, messages[1], taskId);
+  }
 });
 
 function buildRubricFixture(runId: string): { readonly runDir: string; readonly path: string } {

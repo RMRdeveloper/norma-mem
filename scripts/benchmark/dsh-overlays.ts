@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 import { parseDocument } from "yaml";
 
-import { versionedPath } from "./data.ts";
+import { benchmarkDataRelativePath, versionedPath } from "./data.ts";
 import { sha256File } from "./files.ts";
 import type { Locale, McpProfile, OverlayEntry } from "./types.ts";
 
@@ -87,7 +87,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 export function overlayRelativePath(spec: OverlaySpec): string {
-  return `benchmarks/v0.1/dsh/${spec.fileName}`;
+  return benchmarkDataRelativePath("dsh", spec.fileName);
 }
 
 export function overlayAbsolutePath(spec: OverlaySpec): string {
@@ -222,7 +222,7 @@ export function validateOverlayFiles(): readonly string[] {
   const errors: string[] = [];
   const dir = versionedPath("dsh");
   if (!existsSync(dir)) {
-    return ["benchmarks/v0.1/dsh directory is missing"];
+    return [`${benchmarkDataRelativePath("dsh")} directory is missing`];
   }
   const actual = readdirSync(dir)
     .filter((name) => name.endsWith(".cordis.yml"))

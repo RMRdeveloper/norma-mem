@@ -1,11 +1,11 @@
-import { loadLexicalSpec, loadQueries } from "./data.ts";
+import { benchmarkDataRelativePath, loadLexicalSpec, loadQueries } from "./data.ts";
 import { buildStopwordSet, specConstants, tokenize, tokenMatchWeight } from "./lint-lexical.ts";
 import type { CorpusRule, LatencyRule, SearchQuery } from "./types.ts";
 import { validateCrossLanguage } from "./validate-cross.ts";
 import { validateQueryMirrorPairs } from "./validate-query-pairs.ts";
 import { addError, containsProposalIdLiteral, type MutableValidation } from "./validation-types.ts";
 
-const QUERIES_FILE = "benchmarks/v0.1/search/queries.json";
+const QUERIES_FILE = benchmarkDataRelativePath("search", "queries.json");
 const QUERY_TYPES = ["literal", "paraphrase", "ambiguous", "no_answer"] as const;
 const EXPECTED_TYPE_COUNTS = {
   literal: { dev: 5, holdout: 5 },

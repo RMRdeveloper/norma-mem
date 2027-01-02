@@ -3,7 +3,7 @@ import { join, resolve } from "node:path";
 
 import { createSnapshotBinary } from "./binary.ts";
 import { BLOCK_RUBRICS } from "./block-rubrics.ts";
-import { REPO_ROOT } from "./data.ts";
+import { BENCHMARK_VERSION, REPO_ROOT } from "./data.ts";
 import { parseModelsFile } from "./dsh-prep-support.ts";
 import type { PrepareDshOptions, PreparedCollection } from "./dsh-prep-types.ts";
 import { environmentError } from "./errors.ts";
@@ -36,7 +36,7 @@ function skeletonRuntime(input: {
   return {
     schema_version: 1,
     run_id: input.options.runId,
-    eval_version: "v0.1",
+    eval_version: BENCHMARK_VERSION,
     block: input.options.block,
     mode: "full",
     status: "prepared",
@@ -93,7 +93,7 @@ function skeletonRunDetails(input: {
     dsh_profile: "headless",
     session_ids: [],
     prompts_sha256: input.collection.promptsSha,
-    instructions_sha256: { harness: sha256Text("Norma F12 DSH instructions v0.1") },
+    instructions_sha256: { harness: sha256Text(`Norma F12 DSH instructions ${BENCHMARK_VERSION}`) },
     exposed_tools: [],
     sanitization: { applied: true, rules: [], replacements_count: 0 },
     rubric_scores_file: "rubric_scores.json",

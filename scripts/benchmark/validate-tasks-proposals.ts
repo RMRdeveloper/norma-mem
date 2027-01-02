@@ -1,8 +1,8 @@
-import { loadCorpusRules, loadFixtureDefinitions, loadProposalTasks } from "./data.ts";
+import { benchmarkDataRelativePath, loadCorpusRules, loadFixtureDefinitions, loadProposalTasks } from "./data.ts";
 import type { ProposalTask } from "./task-types.ts";
 import { addError, containsProposalIdLiteral, isStringArray, type MutableValidation } from "./validation-types.ts";
 
-const PROPOSALS_FILE = "benchmarks/v0.1/proposals/tasks.json";
+const PROPOSALS_FILE = benchmarkDataRelativePath("proposals", "tasks.json");
 const ARCHETYPES = ["A", "B", "C", "D"] as const;
 const KINDS = ["create", "update", "deprecate"] as const;
 const CELL_SPLITS: Readonly<Record<string, string>> = {

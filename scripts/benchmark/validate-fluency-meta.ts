@@ -1,11 +1,11 @@
 import { existsSync, readFileSync } from "node:fs";
 
-import { loadSurvey, versionedPath } from "./data.ts";
+import { benchmarkDataRelativePath, loadSurvey, versionedPath } from "./data.ts";
 import type { FluencyTask } from "./task-types.ts";
 import { addError, isRecord, type MutableValidation } from "./validation-types.ts";
 
-const SURVEY_FILE = "benchmarks/v0.1/fluency/survey.json";
-const PROTOCOL_FILE = "benchmarks/v0.1/fluency/protocol.md";
+const SURVEY_FILE = benchmarkDataRelativePath("fluency", "survey.json");
+const PROTOCOL_FILE = benchmarkDataRelativePath("fluency", "protocol.md");
 const SURVEY_QUESTIONS = ["comfort", "clarity", "confidence", "effort"];
 
 export function validateSurvey(errors: MutableValidation): void {

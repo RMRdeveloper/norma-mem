@@ -1,4 +1,4 @@
-import { loadFixtureDefinitions, loadMcpTasks } from "./data.ts";
+import { benchmarkDataRelativePath, loadFixtureDefinitions, loadMcpTasks } from "./data.ts";
 import type { McpTask } from "./task-types.ts";
 import { fixtureActionRefs } from "./validate-fixtures.ts";
 import {
@@ -10,7 +10,7 @@ import {
 } from "./validate-tasks-mcp-spec.ts";
 import { addError, containsProposalIdLiteral, type MutableValidation } from "./validation-types.ts";
 
-const MCP_FILE = "benchmarks/v0.1/mcp/tasks.json";
+const MCP_FILE = benchmarkDataRelativePath("mcp", "tasks.json");
 
 function checkTurns(task: McpTask, fixtureRefs: ReadonlySet<string>, errors: MutableValidation): void {
   if (task.turns.length === 0) {

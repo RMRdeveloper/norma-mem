@@ -1,7 +1,7 @@
 import { cpSync, existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 
-import { REPO_ROOT } from "./data.ts";
+import { versionedPath } from "./data.ts";
 import { DSH_CONFIG_FILE, readDshConfig } from "./dsh-config-schema.ts";
 import { selectModelOverlayChain, verifyModelOverlayFiles } from "./dsh-config.ts";
 import { findOverlaySpec, overlayEntries, type OverlaySpec } from "./dsh-overlays.ts";
@@ -103,7 +103,7 @@ export function entryForSpec(spec: OverlaySpec): OverlayEntry {
 }
 
 export function copyProjectInto(project: string, workspace: string): void {
-  const sourceRoot = join(REPO_ROOT, "benchmarks/v0.1/agents/fixtures/projects", project);
+  const sourceRoot = versionedPath("agents", "fixtures", "projects", project);
   for (const entry of readdirSync(sourceRoot)) {
     cpSync(join(sourceRoot, entry), join(workspace, entry), { recursive: true, force: false, errorOnExist: false });
   }

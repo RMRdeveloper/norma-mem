@@ -1,3 +1,4 @@
+import { benchmarkDataRelativePath } from "./data.ts";
 import type { CorpusRule, LatencyRule } from "./types.ts";
 import { validateManifestSchema, validateLexicalSpec, validateLexicalVectors } from "./validate-core.ts";
 import { validateCorpusRules, validateCorpusThemesAndLabels } from "./validate-corpus.ts";
@@ -47,32 +48,36 @@ export function validateAllData(): ValidateDataOutput {
   const validation = createValidation();
   let corpus: readonly CorpusRule[] = [];
   let latency: readonly LatencyRule[] = [];
-  runSafely(validation, "benchmarks/v0.1/search/lexical-spec.json", () => validateLexicalSpec(validation));
-  runSafely(validation, "benchmarks/v0.1/search/lexical-vectors.json", () => validateLexicalVectors(validation));
-  runSafely(validation, "benchmarks/v0.1/corpus/rules", () => {
+  runSafely(validation, benchmarkDataRelativePath("search", "lexical-spec.json"), () =>
+    validateLexicalSpec(validation),
+  );
+  runSafely(validation, benchmarkDataRelativePath("search", "lexical-vectors.json"), () =>
+    validateLexicalVectors(validation),
+  );
+  runSafely(validation, benchmarkDataRelativePath("corpus", "rules"), () => {
     corpus = validateCorpusRules(validation);
     validateSeedOrder(corpus, validation);
     validateCorpusThemesAndLabels(corpus, validation);
   });
-  runSafely(validation, "benchmarks/v0.1/search/latency_rules.json", () => {
+  runSafely(validation, benchmarkDataRelativePath("search", "latency_rules.json"), () => {
     latency = validateLatencyRules(validation);
   });
   if (corpus.length > 0) {
-    runSafely(validation, "benchmarks/v0.1/search/queries.json", () => {
+    runSafely(validation, benchmarkDataRelativePath("search", "queries.json"), () => {
       validateQueriesWithCorpus(validation, corpus, latency);
     });
-    runSafely(validation, "benchmarks/v0.1/fixtures/definitions.json", () => {
+    runSafely(validation, benchmarkDataRelativePath("fixtures", "definitions.json"), () => {
       validateFixtureDefinitions(validation, corpus, latency);
     });
   }
-  runSafely(validation, "benchmarks/v0.1/integrity/cases.json", () => validateIntegrityCases(validation));
-  runSafely(validation, "benchmarks/v0.1/agents/tasks.json", () => validateAgentTasks(validation));
-  runSafely(validation, "benchmarks/v0.1/mcp/tasks.json", () => validateMcpTasks(validation));
-  runSafely(validation, "benchmarks/v0.1/proposals/tasks.json", () => validateProposalTasks(validation));
-  runSafely(validation, "benchmarks/v0.1/proposals/golden_set.json", () => validateGoldenSet(validation));
-  runSafely(validation, "benchmarks/v0.1/fluency/tasks.json", () => validateFluencyData(validation));
-  runSafely(validation, "benchmarks/v0.1/dsh", () => validateDocsAndRubrics(validation));
-  runSafely(validation, "benchmarks/v0.1/manifest.schema.json", () => validateManifestSchema(validation));
+  runSafely(validation, benchmarkDataRelativePath("integrity", "cases.json"), () => validateIntegrityCases(validation));
+  runSafely(validation, benchmarkDataRelativePath("agents", "tasks.json"), () => validateAgentTasks(validation));
+  runSafely(validation, benchmarkDataRelativePath("mcp", "tasks.json"), () => validateMcpTasks(validation));
+  runSafely(validation, benchmarkDataRelativePath("proposals", "tasks.json"), () => validateProposalTasks(validation));
+  runSafely(validation, benchmarkDataRelativePath("proposals", "golden_set.json"), () => validateGoldenSet(validation));
+  runSafely(validation, benchmarkDataRelativePath("fluency", "tasks.json"), () => validateFluencyData(validation));
+  runSafely(validation, benchmarkDataRelativePath("dsh"), () => validateDocsAndRubrics(validation));
+  runSafely(validation, benchmarkDataRelativePath("manifest.schema.json"), () => validateManifestSchema(validation));
   return {
     ok: validation.errors.length === 0,
     errors: sortedErrors(validation.errors),

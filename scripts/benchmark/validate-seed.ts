@@ -1,8 +1,8 @@
-import { loadSeedOrder } from "./data.ts";
+import { benchmarkDataRelativePath, loadSeedOrder } from "./data.ts";
 import type { CorpusRule } from "./types.ts";
 import { addError, type MutableValidation } from "./validation-types.ts";
 
-const SEED_FILE = "benchmarks/v0.1/corpus/seed-order.json";
+const SEED_FILE = benchmarkDataRelativePath("corpus", "seed-order.json");
 const EXPECTED_PAIR_IDS: readonly (readonly [string, string])[] = [
   ["REG-FAC-001", "REG-BIL-001"],
   ["REG-FAC-002", "REG-BIL-002"],

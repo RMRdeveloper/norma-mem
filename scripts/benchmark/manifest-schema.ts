@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { BENCHMARK_VERSION } from "./data.ts";
 import {
   binaryEntrySchema,
   dshConfigSchema,
@@ -25,7 +26,7 @@ export const masterManifestSchema = z.strictObject({
   schema_version: z.literal(1),
   snapshot_id: z.string().min(1),
   created_at: z.string().datetime(),
-  eval_version: z.literal("v0.1"),
+  eval_version: z.literal(BENCHMARK_VERSION),
   package_version: z.literal("0.1.1"),
   git_commit: z.string().regex(HEX40),
   git_tree: z.string().regex(HEX40),
@@ -61,7 +62,7 @@ const dshManifestSchema = z.strictObject({
 export const runManifestBaseSchema = z.strictObject({
   schema_version: z.literal(1),
   run_id: z.string().regex(RUN_ID),
-  eval_version: z.literal("v0.1"),
+  eval_version: z.literal(BENCHMARK_VERSION),
   block: blockSchema,
   mode: modeSchema,
   evidence_eligible: z.boolean(),

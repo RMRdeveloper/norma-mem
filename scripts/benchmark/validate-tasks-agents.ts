@@ -1,11 +1,18 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 
-import { loadAgentTasks, loadCorpusRules, loadFixtureDefinitions, REPO_ROOT } from "./data.ts";
+import {
+  benchmarkDataRelativePath,
+  loadAgentTasks,
+  loadCorpusRules,
+  loadFixtureDefinitions,
+  REPO_ROOT,
+  versionedPath,
+} from "./data.ts";
 import type { AgentTask } from "./task-types.ts";
 import { addError, containsProposalIdLiteral, type MutableValidation } from "./validation-types.ts";
 
-const AGENTS_FILE = "benchmarks/v0.1/agents/tasks.json";
+const AGENTS_FILE = benchmarkDataRelativePath("agents", "tasks.json");
 const EXPECTED_RULES: Readonly<Record<string, readonly string[]>> = {
   "1:es": ["REG-FAC-001", "REG-FAC-002"],
   "1:en-US": ["REG-BIL-001", "REG-BIL-002"],
@@ -139,15 +146,15 @@ function checkTaskFixtureAndCriteria(input: {
 
 function checkFixtureFiles(errors: MutableValidation): void {
   for (const project of ["billing", "discounts", "returns"]) {
-    const root = join("benchmarks", "v0.1", "agents", "fixtures", "projects", project);
+    const root = versionedPath("agents", "fixtures", "projects", project);
     for (const file of ["package.json", "src", "test", "README.md"]) {
-      if (!existsSync(join(REPO_ROOT, root, file))) {
+      if (!existsSync(join(root, file))) {
         addError(errors, AGENTS_FILE, project, `missing project fixture path ${file}`);
       }
     }
   }
   for (const checker of ["pair-01-billing.mjs", "pair-02-discounts.mjs", "pair-03-returns.mjs"]) {
-    if (!existsSync(join(REPO_ROOT, "benchmarks", "v0.1", "agents", "fixtures", "checks", checker))) {
+    if (!existsSync(versionedPath("agents", "fixtures", "checks", checker))) {
       addError(errors, AGENTS_FILE, "checks", `missing hidden checker ${checker}`);
     }
   }

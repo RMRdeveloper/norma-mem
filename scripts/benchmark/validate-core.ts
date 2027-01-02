@@ -1,7 +1,15 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 
-import { benchmarkDataPath, loadLexicalSpec, loadLexicalVectors, loadManifestSchema, REPO_ROOT } from "./data.ts";
+import {
+  BENCHMARK_VERSION,
+  benchmarkDataPath,
+  benchmarkDataRelativePath,
+  loadLexicalSpec,
+  loadLexicalVectors,
+  loadManifestSchema,
+  REPO_ROOT,
+} from "./data.ts";
 import {
   DEFAULT_LEXICAL_CONSTANTS,
   buildStopwordSet,
@@ -15,9 +23,9 @@ import { generateManifestSchemaJson, runManifestSchema } from "./manifest-schema
 import type { LexicalVector } from "./types.ts";
 import { addError, isHex64, isRecord, isStringArray, type MutableValidation } from "./validation-types.ts";
 
-const SPEC_FILE = "benchmarks/v0.1/search/lexical-spec.json";
-const VECTORS_FILE = "benchmarks/v0.1/search/lexical-vectors.json";
-const SCHEMA_FILE = "benchmarks/v0.1/manifest.schema.json";
+const SPEC_FILE = benchmarkDataRelativePath("search", "lexical-spec.json");
+const VECTORS_FILE = benchmarkDataRelativePath("search", "lexical-vectors.json");
+const SCHEMA_FILE = benchmarkDataRelativePath("manifest.schema.json");
 const EXPECTED_SOURCE_HASHES: Readonly<Record<string, string>> = {
   "src/core/text.ts": "d92aa86e1e0f1d8ffe04fc02b97df78c98b70a5441a89eb24277c502b9aa65ca",
   "src/core/stopwords.ts": "be15a5ab758a6d8473c9227350e94ce4800c3453a86d62a680826b421c1a3e7b",
@@ -188,7 +196,7 @@ export function sampleValidManifest(): Record<string, unknown> {
   return {
     schema_version: 1,
     run_id: "dev-search-sample",
-    eval_version: "v0.1",
+    eval_version: BENCHMARK_VERSION,
     block: "search",
     mode: "full",
     evidence_eligible: false,

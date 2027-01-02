@@ -1,9 +1,10 @@
+import { benchmarkDataRelativePath } from "./data.ts";
 import type { FixtureCatalogs } from "./fixture-actions.ts";
 import { isProposalAction } from "./fixture-actions.ts";
 import type { FixtureAction, FixtureDefinition } from "./types.ts";
 import { addError, type MutableValidation } from "./validation-types.ts";
 
-const FIXTURES_FILE = "benchmarks/v0.1/fixtures/definitions.json";
+const FIXTURES_FILE = benchmarkDataRelativePath("fixtures", "definitions.json");
 const RULE_ID_PATTERN = /^[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+$/u;
 
 interface ProposalState {

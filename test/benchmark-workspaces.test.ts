@@ -179,7 +179,7 @@ test("snapshot validation rejects dirty/commit mismatch, bad commit format and d
       schema_version: 1,
       snapshot_id: "snap-test",
       created_at: "2027-01-01T00:00:00.000Z",
-      eval_version: "v0.1",
+      eval_version: "v0.2",
       package_version: "0.1.1",
       git_commit: "a".repeat(40),
       git_tree: "c".repeat(40),

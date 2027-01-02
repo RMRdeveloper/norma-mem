@@ -1,3 +1,4 @@
+import { BENCHMARK_VERSION } from "./data.ts";
 import { usageError } from "./errors.ts";
 
 export type FlagValue = string | true;
@@ -7,7 +8,7 @@ export interface ParsedArgs {
 }
 
 export const USAGE = [
-  "Norma benchmark harness v0.1",
+  `Norma benchmark harness ${BENCHMARK_VERSION}`,
   "",
   "Uso:",
   "  node scripts/benchmark.mjs validate-data [--block <search|integrity|agents|mcp-tools|proposal-language|fluency|all>] [--json]",

@@ -1,8 +1,8 @@
-import { loadLatencyRules } from "./data.ts";
+import { benchmarkDataRelativePath, loadLatencyRules } from "./data.ts";
 import type { LatencyRule } from "./types.ts";
 import { addError, isStringArray, type MutableValidation } from "./validation-types.ts";
 
-const LATENCY_FILE = "benchmarks/v0.1/search/latency_rules.json";
+const LATENCY_FILE = benchmarkDataRelativePath("search", "latency_rules.json");
 
 function validateLatencyRule(rule: LatencyRule, index: number, errors: MutableValidation): void {
   const base = `[${String(index)}]`;

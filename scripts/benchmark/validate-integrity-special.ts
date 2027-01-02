@@ -1,9 +1,10 @@
+import { benchmarkDataRelativePath } from "./data.ts";
 import type { FixtureDefinition, IntegrityCase } from "./types.ts";
 import { fixtureActionRefs, fixtureRuleIds } from "./validate-fixtures.ts";
 import { checkUnreadableCase } from "./validate-integrity-helpers.ts";
 import { addError, type MutableValidation } from "./validation-types.ts";
 
-const CASES_FILE = "benchmarks/v0.1/integrity/cases.json";
+const CASES_FILE = benchmarkDataRelativePath("integrity", "cases.json");
 const REF_ACTION_KEYS = new Set(["rev", "first", "stale", "second", "a", "b"]);
 const REF_RULE_KEYS = new Set(["rule_id", "existing_rule_id"]);
 const REF_META_KEYS = new Set(["expected_reason", "base_version", "current_version"]);

@@ -68,7 +68,7 @@ function writeSnapshotFixture(input: SnapshotFixtureInput): PhysicalSnapshot {
     schema_version: 1,
     snapshot_id: input.snapshotId,
     created_at: "2027-01-01T00:00:00.000Z",
-    eval_version: "v0.1",
+    eval_version: "v0.2",
     package_version: "0.1.1",
     git_commit: git.commit,
     git_tree: git.tree,
@@ -163,7 +163,7 @@ function manifestCommonFields(input: {
   return {
     schema_version: 1,
     run_id: input.runId,
-    eval_version: "v0.1",
+    eval_version: "v0.2",
     block: input.block,
     mode: "full",
     evidence_eligible: !dev,

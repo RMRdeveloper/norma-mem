@@ -1,4 +1,4 @@
-import { loadCorpusRules, loadFixtureDefinitions, loadLatencyRules } from "./data.ts";
+import { benchmarkDataRelativePath, loadCorpusRules, loadFixtureDefinitions, loadLatencyRules } from "./data.ts";
 import { isProposalAction } from "./fixture-actions.ts";
 import type { FixtureCatalogs } from "./fixture-actions.ts";
 import { validateFixtureDeclaration } from "./fixture-declaration.ts";
@@ -6,7 +6,7 @@ import type { CorpusRule, FixtureDefinition, LatencyRule } from "./types.ts";
 import { validateFixtureSimulation } from "./validate-fixtures-sim.ts";
 import { addError, containsProposalIdLiteral, isStringArray, type MutableValidation } from "./validation-types.ts";
 
-const FIXTURES_FILE = "benchmarks/v0.1/fixtures/definitions.json";
+const FIXTURES_FILE = benchmarkDataRelativePath("fixtures", "definitions.json");
 
 export function fixtureActionRefs(fixture: FixtureDefinition): ReadonlySet<string> {
   return new Set(fixture.actions.filter((action) => isProposalAction(action)).map((action) => action.ref));

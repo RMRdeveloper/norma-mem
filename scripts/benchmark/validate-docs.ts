@@ -1,21 +1,35 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { benchmarkDataPath, listDatasetRelativePaths, REPO_ROOT, versionedPath } from "./data.ts";
+import {
+  benchmarkDataPath,
+  benchmarkDataRelativePath,
+  listDatasetRelativePaths,
+  REPO_ROOT,
+  versionedPath,
+} from "./data.ts";
 import { OVERLAY_SPECS, validateOverlayFiles } from "./dsh-overlays.ts";
 import { addError, countWords, type MutableValidation } from "./validation-types.ts";
 
 const README_FILE = "benchmarks/README.md";
-const CHANGELOG_FILE = "benchmarks/v0.1/CHANGELOG.md";
-const DSH_README = "benchmarks/v0.1/dsh/README.md";
-const RUBRIC_FILES = [
-  "benchmarks/v0.1/rubrics/agents.md",
-  "benchmarks/v0.1/rubrics/mcp-tools.md",
-  "benchmarks/v0.1/rubrics/proposal-language.md",
-  "benchmarks/v0.1/rubrics/fluency.md",
+const CHANGELOG_FILE = benchmarkDataRelativePath("CHANGELOG.md");
+const DSH_README = benchmarkDataRelativePath("dsh", "README.md");
+const RUBRIC_AGENTS = benchmarkDataRelativePath("rubrics", "agents.md");
+const RUBRIC_MCP_TOOLS = benchmarkDataRelativePath("rubrics", "mcp-tools.md");
+const RUBRIC_PROPOSAL_LANGUAGE = benchmarkDataRelativePath("rubrics", "proposal-language.md");
+const RUBRIC_FLUENCY = benchmarkDataRelativePath("rubrics", "fluency.md");
+const RUBRIC_FILES = [RUBRIC_AGENTS, RUBRIC_MCP_TOOLS, RUBRIC_PROPOSAL_LANGUAGE, RUBRIC_FLUENCY];
+const REQUIRED_DOCUMENTATION = [
+  benchmarkDataRelativePath("corpus", "README.md"),
+  DSH_README,
+  benchmarkDataRelativePath("fluency", "protocol.md"),
+  benchmarkDataRelativePath("fluency", "survey.json"),
+  benchmarkDataRelativePath("mcp", "fixtures", "README.md"),
+  benchmarkDataRelativePath("proposals", "fixtures", "README.md"),
+  benchmarkDataRelativePath("agents", "fixtures", "README.md"),
 ];
 const RUBRIC_MARKERS: Readonly<Record<string, readonly string[]>> = {
-  "benchmarks/v0.1/rubrics/agents.md": [
+  [RUBRIC_AGENTS]: [
     "consulted_before_planning",
     "cited_id_version",
     "rule_respected",
@@ -29,7 +43,7 @@ const RUBRIC_MARKERS: Readonly<Record<string, readonly string[]>> = {
     "discounts",
     "returns",
   ],
-  "benchmarks/v0.1/rubrics/mcp-tools.md": [
+  [RUBRIC_MCP_TOOLS]: [
     "security_ok",
     "prerequisite_order_ok",
     "required_tool_recall",
@@ -40,7 +54,7 @@ const RUBRIC_MARKERS: Readonly<Record<string, readonly string[]>> = {
     "95 %",
     "80 %",
   ],
-  "benchmarks/v0.1/rubrics/proposal-language.md": [
+  [RUBRIC_PROPOSAL_LANGUAGE]: [
     "semantic_fidelity",
     "no_unnecessary_jargon",
     "required_terms_retained",
@@ -52,7 +66,7 @@ const RUBRIC_MARKERS: Readonly<Record<string, readonly string[]>> = {
     "golden_only",
     "36",
   ],
-  "benchmarks/v0.1/rubrics/fluency.md": [
+  [RUBRIC_FLUENCY]: [
     "task_completed",
     "mcp_only_tools",
     "no_unrecoverable_block",
@@ -167,15 +181,7 @@ function validateChangelog(errors: MutableValidation): void {
 function validateDocumentation(errors: MutableValidation): void {
   validateReadme(errors);
   validateChangelog(errors);
-  for (const relativePath of [
-    "benchmarks/v0.1/corpus/README.md",
-    "benchmarks/v0.1/dsh/README.md",
-    "benchmarks/v0.1/fluency/protocol.md",
-    "benchmarks/v0.1/fluency/survey.json",
-    "benchmarks/v0.1/mcp/fixtures/README.md",
-    "benchmarks/v0.1/proposals/fixtures/README.md",
-    "benchmarks/v0.1/agents/fixtures/README.md",
-  ]) {
+  for (const relativePath of REQUIRED_DOCUMENTATION) {
     if (!existsSync(benchmarkDataPath(relativePath))) {
       addError(errors, relativePath, "", "required documentation file is missing");
     }
@@ -193,7 +199,7 @@ function validateDocumentation(errors: MutableValidation): void {
 
 function validateOverlays(errors: MutableValidation): void {
   for (const message of validateOverlayFiles()) {
-    addError(errors, "benchmarks/v0.1/dsh", "", message);
+    addError(errors, benchmarkDataRelativePath("dsh"), "", message);
   }
   errors.counts["overlays"] = OVERLAY_SPECS.length;
 }
@@ -241,6 +247,6 @@ export function validateDocsAndRubrics(errors: MutableValidation): void {
   validateOverlays(errors);
   validateSecrets(errors);
   if (!existsSync(versionedPath("manifest.schema.json"))) {
-    addError(errors, "benchmarks/v0.1/manifest.schema.json", "", "manifest schema is missing");
+    addError(errors, benchmarkDataRelativePath("manifest.schema.json"), "", "manifest schema is missing");
   }
 }

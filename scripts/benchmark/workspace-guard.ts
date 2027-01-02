@@ -3,7 +3,7 @@ import { existsSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 
-import { REPO_ROOT } from "./data.ts";
+import { BENCHMARK_DATA_DIR, benchmarkDataRelativePath, REPO_ROOT } from "./data.ts";
 import { environmentError } from "./errors.ts";
 
 export interface GuardedWorkspaceInfo {
@@ -112,12 +112,12 @@ function findWorkspaceRootFrom(start: string): string | null {
 
 function assertRepositoryIsolation(workspaceReal: string, repoReal: string, tmpRootReal: string): void {
   const runsReal = realpathLoose(join(repoReal, "benchmarks", "runs"));
-  const dataReal = realpathLoose(join(repoReal, "benchmarks", "v0.1"));
+  const dataReal = realpathLoose(join(repoReal, BENCHMARK_DATA_DIR));
   if (isInsideOrEqual(workspaceReal, runsReal)) {
     guardFailure("inside_benchmarks_runs", "workspace", "benchmarks/runs");
   }
   if (isInsideOrEqual(workspaceReal, dataReal)) {
-    guardFailure("inside_benchmarks_v01", "workspace", "benchmarks/v0.1");
+    guardFailure("inside_benchmarks_data", "workspace", benchmarkDataRelativePath());
   }
   if (isInsideOrEqual(workspaceReal, repoReal)) {
     guardFailure("inside_repo", "workspace", toPosix(relative(repoReal, workspaceReal)) || ".");

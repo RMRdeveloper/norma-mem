@@ -1,7 +1,7 @@
 import os from "node:os";
 import { join } from "node:path";
 
-import { REPO_ROOT } from "./data.ts";
+import { BENCHMARK_VERSION, benchmarkDataRelativePath, REPO_ROOT } from "./data.ts";
 import { environmentError } from "./errors.ts";
 import { movePath, sha256File, writeJsonFile, writeTextFile } from "./files.ts";
 import { runManifestSchema, type RunManifest } from "./manifest-schema.ts";
@@ -10,7 +10,7 @@ import type { DeterministicRunOptions, RunExecution } from "./run-deterministic-
 import { computeDatasetHashes, computeHarnessHashes, gitCommitAndTree } from "./snapshots.ts";
 import type { OverlayEntry } from "./types.ts";
 
-export const PROPOSAL_RUBRIC = "benchmarks/v0.1/rubrics/proposal-language.md";
+export const PROPOSAL_RUBRIC = benchmarkDataRelativePath("rubrics", "proposal-language.md");
 
 export interface ManifestInput {
   readonly options: DeterministicRunOptions;
@@ -36,7 +36,7 @@ function manifestRuntime(input: ManifestInput, git: ReturnType<typeof gitCommitA
   return {
     schema_version: 1,
     run_id: input.runId,
-    eval_version: "v0.1",
+    eval_version: BENCHMARK_VERSION,
     block: input.options.block,
     mode: input.mode,
     evidence_eligible: input.evidenceEligible,

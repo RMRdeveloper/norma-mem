@@ -1,8 +1,8 @@
-import { loadGoldenSet } from "./data.ts";
+import { benchmarkDataRelativePath, loadGoldenSet } from "./data.ts";
 import type { GoldenSample, GoldenSet } from "./task-types.ts";
 import { addError, normalizeForCheck, type MutableValidation } from "./validation-types.ts";
 
-const GOLDEN_FILE = "benchmarks/v0.1/proposals/golden_set.json";
+const GOLDEN_FILE = benchmarkDataRelativePath("proposals", "golden_set.json");
 const AMBIGUOUS_TERMS = {
   es: [
     "cliente",

@@ -1,4 +1,4 @@
-import { loadCorpusRules, loadFixtureDefinitions, loadIntegrityCases } from "./data.ts";
+import { benchmarkDataRelativePath, loadCorpusRules, loadFixtureDefinitions, loadIntegrityCases } from "./data.ts";
 import { extractRefTemplateNames } from "./integrity-refs.ts";
 import type { IntegrityCase, IntegrityIssueExpectation, IntegrityOperation } from "./types.ts";
 import { fixtureActionRefs } from "./validate-fixtures.ts";
@@ -6,7 +6,7 @@ import { collectProposalIdFields } from "./validate-integrity-helpers.ts";
 import { checkSpecialCases, validateCaseRefs, type CaseRefContext } from "./validate-integrity-special.ts";
 import { addError, isStringArray, type MutableValidation } from "./validation-types.ts";
 
-const CASES_FILE = "benchmarks/v0.1/integrity/cases.json";
+const CASES_FILE = benchmarkDataRelativePath("integrity", "cases.json");
 const STANDARD_KINDS = new Set([
   "altered_rule",
   "ledger_delete_first",

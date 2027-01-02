@@ -1,6 +1,8 @@
-# Benchmarks y evaluaciones de Norma — F12 v0.1
+# Benchmarks y evaluaciones de Norma — F12 v0.2
 
 Este directorio contiene la preparación reproducible de F12 (M5) descrita en [docs/13-benchmarks-y-evaluaciones.md](../docs/13-benchmarks-y-evaluaciones.md) y [docs/08-roadmap-y-validacion.md](../docs/08-roadmap-y-validacion.md) §2. **La preparación no ha ejecutado bloques DSH de evaluación, modelos, holdout ni el golden set contra el detector.** Las únicas corridas de validación son dry-runs `--dev` sobre el binario de desarrollo con `evidence_eligible:false`, fuera de `benchmarks/runs/`.
+
+**Versión activa:** `v0.2` (2027-01-02), con datos en `benchmarks/v0.2/` y `eval_version: "v0.2"` en manifiestos de snapshot y corrida; `benchmarks/v0.1/` se conserva intacta como versión histórica y su NO-GO no se recalifica. El alcance y los hashes del cambio están en [v0.2/CHANGELOG.md](v0.2/CHANGELOG.md).
 
 ## Estructura y equivalencias de nombres
 
@@ -8,7 +10,8 @@ Este directorio contiene la preparación reproducible de F12 (M5) descrita en [d
 benchmarks/
 ├── README.md                         # este documento: comandos, contratos, bloques y límites
 ├── runs/                             # ignorado por git; snapshots y resultados inmutables
-└── v0.1/
+├── v0.1/                             # versión histórica intacta; su NO-GO no se recalifica
+└── v0.2/                             # versión activa (2027-01-02)
     ├── CHANGELOG.md                  # versión, decisiones y tabla reutilizado/reescrito/nuevo con SHA-256
     ├── manifest.schema.json          # esquema JSON derivado de zod (manifest-schema.ts)
     ├── fixtures/definitions.json     # fixtures versionados y refs lógicas
@@ -23,7 +26,7 @@ benchmarks/
     └── dsh/README.md, *.cordis.yml   # 10 overlays (4 agente + 6 MCP-only)
 ```
 
-`docs/13` §4 lista las tareas de agentes en Markdown y las de MCP, propuestas y fluidez en JSON/Markdown; aquí todas las tareas se guardan en JSON legible por máquina (`agents/tasks.json`, `mcp/tasks.json`, `proposals/tasks.json`, `fluency/tasks.json`, con el protocolo en `fluency/protocol.md`) y las rúbricas se separan en `rubrics/`. Es una equivalencia documentada de nombres, no un cambio de bloques ni de gates. Los artefactos runtime (`manifest.json`, `results.json`, `report.md`, `fixture-resolved.json`, `rubric_scores.json`, `transcripts/`, `surveys/<variante>/survey.json` para fluidez) viven siempre en `<runs-dir>/<run-id>/`, nunca en `benchmarks/v0.1/`.
+`docs/13` §4 lista las tareas de agentes en Markdown y las de MCP, propuestas y fluidez en JSON/Markdown; aquí todas las tareas se guardan en JSON legible por máquina (`agents/tasks.json`, `mcp/tasks.json`, `proposals/tasks.json`, `fluency/tasks.json`, con el protocolo en `fluency/protocol.md`) y las rúbricas se separan en `rubrics/`. Es una equivalencia documentada de nombres, no un cambio de bloques ni de gates. Los artefactos runtime (`manifest.json`, `results.json`, `report.md`, `fixture-resolved.json`, `rubric_scores.json`, `transcripts/`, `surveys/<variante>/survey.json` para fluidez) viven siempre en `<runs-dir>/<run-id>/`, nunca en `benchmarks/v0.2/`.
 
 ## Arnés y comandos
 
@@ -112,8 +115,8 @@ Exige árbol limpio (`git status --porcelain` vacío), `HEAD == --commit`, binar
 ## Manifiestos, aislamiento y preflight
 
 - `manifest.schema.json` se genera con `z.toJSONSchema(runManifestBaseSchema)` y se valida con el mismo zod que usan `run`/`finalize-dsh`; no se usa `ajv` ni dependencias nuevas. El manifiesto de corrida incluye `schema_version`, `run_id`, `eval_version`, `block`, `mode`, `evidence_eligible`, `dev`, `dataset_split`, `simulated_user` obligatorio (`true` en `mcp-tools`, `fluency` y `proposal-language` modo full; `false` en `golden_only`, deterministas y agentes), fechas, operador, snapshot/commit/árbol, `git_dirty` real, binario, `dataset_sha256` como mapa completo idéntico al maestro, `rubric_sha256`, `harness_sha256`, `overlays` ordenados con roles `mcp`/`config`/`model` (el primario MCP también en `overlay_id`/`patch_sha256`), `seed`, `repetitions`, `result_files`, `report_path`, `limitations`, `status`, `error`, `models`, `dsh`, `gate`, `counts` y campos DSH (`dsh_version`, `dsh_profile`, `overlay_id`, `patch_sha256`, `session_ids`, `locale`, `model`, `prompts_sha256`, `instructions_sha256`, `exposed_tools`, `sanitization` con `files` y `compressed`, `rubric_scores_file`, `rubric_scores_sha256`, `fixture_resolved`, `prepared_tasks`, `survey_sha256` para fluidez). El modo piloto DSH `dev:true` exige `binary_source:"snapshot"`, `dataset_split:"dev"`, `snapshot_id` y `evidence_eligible:false`; los bloques deterministas `--dev` mantienen `binary_source:"dev"` y `search` `dataset_split:"dev"`.
-- **Preflight de raíz (`workspace-guard.ts`)** antes de cada invocación de Norma (CLI, MCP, semilla, golden, tests, dry-runs): resuelve `realpath` de workspace, repo (`git rev-parse --show-toplevel`) y `os.tmpdir()/norma-eval`; rechaza workspace dentro del repo, de `benchmarks/runs/` o de `benchmarks/v0.1/`; exige estar estrictamente dentro de `os.tmpdir()/norma-eval`; para fixture sin `norma/` recorre todos los ancestros y exige que ninguno tenga `norma/config.json`; para fixture inicializado exige que `findWorkspaceRoot(cwd)` sea exactamente `expectedRoot` (la madre en multi-repo, con cwd en repo hijo). Cualquier fallo produce exit 3 con `workspace_guard_failure` y no ejecuta el comando. Entorno hijo controlado sin `NORMA_*`/`NODE_*` (solo se admite `NORMA_TEST_FAULT=decision:after-rule|decision:after-ledger`), `TZ=UTC` y `PATH` mínimo.
-- **Límites de datos:** durante la preparación no se ejecuta holdout ni golden oficial; los dry-runs `--dev` escriben en un `--runs-dir` temporal fuera del repo y no son evidencia M5. Ningún fixture o resultado se archiva en `benchmarks/v0.1/`. `benchmarks/runs/` está ignorado por git (ver `.gitignore`).
+- **Preflight de raíz (`workspace-guard.ts`)** antes de cada invocación de Norma (CLI, MCP, semilla, golden, tests, dry-runs): resuelve `realpath` de workspace, repo (`git rev-parse --show-toplevel`) y `os.tmpdir()/norma-eval`; rechaza workspace dentro del repo, de `benchmarks/runs/` o de `benchmarks/v0.2/`; exige estar estrictamente dentro de `os.tmpdir()/norma-eval`; para fixture sin `norma/` recorre todos los ancestros y exige que ninguno tenga `norma/config.json`; para fixture inicializado exige que `findWorkspaceRoot(cwd)` sea exactamente `expectedRoot` (la madre en multi-repo, con cwd en repo hijo). Cualquier fallo produce exit 3 con `workspace_guard_failure` y no ejecuta el comando. Entorno hijo controlado sin `NORMA_*`/`NODE_*` (solo se admite `NORMA_TEST_FAULT=decision:after-rule|decision:after-ledger`), `TZ=UTC` y `PATH` mínimo.
+- **Límites de datos:** durante la preparación no se ejecuta holdout ni golden oficial; los dry-runs `--dev` escriben en un `--runs-dir` temporal fuera del repo y no son evidencia M5. Ningún fixture o resultado se archiva en `benchmarks/v0.2/`. `benchmarks/runs/` está ignorado por git (ver `.gitignore`).
 - **Decisiones abiertas (no bloquean la preparación):** modelos débiles/hardware, modelo del equipo, host DSH y resolución de `norma`/`norma.exe` en `PATH`, publicación de `v0.1.1` para M5, ratificación de umbrales operativos y firma Windows/F11 en espera.
 
 ## Validación local de la preparación
@@ -126,7 +129,7 @@ node --test "test/benchmark-*.test.ts"
 npm run check
 ```
 
-Los dry-runs `--dev` usan `dist/norma.cjs` con `--binary` omitido y registran `evidence_eligible:false`; no son resultados F12. La historia de autoría, reutilización/reescritura y hashes previos/finales está en [CHANGELOG.md](v0.1/CHANGELOG.md).
+Los dry-runs `--dev` usan `dist/norma.cjs` con `--binary` omitido y registran `evidence_eligible:false`; no son resultados F12. La historia de v0.2 y sus hashes está en [v0.2/CHANGELOG.md](v0.2/CHANGELOG.md); la de v0.1 permanece en [v0.1/CHANGELOG.md](v0.1/CHANGELOG.md).
 
 Los dry-runs `--dev` y el resto de comandos que generan manifiesto exigen árbol git limpio porque `git_dirty` ya no se fija a `false`: si hay cambios sin commitear, fallan con exit 3 (`manifest_dirty_tree`) en lugar de registrar un manifiesto engañoso. Ejecútalos después de commitear los cambios.
 

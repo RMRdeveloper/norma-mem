@@ -3,12 +3,20 @@ import { join } from "node:path";
 
 import { parse as parseYaml } from "yaml";
 
-import { loadCorpusRules, loadLatencyRules, loadLexicalSpec, versionedPath } from "./data.ts";
+import {
+  BENCHMARK_VERSION,
+  benchmarkDataRelativePath,
+  loadCorpusRules,
+  loadLatencyRules,
+  loadLexicalSpec,
+  versionedPath,
+} from "./data.ts";
 import { buildStopwordSet, specConstants, tokenize } from "./lint-lexical.ts";
 import type { CorpusRule, LatencyRule } from "./types.ts";
 import { addError, countWords, normalizeForCheck, type MutableValidation } from "./validation-types.ts";
 
-const CORPUS_FILE = "benchmarks/v0.1/corpus/rules";
+const CORPUS_FILE = benchmarkDataRelativePath("corpus", "rules");
+const CORPUS_README = benchmarkDataRelativePath("corpus", "README.md");
 const ALLOWED_FRONTMATTER_KEYS = new Set([
   "id",
   "title",
@@ -129,7 +137,12 @@ function checkRuleRelation(input: {
     addError(errors, ruleFile(rule.id), "relations", `unsupported relation type ${relation.type}`);
   }
   if (relation.type === "supersedes") {
-    addError(errors, ruleFile(rule.id), "relations", "supersedes requires a deprecated target and is not used in v0.1");
+    addError(
+      errors,
+      ruleFile(rule.id),
+      "relations",
+      `supersedes requires a deprecated target and is not used in ${BENCHMARK_VERSION}`,
+    );
   }
   if (relation.target === rule.id) {
     addError(errors, ruleFile(rule.id), "relations", "self-referencing relation");
@@ -208,7 +221,7 @@ export function validateCorpusRules(errors: MutableValidation): readonly CorpusR
     validateRuleFields(rule, errors);
   }
   if (!existsSync(versionedPath("corpus", "README.md"))) {
-    addError(errors, "benchmarks/v0.1/corpus/README.md", "", "corpus README is missing");
+    addError(errors, CORPUS_README, "", "corpus README is missing");
   }
   validateRelations(rules, errors);
   return rules;
@@ -254,7 +267,7 @@ export function validateCorpusThemesAndLabels(rules: readonly CorpusRule[], erro
       if (enIds !== undefined) {
         addError(
           errors,
-          "benchmarks/v0.1/corpus/rules",
+          CORPUS_FILE,
           label,
           `tags/scope token overlap across languages: ${token} (${esIds.join(",")} vs ${enIds.join(",")})`,
         );

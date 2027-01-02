@@ -1,7 +1,7 @@
 import os from "node:os";
 import { basename, relative, resolve } from "node:path";
 
-import { REPO_ROOT } from "./data.ts";
+import { BENCHMARK_VERSION, REPO_ROOT } from "./data.ts";
 import { overlayEntries } from "./dsh-overlays.ts";
 import { toPosix } from "./files.ts";
 import { masterManifestSchema, type MasterManifest } from "./manifest-schema.ts";
@@ -73,7 +73,7 @@ export function buildMasterManifest(input: MasterManifestInput): MasterManifest 
     schema_version: 1,
     snapshot_id: input.snapshotId,
     created_at: input.now.toISOString(),
-    eval_version: "v0.1",
+    eval_version: BENCHMARK_VERSION,
     package_version: "0.1.1",
     git_commit: input.commit,
     git_tree: input.tree,
