@@ -12,7 +12,7 @@ import { environmentError } from "./errors.ts";
 import { ensureDir, hashTree, randomSuffix, removePath, sha256Text } from "./files.ts";
 import type { FixtureCatalogs } from "./fixture-actions.ts";
 import { cloneResolvedFixture, materializeFixture } from "./fixtures.ts";
-import { readMasterManifest, verifySnapshot } from "./snapshots.ts";
+import { assertCleanSnapshotCheckout, verifySnapshot } from "./snapshots.ts";
 import type { ResolvedFixture } from "./types.ts";
 import { assertWorkspaceGuard, defaultTmpEvalRoot } from "./workspace-guard.ts";
 
@@ -179,8 +179,8 @@ export async function prepareDsh(options: PrepareDshOptions): Promise<PrepareDsh
   }
   const model = parseModelsFile(options.modelsFile);
   const snapshotDir = locateSnapshot(runsDir, options.snapshotId);
-  verifySnapshot(snapshotDir);
-  const master = readMasterManifest(snapshotDir);
+  const master = verifySnapshot(snapshotDir);
+  assertCleanSnapshotCheckout(master);
   const binary = createSnapshotBinary(snapshotDir);
   const verifier = new BinaryVerifier();
   const catalogs: FixtureCatalogs = {

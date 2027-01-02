@@ -2,6 +2,7 @@ import { performance } from "node:perf_hooks";
 
 import { isBenchmarkError } from "./errors.ts";
 import { roundMs } from "./integrity-common.ts";
+import { resolveExpectedIssues } from "./integrity-refs.ts";
 import type { CaseAssertion, CaseContext, CommandRecord, IntegrityCaseResult } from "./integrity-types.ts";
 import type { IntegrityCase, ResolvedFixture } from "./types.ts";
 
@@ -36,6 +37,8 @@ export interface BuildCaseResultInput {
 
 export function buildCaseResult(ctx: CaseContext, input: BuildCaseResultInput): IntegrityCaseResult {
   const { caseDef, template, extra } = ctx;
+  const expectedErrors = resolveExpectedIssues(caseDef.expected.expected_errors, ctx.refs, caseDef.id);
+  const expectedWarnings = resolveExpectedIssues(caseDef.expected.expected_warnings, ctx.refs, caseDef.id);
   const actualErrors = (extra["actual_errors"] as IntegrityCaseResult["actual_errors"] | undefined) ?? [];
   const actualErrorsMcp = (extra["actual_errors_mcp"] as IntegrityCaseResult["actual_errors"] | undefined) ?? [];
   const actualWarnings = (extra["actual_warnings"] as IntegrityCaseResult["actual_warnings"] | undefined) ?? [];
@@ -47,10 +50,10 @@ export function buildCaseResult(ctx: CaseContext, input: BuildCaseResultInput): 
     kind: caseDef.kind,
     pass: ctx.assertions.length > 0 && ctx.assertions.every((assertion) => assertion.pass),
     interfaces: caseDef.interfaces,
-    expected_errors: caseDef.expected.expected_errors,
+    expected_errors: expectedErrors,
     actual_errors: actualErrors,
     actual_errors_mcp: actualErrorsMcp,
-    expected_warnings: caseDef.expected.expected_warnings,
+    expected_warnings: expectedWarnings,
     actual_warnings: actualWarnings,
     actual_stats: actualStats,
     workspace_sha256_before: primaryBefore,
@@ -87,15 +90,25 @@ export function errorCaseResult(input: ErrorCaseInput): IntegrityCaseResult {
   const message = input.error instanceof Error ? input.error.message : String(input.error);
   const details = isBenchmarkError(input.error) ? input.error.details : null;
   const exists = input.primary !== null;
+  const expectedErrors = resolveExpectedIssues(
+    input.caseDef.expected.expected_errors,
+    input.template.refs,
+    input.caseDef.id,
+  );
+  const expectedWarnings = resolveExpectedIssues(
+    input.caseDef.expected.expected_warnings,
+    input.template.refs,
+    input.caseDef.id,
+  );
   return {
     id: input.caseDef.id,
     kind: input.caseDef.kind,
     pass: false,
     interfaces: input.caseDef.interfaces,
-    expected_errors: input.caseDef.expected.expected_errors,
+    expected_errors: expectedErrors,
     actual_errors: [],
     actual_errors_mcp: [],
-    expected_warnings: input.caseDef.expected.expected_warnings,
+    expected_warnings: expectedWarnings,
     actual_warnings: [],
     actual_stats: null,
     workspace_sha256_before: input.template.initial_state_sha256,

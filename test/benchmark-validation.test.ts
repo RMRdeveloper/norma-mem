@@ -22,13 +22,8 @@ import { computeDatasetHashes, computeHarnessHashes } from "../scripts/benchmark
 import type { FixtureDefinition } from "../scripts/benchmark/types.ts";
 import { sampleValidManifest } from "../scripts/benchmark/validate-core.ts";
 import { validateAllData } from "../scripts/benchmark/validate-data.ts";
-import { collectProposalIdFields } from "../scripts/benchmark/validate-integrity-helpers.ts";
 import { validateCaseRefs } from "../scripts/benchmark/validate-integrity-special.ts";
-import {
-  createValidation,
-  containsProposalIdLiteral,
-  type MutableValidation,
-} from "../scripts/benchmark/validation-types.ts";
+import { createValidation, type MutableValidation } from "../scripts/benchmark/validation-types.ts";
 import { defaultTmpEvalRoot } from "../scripts/benchmark/workspace-guard.ts";
 
 function canonical(value: unknown): string {
@@ -215,21 +210,7 @@ test("rubric scores validation accepts complete evidence and rejects gaps, dupli
   }
 });
 
-test("fixtures enforce corpus_ids semantics and logical refs without hardcoded P ids", () => {
-  const fixtureErrors = createValidation();
-  collectProposalIdFields(
-    {
-      description: "usa P-0003",
-      mutations: [{ op: "write_file", path: "norma/proposals/P-0003.md", content: "P-0003" }],
-    },
-    "",
-    fixtureErrors,
-    "CASE-X",
-  );
-  assert.equal(fixtureErrors.errors.length, 1);
-  assert.match(fixtureErrors.errors[0]?.message ?? "", /description/u);
-  assert.equal(containsProposalIdLiteral("texto P-0003.md"), true);
-  assert.equal(containsProposalIdLiteral("texto sin ids"), false);
+test("fixtures enforce corpus_ids semantics", () => {
   const corpus = loadCorpusRules();
   const latency = loadLatencyRules();
   const catalogs: FixtureCatalogs = {

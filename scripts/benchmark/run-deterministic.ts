@@ -8,18 +8,16 @@ import { runIntegrityBlock } from "./integrity.ts";
 import type { RunManifest } from "./manifest-schema.ts";
 import {
   buildBinarySpec,
-  buildFailedManifest,
-  buildManifest,
   defaultRunId,
-  publishStaging,
   resolveExecution,
-  rubricHashesForMode,
   shapeBlockResult,
+  verifyOfficialExecutionState,
   type DeterministicBlockResult,
   type DeterministicRunOptions,
   type RunExecution,
 } from "./run-deterministic-support.ts";
 import { runGoldenOnly } from "./run-golden.ts";
+import { buildFailedManifest, buildManifest, publishStaging, rubricHashesForMode } from "./run-manifest.ts";
 import { runSearchBlock } from "./search-runner.ts";
 import { computeDatasetHashes, computeHarnessHashes } from "./snapshots.ts";
 
@@ -163,6 +161,7 @@ export async function runDeterministic(options: DeterministicRunOptions): Promis
     const beforeHarness = JSON.stringify(computeHarnessHashes());
     const blockResult = await executeBlock({ options, execution, runId });
     checkDatasetStable(beforeDataset, beforeHarness);
+    verifyOfficialExecutionState(execution);
     const manifest = buildCompletedManifest({ options, execution, runId, mode, blockResult, startedAt });
     publishStaging({ staging, runDir, manifest, results: blockResult });
     return { exitCode: manifest.gate.pass ? 0 : 1, runId, runDir, manifest, results: blockResult };

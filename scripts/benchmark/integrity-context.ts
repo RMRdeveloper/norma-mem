@@ -16,6 +16,7 @@ import {
   sortedIssueKeys,
 } from "./integrity-common.ts";
 import { parseFrontmatterObject, redactValue } from "./integrity-parse.ts";
+import { resolveExpectedIssues } from "./integrity-refs.ts";
 import type {
   CaseContext,
   CheckView,
@@ -127,22 +128,24 @@ export function compareCheckWithExpected(
   if (view === null) {
     return false;
   }
+  const expectedErrors = resolveExpectedIssues(expected.expected_errors, ctx.refs, ctx.caseDef.id);
+  const expectedWarnings = resolveExpectedIssues(expected.expected_warnings, ctx.refs, ctx.caseDef.id);
   const okMatch = view.ok === expected.check_ok;
-  const errorsMatch = sameIssues(view.errors, expected.expected_errors);
-  const warningsMatch = sameIssues(view.warnings, expected.expected_warnings);
+  const errorsMatch = sameIssues(view.errors, expectedErrors);
+  const warningsMatch = sameIssues(view.warnings, expectedWarnings);
   const statsMatch = sameStats(view.stats, expected.stats);
   addAssertion(ctx, `${label}_ok`, okMatch, `expected=${String(expected.check_ok)} actual=${String(view.ok)}`);
   addAssertion(
     ctx,
     `${label}_errors`,
     errorsMatch,
-    `expected=${JSON.stringify(sortedIssueKeys(expected.expected_errors))} actual=${JSON.stringify(sortedIssueKeys(view.errors))}`,
+    `expected=${JSON.stringify(sortedIssueKeys(expectedErrors))} actual=${JSON.stringify(sortedIssueKeys(view.errors))}`,
   );
   addAssertion(
     ctx,
     `${label}_warnings`,
     warningsMatch,
-    `expected=${JSON.stringify(sortedIssueKeys(expected.expected_warnings))} actual=${JSON.stringify(sortedIssueKeys(view.warnings))}`,
+    `expected=${JSON.stringify(sortedIssueKeys(expectedWarnings))} actual=${JSON.stringify(sortedIssueKeys(view.warnings))}`,
   );
   addAssertion(
     ctx,

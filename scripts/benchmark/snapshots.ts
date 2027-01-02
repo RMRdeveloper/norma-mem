@@ -39,6 +39,28 @@ export function gitCommitAndTree(repoRoot: string = REPO_ROOT): {
   return { commit, tree, dirty };
 }
 
+export function assertCleanSnapshotCheckout(
+  master: Pick<MasterManifest, "git_commit" | "git_tree">,
+  repoRoot: string = REPO_ROOT,
+): void {
+  const git = gitCommitAndTree(repoRoot);
+  if (git.dirty) {
+    throw environmentError("snapshot_tree_dirty", "Snapshot operations require a clean git working tree");
+  }
+  if (git.commit !== master.git_commit) {
+    throw environmentError(
+      "snapshot_commit_mismatch",
+      `HEAD ${git.commit} does not match snapshot commit ${master.git_commit}`,
+    );
+  }
+  if (git.tree !== master.git_tree) {
+    throw environmentError(
+      "snapshot_tree_mismatch",
+      `HEAD tree ${git.tree} does not match snapshot tree ${master.git_tree}`,
+    );
+  }
+}
+
 export function probeBinary(path: string): BinaryProbe {
   if (!existsSync(path)) {
     throw environmentError("binary_missing", `Binary not found: ${path}`);

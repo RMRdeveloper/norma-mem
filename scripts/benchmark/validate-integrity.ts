@@ -1,5 +1,6 @@
 import { loadCorpusRules, loadFixtureDefinitions, loadIntegrityCases } from "./data.ts";
 import type { IntegrityCase, IntegrityIssueExpectation, IntegrityOperation } from "./types.ts";
+import { fixtureActionRefs } from "./validate-fixtures.ts";
 import { collectProposalIdFields } from "./validate-integrity-helpers.ts";
 import { checkSpecialCases, validateCaseRefs, type CaseRefContext } from "./validate-integrity-special.ts";
 import { addError, isStringArray, type MutableValidation } from "./validation-types.ts";
@@ -105,6 +106,31 @@ function checkIssueList(input: {
   }
 }
 
+function checkExpectedRefs(input: {
+  readonly caseDef: IntegrityCase;
+  readonly definitions: ReturnType<typeof loadFixtureDefinitions>;
+  readonly errors: MutableValidation;
+}): void {
+  const fixture = input.definitions.find((candidate) => candidate.id === input.caseDef.fixture);
+  const actionRefs = fixture === undefined ? new Set<string>() : fixtureActionRefs(fixture);
+  for (const issue of [...input.caseDef.expected.expected_errors, ...input.caseDef.expected.expected_warnings]) {
+    if (issue.file === undefined) {
+      continue;
+    }
+    for (const match of issue.file.matchAll(/\{\{ref:([^}]+)\}\}/gu)) {
+      const name = match[1] ?? "";
+      if (!actionRefs.has(name)) {
+        addError(
+          input.errors,
+          CASES_FILE,
+          input.caseDef.id,
+          `expected issue file references unknown fixture action ref ${name}`,
+        );
+      }
+    }
+  }
+}
+
 function checkExpectedShape(caseDef: IntegrityCase, errors: MutableValidation): void {
   const expected = caseDef.expected;
   if (typeof expected.check_ok !== "boolean") {
@@ -205,6 +231,7 @@ export function validateIntegrityCases(errors: MutableValidation): readonly Inte
     checkCaseIdentity({ caseDef, seenIds: ids, fixtureIds, errors });
     checkMutations(caseDef, errors);
     checkExpectedShape(caseDef, errors);
+    checkExpectedRefs({ caseDef, definitions, errors });
     validateCaseRefs({ caseDef, errors, refContext });
     checkStandardOrRelation(caseDef, errors);
     collectProposalIdFields(caseDef, "", errors, caseDef.id);

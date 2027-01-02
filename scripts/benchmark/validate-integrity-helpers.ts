@@ -20,10 +20,10 @@ export function collectProposalIdFields(value: unknown, path: string, errors: Mu
   if (typeof value === "string") {
     if (/\bP-\d{4,}\b/u.test(value)) {
       const allowed =
-        /^(?:expected\.)?expected_errors\[\d+\]\.file$/u.test(path) ||
-        /^(?:expected\.)?expected_warnings\[\d+\]\.file$/u.test(path) ||
-        /^mutations\[\d+\]\.(path|content)$/u.test(path) ||
-        /^unreadable_files\[\d+\]$/u.test(path);
+        caseId === "INT-19" &&
+        (/^(?:expected\.)?expected_errors\[\d+\]\.file$/u.test(path) ||
+          /^mutations\[\d+\]\.(path|content)$/u.test(path) ||
+          /^unreadable_files\[\d+\]$/u.test(path));
       if (!allowed) {
         addError(errors, CASES_FILE, caseId, `literal P-XXXX id is forbidden at ${path}`);
       }

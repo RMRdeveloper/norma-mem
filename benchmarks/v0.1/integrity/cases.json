@@ -59,7 +59,7 @@
         },
         {
           "code": "propuesta_sin_decision",
-          "file": "norma/proposals/P-0001.md"
+          "file": "norma/proposals/{{ref:fac-1}}.md"
         }
       ],
       "expected_warnings": [],
@@ -231,7 +231,7 @@
       "expected_errors": [
         {
           "code": "propuesta_pendiente_obsoleta",
-          "file": "norma/proposals/P-0001.md"
+          "file": "norma/proposals/{{ref:stale}}.md"
         },
         {
           "code": "regla_sin_aprobacion",
@@ -266,7 +266,7 @@
       "expected_errors": [
         {
           "code": "propuesta_pendiente_obsoleta",
-          "file": "norma/proposals/P-0002.md"
+          "file": "norma/proposals/{{ref:stale}}.md"
         },
         {
           "code": "regla_ausente",
