@@ -71,6 +71,21 @@ Revisión de solo lectura de Change Reviewer sobre `ac8d31e..938e426` (1 High y 
 2. **Medium 2 (`artifact:` con ruta no canónica):** `rewriteEvidenceReference` normaliza la ruta completa tras `artifact:` antes de detectar `transcripts/`, por lo que `artifact:./transcripts/...` y `artifact:x/../transcripts/...` se reescriben al `.gz` archivado conservando el prefijo `artifact:transcripts/` y el fragmento; `resolveEvidence` ya los aceptaba. Pruebas unitarias en `test/benchmark-rubric-evidence.test.ts` y de finalización con traza >50 MiB y trazas in-place en `test/benchmark-finalize-artifact.test.ts`.
 3. **Medium 3 (notación científica JSON):** `COMMON_ENV_VALUE_PATTERN` acepta exponente (`-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?`), de modo que `MAX_TOKENS=1e+21` se trata como valor numérico común: solo se redacta su asignación `MAX_TOKENS=<env:MAX_TOKENS>` y `{"max_tokens":1e+21,"ok":true}` permanece como JSON válido. Pruebas en `test/benchmark-sanitize.test.ts` y `test/benchmark-transcripts.test.ts`.
 
+## Corrección de arnés C2 (Opción B): cadena de overlays MCP+config+model
+
+El paso 6 detectó el conflicto C2: `manifest.overlays` debía registrar la lista ordenada de todos los `--patch` aplicados (MCP de la tarea, `config-opencode-go` y `model-<id>`), pero `finalize-traceability.ts` y `manifest-parts.ts` rechazaban cualquier overlay ausente de `master-manifest.json` (inmutable, solo con los 10 MCP) y el arnés no leía `dsh-config.json`. Orchestrator decidió la **Opción B**: corregir el arnés antes de cualquier bloque oficial con modelos, sin tocar el snapshot existente ni su `master-manifest.json` ni su `dsh-config.json`, y sin ejecutar sesiones DSH, modelos, holdout, golden, smoke MCP ni bloques deterministas oficiales.
+
+Cambios de contrato aplicados:
+
+- **Esquema y lectura de `dsh-config.json`:** `scripts/benchmark/dsh-config-schema.ts` (nuevo) valida con zod el formato real conocido (`schema_version`, `snapshot_id`, `overlays` con rol `mcp`/`config`/`model`, `cadenas_de_overlays`, `modelos`, `archivos` con entradas de archivo o directorio y campos complementarios permitidos) y lo lee desde `<snapshot-dir>/dsh-config.json`. `scripts/benchmark/dsh-config.ts` (nuevo) resuelve la cadena del modelo seleccionado, exige que `config`/`model` estén registrados con rol, `overlay_id`, ruta y SHA-256 válidos, que el `model-<id>` corresponda al modelo declarado y que `archivos` sea coherente; verifica además el SHA-256 real del archivo dentro del directorio del snapshot.
+- **`prepare-dsh`:** `scripts/benchmark/dsh-prep.ts`, `dsh-prep-types.ts` y `dsh-prep-write.ts` leen el `dsh-config.json` del snapshot y emiten en `manifest.skeleton.json` la cadena ordenada aplicable a la corrida: overlays MCP usados por las tareas en su orden existente (MCP primario primero y conservado en `overlay_id`/`patch_sha256`), seguidos de `config-opencode-go` (rol `config`) y del `model-<id>` del `--models` seleccionado (rol `model`), sin incluir el modelo no elegido. Si falta `dsh-config.json` o la cadena del modelo no es válida, falla antes de publicar el run con exit 3 (`dsh_config_invalid`) y errores en `details`.
+- **`finalize-dsh`:** `scripts/benchmark/finalize-overlays.ts` (nuevo), `finalize-traceability.ts` y `finalize-support.ts` separan la validación de overlays de la trazabilidad de snapshot/binario. Los overlays MCP deben coincidir con `master-manifest.json` y con la matriz de tareas del bloque/split; los adicionales `config`/`model` solo se aceptan si existe `dsh-config.json` válido en el snapshot y coinciden en rol, `overlay_id`, ruta y SHA-256, en orden `MCP -> config -> model`, corresponden a `manifest.model`/`models` y tienen el hash real del archivo dentro del snapshot. Cualquier overlay ajeno, no registrado, desordenado, con rol/modelo incorrecto, con `dsh-config.json` ausente/inválido o con hash incorrecto falla con `finalize_hash_mismatch` exit 3 y los errores en `details`. Los manifiestos antiguos con solo overlays MCP siguen finalizando sin exigir `dsh-config.json` (compatibilidad). El maestro no se toca y sigue siendo la fuente de los 10 overlays MCP; `dsh-config.json` es la fuente complementaria de `config`/`model` y no altera `dataset_sha256`.
+- **Esquema del manifiesto:** `benchmarks/v0.1/manifest.schema.json` no cambia; `scripts/benchmark/manifest-parts.ts` ya admitía `role: "mcp" | "model" | "config"` en `overlayEntrySchema`, de modo que la paridad zod/JSON y `manifest_schema_parity` se mantienen sin tocar el esquema.
+- **Pruebas de regresión:** `test/benchmark-dsh-config.test.ts`, `test/benchmark-dsh-config-rejections.test.ts` y los ayudantes `test/benchmark-dsh-config-run.test.ts` / `test/benchmark-dsh-config-fixture.test.ts` cubren: cadena MCP+config+model finalizada con roles/orden/hashes y primario MCP; rechazo por SHA-256 registrado incorrecto y por archivo real manipulado; rechazo por overlay no registrado, extra ajeno, rol incorrecto, orden incorrecto, modelo no correspondiente, `models` incoherente, `dsh-config.json` ausente/inválido o con `snapshot_id` distinto; paridad de esquema y `validate-data`; compatibilidad de manifiestos solo-MCP sin `dsh-config.json`; y rechazo de `prepare-dsh` sin `dsh-config.json`. El fixture temporal de snapshot (`test/benchmark-finalize-fixtures.test.ts`) incluye ahora un `dsh-config.json` con dos modelos y sus overlays, mientras `test/benchmark-finalize-trace.test.ts` verifica que el esqueleto de `prepare-dsh` emite la cadena y excluye el modelo no elegido. El snapshot real y su `dsh-config.json` no se modificaron.
+- **Documentación:** `benchmarks/README.md` describe el contrato de `prepare-dsh`/`finalize-dsh`, la validación zod de `dsh-config.json`, la doble vía maestro/config y la compatibilidad solo-MCP.
+
+Esta corrección es un commit de arnés sobre `dde95f0`; como cambian hashes de datos documentales y de arnés respecto al snapshot existente `snap-dde95f0909f8-4df046ff`, cualquier bloque oficial posterior requiere un snapshot nuevo creado con el commit corregido (el snapshot anterior se conserva sin tocar). Los dry-runs `--dev` se ejecutan con `--runs-dir` temporal fuera del repo y `evidence_eligible:false`.
+
 ## Reutilizado (documentación de CUA Coder verificada)
 
 | Ruta                               | SHA-256 previo                                                     | SHA-256 final                                                      |
@@ -136,7 +151,7 @@ Revisión de solo lectura de Change Reviewer sobre `ac8d31e..938e426` (1 High y 
 | Ruta                   | SHA-256 previo                                                     | SHA-256 final                                                      |
 | ---------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------ |
 | `.gitignore`           | `f24f95c88861bb0d7dec403013e467d45637122025807e0b70e69dcf82ff3965` | `03698088d02942eeea67212c30c838746f95164cb3714b73403870c3d32774f9` |
-| `benchmarks/README.md` | `f55633cd6a646e8c81c0290d7cac2e582f56abed3662fb8eaed68b4926506e0c` | `3e71c80f910658cc0c303b33a684200e444a50de3fb7c2ed4262f0d4e68cdb97` |
+| `benchmarks/README.md` | `f55633cd6a646e8c81c0290d7cac2e582f56abed3662fb8eaed68b4926506e0c` | `40a2e3b280362318b5772782ee5ef171572ba5bb55d9d54730b191e0b547db23` |
 
 ## Nuevo (creado por el ejecutor en esta preparación)
 
@@ -191,10 +206,10 @@ Revisión de solo lectura de Change Reviewer sobre `ac8d31e..938e426` (1 High y 
 | `scripts/benchmark/dsh-overlays.ts`                                       | `—`            | `efe805bc966a2547ec3ff25481ac565b874b6fce7f5e078f093180f4d307fb31` |
 | `scripts/benchmark/dsh-prep-support.ts`                                   | `—`            | `f1099f1bd89a02c8ec1c9159d6e356af531643ea5ad41b730ad58982bbfd025e` |
 | `scripts/benchmark/dsh-prep-tasks.ts`                                     | `—`            | `cf9b814ac1f8d9312e61f33eac911d967ac6d974aaaab70da2ad538c72e72ece` |
-| `scripts/benchmark/dsh-prep-types.ts`                                     | `—`            | `bc0fe13eb7a9f70bae74c8cd56e7a0f3fec5bc15388fc06aac29e2799d7d0f30` |
-| `scripts/benchmark/dsh-prep-write.ts`                                     | `—`            | `289bb43b614fc1c1a38ba918dbe99cc2518e583104241d6b9724944bb95ff4c0` |
-| `scripts/benchmark/dsh-prep.ts`                                           | `—`            | `5ebe7c28398bc89114a047d4f5c8486902f1e7849bab026cefa4af35ee0164a2` |
-| `scripts/benchmark/finalize-support.ts`                                   | `—`            | `36b55677f1ac5aa5e1d8be90635f57a9f95d879dc440bb17d121ef4245a799f3` |
+| `scripts/benchmark/dsh-prep-types.ts`                                     | `—`            | `b3213b03fe55fe4ce07efaf27105d14748895d0eed3f8fa8ee7b1e715973031c` |
+| `scripts/benchmark/dsh-prep-write.ts`                                     | `—`            | `fac71620da72cde5a39854c8cd2e661753472d3e1d6e8cf01659bcffa972e025` |
+| `scripts/benchmark/dsh-prep.ts`                                           | `—`            | `35d3d559b055eed59b164c97b0b15d33a1ff727b4f0b670f7ab3f58a26592beb` |
+| `scripts/benchmark/finalize-support.ts`                                   | `—`            | `1f723d4c81ac5d867e116d7fa6d206f4bea77e6d21a0bd17a74495ad01693a18` |
 | `scripts/benchmark/finalize.ts`                                           | `—`            | `ab737ac187ad97c4cb9c21a1d2a3770adb281ecc74903445561670df53399576` |
 | `scripts/benchmark/fixture-actions.ts`                                    | `—`            | `7dab1ce87b757cbd8e779d083c8704613101b21473b8a4dcd3154e41ef53b789` |
 | `scripts/benchmark/fixture-declaration.ts`                                | `—`            | `c96e6bd07e42a6cef76fb50e354b322da693a1f5ce5eb1a7db62d3538fb20e74` |
@@ -263,12 +278,12 @@ Revisión de solo lectura de Change Reviewer sobre `ac8d31e..938e426` (1 High y 
 | `scripts/benchmark/validate-tasks-mcp.ts`                                 | `—`            | `38a7a0ea1d9205ff2b2385baf9bb42b20b4b12ccf7d9bf85a4fb515ce11543e3` |
 | `scripts/benchmark/validate-tasks-proposals.ts`                           | `—`            | `536a85ba075f5b9407523e42104bd1d3ff1c7988e71296de08ad53315ebeac4c` |
 | `scripts/benchmark/validation-types.ts`                                   | `—`            | `81901f0c6afba953098c60a8a6373693170b42f19e162c2ffd7ce21728f0afb6` |
-| `test/benchmark-finalize.test.ts`                                         | `—`            | `ee3562adf9e5700f41e7e75e123ff50c8cbc573a763307c493a36311392d62c8` |
+| `test/benchmark-finalize.test.ts`                                         | `—`            | `d356df155efeb9eef6a210d4b43e321b760ca61dc960427768bfbc243f831a35` |
 | `test/benchmark-lexical.test.ts`                                          | `—`            | `14af5be8dbb4b1d4d1a3b4f84e26a8ca973905d54dee898fba003665194e4255` |
 | `test/benchmark-runtime.test.ts`                                          | `—`            | `d31bc7227dc88e4eda5779ebd4d5cbaeaec253175f553b7af9ec037919f05744` |
 | `test/benchmark-validation.test.ts`                                       | `—`            | `19dce68aa230f2182d8c1c5abd0fcde505e1ac7d6bc3b31cbffdd96de204d239` |
 | `test/benchmark-workspaces.test.ts`                                       | `—`            | `4fdf5934ee68b651b29d950594acb759231055b83d6c2a8eca5cf48bd4023ae8` |
-| `scripts/benchmark/finalize-traceability.ts`                              | `—`            | `6e9136307c532b65de46936db86228231886f6efc33f899cecab79afee02fbeb` |
+| `scripts/benchmark/finalize-traceability.ts`                              | `—`            | `4f42f658a48906271deacf303963c63b05ce144f91c145f0d1f0ddc68c8e34cd` |
 | `scripts/benchmark/fluency-survey.ts`                                     | `—`            | `b318ae61c9af067b1d35004b39490c05899f531de6e2263800e3e80b1167985b` |
 | `scripts/benchmark/integrity-refs.ts`                                     | `—`            | `7e0e6e925b09207b406eb32f5bb73e070771a14ddb8bfbfecf740ab9b945255a` |
 | `scripts/benchmark/manifest-parts.ts`                                     | `—`            | `3102ff9d8c7db0c981ee29ebd0acb59c495ac13e1aed7723f806fd3a6cba20b8` |
@@ -277,9 +292,9 @@ Revisión de solo lectura de Change Reviewer sobre `ac8d31e..938e426` (1 High y 
 | `scripts/benchmark/task-matrix.ts`                                        | `—`            | `4b8866bb062873f5f5b1805b2e374e81c24a8433f2755943c05870b3ca0dc761` |
 | `test/benchmark-data-fixes.test.ts`                                       | `—`            | `a06a6d2e86f717164929bf8deb59005fec4be514f2cb7c89b8bae56de14b5b43` |
 | `test/benchmark-finalize-evidence.test.ts`                                | `—`            | `0844978fe3a69c1a77e6444387a92023f518e6300c3b6a89993740bfbf247389` |
-| `test/benchmark-finalize-fixtures.test.ts`                                | `—`            | `470f2669fe675732e857c43c00675dba24ed6cc1e03dbbb9d18a594a23247364` |
+| `test/benchmark-finalize-fixtures.test.ts`                                | `—`            | `1cc8f6c70c623b9acab41d768461f2d008413306d687a384b240f6e3ce2e401b` |
 | `test/benchmark-finalize-fluency.test.ts`                                 | `—`            | `3b1c7759b700706aac0ac3104b65296ba5c15cc33fed481ae8b0ce00477cf122` |
-| `test/benchmark-finalize-trace.test.ts`                                   | `—`            | `a5392af357a946cfc86dec9f6df1a94c8e30785d19f14d25745bf244362f23f5` |
+| `test/benchmark-finalize-trace.test.ts`                                   | `—`            | `d2e5d855dea00bd2be66bb0a6cd89d6a1454177fa1019e797c286948d1bfb7e5` |
 | `test/benchmark-git-guards.test.ts`                                       | `—`            | `fb8c5a6c97f40beb72832f483cba15529006ddde3a3c630007d475b08a398175` |
 | `test/benchmark-integrity-refs.test.ts`                                   | `—`            | `610cc0c6ab94f0bff6aa03b008ef0a1b76da66ef4675bf37fddb3d0151c15fd1` |
 | `test/benchmark-transcripts.test.ts`                                      | `—`            | `c979381804ab760cfe4621c56511a896601e7b9391ffaca16580cf49f97da72e` |
@@ -291,6 +306,13 @@ Revisión de solo lectura de Change Reviewer sobre `ac8d31e..938e426` (1 High y 
 | `test/benchmark-rubric-evidence.test.ts`                                  | `—`            | `45b568d8509f746f8e0816a052a38a1e145e6efe0f231b5fe87583a88a94c96d` |
 | `test/benchmark-finalize-archive-helpers.ts`                              | `—`            | `67a295ac7379db36f209ca8ffb640437973de49093428476ea3887df046b9336` |
 | `test/benchmark-finalize-artifact.test.ts`                                | `—`            | `b7d9a010186aea68abe9058a3ff63a8fd8c63348590a225386e2e1d042d9a70b` |
+| `scripts/benchmark/dsh-config-schema.ts`                                  | `—`            | `5205dda2588f98d339dea8010664115792deec63ef9bd3caa7ad1dd807dbb794` |
+| `scripts/benchmark/dsh-config.ts`                                         | `—`            | `5e0c81fc9139e014ae206c851664dc5fc564444c6077f1b7e26dba35940016e1` |
+| `scripts/benchmark/finalize-overlays.ts`                                  | `—`            | `e1f5cfc72d08e3f090a7b8d85d54779a4232f159f40c4f005a42cb57a45a8f1c` |
+| `test/benchmark-dsh-config-fixture.test.ts`                               | `—`            | `8b3093f09368548ae2f42e5ea6ea2c164d09f5193e7973567eee6a12db9ad5b7` |
+| `test/benchmark-dsh-config-run.test.ts`                                   | `—`            | `b17da16da985f5b7ccd614a3206e08ee7b146a42f8ef885e026536c345c67ffe` |
+| `test/benchmark-dsh-config.test.ts`                                       | `—`            | `04f4a28c35ab1923e84e081ece26e47d53efaf3505ab79284182abcf98283118` |
+| `test/benchmark-dsh-config-rejections.test.ts`                            | `—`            | `566cd2a4f8881db9483058c3c59aa8812a4e1fe4f2a4d5b6120dab573f84790f` |
 
 ## Decisiones abiertas
 
