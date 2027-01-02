@@ -86,6 +86,18 @@ Cambios de contrato aplicados:
 
 Esta corrección es un commit de arnés sobre `dde95f0`; como cambian hashes de datos documentales y de arnés respecto al snapshot existente `snap-dde95f0909f8-4df046ff`, cualquier bloque oficial posterior requiere un snapshot nuevo creado con el commit corregido (el snapshot anterior se conserva sin tocar). Los dry-runs `--dev` se ejecutan con `--runs-dir` temporal fuera del repo y `evidence_eligible:false`.
 
+## Corrección de revisión pre-congelación (quinta ronda FIX FIRST sobre `9e63552`)
+
+Change Reviewer revisó en solo lectura `dde95f0909f851e153cf40b82b7e3990003e63cb..9e6355237f42b96d0a7764632471e1ea2d98cb1b` en copia local Windows y devolvió FIX FIRST con 3 hallazgos (1 Medium y 2 Low). Se corrigieron en el commit de arnés `affe07a` (código y pruebas) y en el commit de documentación posterior, sin ampliar alcance, sin tocar `src/`, `package.json`, `package-lock.json`, `tsconfig.json`, `.github/workflows/`, configuración de lint/format, dependencias, umbrales ni datos de `benchmarks/v0.1/**` (salvo este CHANGELOG) y sin crear, modificar ni borrar snapshots o runs en `benchmarks/runs/` (en particular `benchmarks/runs/_snapshots/snap-dde95f0909f8-4df046ff` y su `dsh-config.json` permanecen intactos). No se lanzaron bloques, pilotos, modelos, sesiones DSH de evaluación, holdout, golden, smoke MCP ni `prepare-dsh`/`finalize-dsh` oficiales.
+
+1. **Medium 1 (`finalize-dsh` aceptaba manifiestos solo-MCP con `dsh-config.json` presente):** `verifyOverlayTraceability` solo validaba la cadena adicional si `additionalOverlays.length > 0`, de modo que omitir o borrar los overlays `config`/`model` del manifiesto evitaba registrar y validar los `--patch` aplicados. Ahora `DshConfigReadResult` es una unión discriminada (`status: "ok" | "missing" | "invalid"`), `verifyOverlayTraceability` lee siempre `dsh-config.json` del snapshot y solo acepta un manifiesto solo-MCP si el resultado es `missing` (snapshot sin `dsh-config.json`). Si el snapshot tiene `dsh-config.json` válido o inválido, exige la cadena `MCP -> config -> model` del modelo declarado en `manifest.model`, valida `manifest.models` y la cadena registrada, y rechaza con `finalize_hash_mismatch` exit 3. Pruebas: `finalize-dsh rejects MCP-only manifests when the snapshot has dsh-config.json` y la ya existente `finalize-dsh keeps accepting MCP-only manifests without dsh-config.json` en `test/benchmark-dsh-config.test.ts`; los fixtures de los tests de finalización con manifiestos solo-MCP (`benchmark-finalize-archive`, `benchmark-finalize-artifact`, `benchmark-finalize-fluency`, `benchmark-finalize-trace`) pasan `{ includeDshConfig: false }` para declarar un snapshot sin `dsh-config.json`, mientras el piloto `prepare-dsh`→`finalize-dsh` de `trace` conserva el snapshot con cadena.
+2. **Low 2 (`manifest.models` solo comparaba `id`):** `manifestModelConsistencyErrors` aceptaba una entrada con `provider` distinto o varias entradas con el mismo `id`. Ahora exige `manifest.models.length === 1` e igualdad plena de cada entrada con `manifest.model` en todos los campos de `ModelEntry` (`provider`, `runtime`, `id`, `version`, `quantization`, `temperature`, `seed`, `host`, `client`), informando los campos que difieren. Pruebas en `test/benchmark-dsh-config-rejections.test.ts`: `finalize-dsh rejects manifest.models entries that differ from manifest.model` cubre `provider` distinto, cada campo restante distinto y duplicados (idénticos y con campos distintos).
+3. **Low 3 (`archivos` sin la entrada del overlay no fallaba):** `archiveConsistencyErrors` devolvía `[]` si `config.archivos` no tenía la clave `basename(overlay.path)`. Ahora devuelve un error explícito cuando falta la entrada del overlay `config` o `model` (o si es un directorio), además de exigir que su `sha256` coincida con el del overlay y que el hash real del archivo dentro del snapshot coincida con el del overlay; el rechazo se comparte con `prepare-dsh` vía `selectModelOverlayChain`. Prueba `finalize-dsh rejects config/model overlays missing from dsh-config archivos` en `test/benchmark-dsh-config-rejections.test.ts`, que elimina la entrada de `config-opencode-go.cordis.yml` y luego la de `model-test-model.cordis.yml`.
+
+**Limitación documentada (sin validación inventada):** `cadenas_de_overlays[modelo][0]` (la ranura del overlay MCP) no se valida, coherente con el placeholder `<overlay MCP de la tarea, rol mcp>` que usa el fixture y el snapshot real; el overlay MCP primario y la lista ordenada de overlays MCP se validan por `manifest.overlays`, `overlay_id`/`patch_sha256`, `master-manifest.json` y la matriz de tareas. Esta limitación se documenta explícitamente también en `benchmarks/README.md` y no se añadió ninguna validación nueva sobre ese primer elemento. Las secciones de historia anteriores de este CHANGELOG describen la compatibilidad solo-MCP anterior a esta corrección; el contrato vigente es el de este apartado.
+
+**Verificación y límite de snapshot:** `node scripts/benchmark.mjs validate-data --json` devuelve `ok:true` sin errores; los tests focalizados de `dsh-config` y `finalize` pasan (28/28) y `npm run check` queda verde sobre árbol limpio (typecheck, lint, format y suite completa). Los dry-runs `--dev` sobre `dist/norma.cjs` con `--runs-dir` temporal fuera del repo registran `evidence_eligible:false` y no son evidencia M5. Como cambian `scripts/benchmark/**`, `harness_sha256` cambia, y como cambian este CHANGELOG y `benchmarks/README.md`, también cambia `dataset_sha256`; el snapshot `snap-dde95f0909f8-4df046ff` y su `dsh-config.json` siguen siendo los de `dde95f0` y no se reconstruyen ni sustituyen en esta sesión: cualquier bloque oficial posterior requiere un snapshot nuevo creado tras la revisión.
+
 ## Reutilizado (documentación de CUA Coder verificada)
 
 | Ruta                               | SHA-256 previo                                                     | SHA-256 final                                                      |
@@ -151,7 +163,7 @@ Esta corrección es un commit de arnés sobre `dde95f0`; como cambian hashes de 
 | Ruta                   | SHA-256 previo                                                     | SHA-256 final                                                      |
 | ---------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------ |
 | `.gitignore`           | `f24f95c88861bb0d7dec403013e467d45637122025807e0b70e69dcf82ff3965` | `03698088d02942eeea67212c30c838746f95164cb3714b73403870c3d32774f9` |
-| `benchmarks/README.md` | `f55633cd6a646e8c81c0290d7cac2e582f56abed3662fb8eaed68b4926506e0c` | `40a2e3b280362318b5772782ee5ef171572ba5bb55d9d54730b191e0b547db23` |
+| `benchmarks/README.md` | `f55633cd6a646e8c81c0290d7cac2e582f56abed3662fb8eaed68b4926506e0c` | `e02282207b465fb798360b25efda41c7574468e2c815773b9b94646ed9f87c16` |
 
 ## Nuevo (creado por el ejecutor en esta preparación)
 
@@ -293,26 +305,26 @@ Esta corrección es un commit de arnés sobre `dde95f0`; como cambian hashes de 
 | `test/benchmark-data-fixes.test.ts`                                       | `—`            | `a06a6d2e86f717164929bf8deb59005fec4be514f2cb7c89b8bae56de14b5b43` |
 | `test/benchmark-finalize-evidence.test.ts`                                | `—`            | `0844978fe3a69c1a77e6444387a92023f518e6300c3b6a89993740bfbf247389` |
 | `test/benchmark-finalize-fixtures.test.ts`                                | `—`            | `1cc8f6c70c623b9acab41d768461f2d008413306d687a384b240f6e3ce2e401b` |
-| `test/benchmark-finalize-fluency.test.ts`                                 | `—`            | `3b1c7759b700706aac0ac3104b65296ba5c15cc33fed481ae8b0ce00477cf122` |
-| `test/benchmark-finalize-trace.test.ts`                                   | `—`            | `d2e5d855dea00bd2be66bb0a6cd89d6a1454177fa1019e797c286948d1bfb7e5` |
+| `test/benchmark-finalize-fluency.test.ts`                                 | `—`            | `164990bdb037e93617d345c52bf3f5f572d02a72fc996bdb69835613e284117d` |
+| `test/benchmark-finalize-trace.test.ts`                                   | `—`            | `ec44ac0aa13c0cdc72ce31bc7d184cc4c70eb004d2cb78dca36db44c3f1c96db` |
 | `test/benchmark-git-guards.test.ts`                                       | `—`            | `fb8c5a6c97f40beb72832f483cba15529006ddde3a3c630007d475b08a398175` |
 | `test/benchmark-integrity-refs.test.ts`                                   | `—`            | `610cc0c6ab94f0bff6aa03b008ef0a1b76da66ef4675bf37fddb3d0151c15fd1` |
 | `test/benchmark-transcripts.test.ts`                                      | `—`            | `c979381804ab760cfe4621c56511a896601e7b9391ffaca16580cf49f97da72e` |
-| `test/benchmark-finalize-archive.test.ts`                                 | `—`            | `eec88ccbd674d1f8678af8ad4b609f25bd2cefa1be757abc5f522461cb7bdb4c` |
+| `test/benchmark-finalize-archive.test.ts`                                 | `—`            | `c270fbe67dcb3d72afbae8e352db13e9b41f78fc10cb136fea1854d329e38f3f` |
 | `scripts/benchmark/hash-map.ts`                                           | `—`            | `cbeac687a02ddcc67f5ab3968b6ad57f754a10cf9990a603893cc1428dfbd6ff` |
 | `scripts/benchmark/sanitize-environment.ts`                               | `—`            | `9afe57710e9b488798d70ef4ab5e67d8e8be37318f4d7d553b138371ca1ed12b` |
 | `scripts/benchmark/finalize-rubric.ts`                                    | `—`            | `97ab1fe23f20c15114139266c6570f812428c1677c4282047102657a7c819d3d` |
 | `test/benchmark-sanitize.test.ts`                                         | `—`            | `443c3d5ef307b070fad072db49bc4c35ad2ab4d6a249cef810e28faafc60f8f2` |
 | `test/benchmark-rubric-evidence.test.ts`                                  | `—`            | `45b568d8509f746f8e0816a052a38a1e145e6efe0f231b5fe87583a88a94c96d` |
 | `test/benchmark-finalize-archive-helpers.ts`                              | `—`            | `67a295ac7379db36f209ca8ffb640437973de49093428476ea3887df046b9336` |
-| `test/benchmark-finalize-artifact.test.ts`                                | `—`            | `b7d9a010186aea68abe9058a3ff63a8fd8c63348590a225386e2e1d042d9a70b` |
-| `scripts/benchmark/dsh-config-schema.ts`                                  | `—`            | `9e39bad602927ca39f611ecf9b042d2e58879ab19d7beb8a96afa8607c9d28f4` |
-| `scripts/benchmark/dsh-config.ts`                                         | `—`            | `a3275cb213d0dd91d34e8a4276fda6c7d03b307c22955520805a25e76b895bd5` |
-| `scripts/benchmark/finalize-overlays.ts`                                  | `—`            | `8b878f63f19f440be16532691334e46b17f4c0fef9e28c7a9e5eeee2969248fc` |
+| `test/benchmark-finalize-artifact.test.ts`                                | `—`            | `3ad09773a01a83924c1e82564b275ef12cd40dc18bd0bec1e5e9dc89fdaece6c` |
+| `scripts/benchmark/dsh-config-schema.ts`                                  | `—`            | `6183cab125b73dd0f9f27d4fcaa376a04db356091ce93628595ee9ac138d6023` |
+| `scripts/benchmark/dsh-config.ts`                                         | `—`            | `c892c8e3121ff98555d0248b3813b046e09ffe37a30a0cc6a8a604d603ad0a51` |
+| `scripts/benchmark/finalize-overlays.ts`                                  | `—`            | `d9350dccb351d339a011679c585fdd40fe68d58044e893d98cee02fcef0bbc53` |
 | `test/benchmark-dsh-config-fixture.test.ts`                               | `—`            | `8b3093f09368548ae2f42e5ea6ea2c164d09f5193e7973567eee6a12db9ad5b7` |
 | `test/benchmark-dsh-config-run.test.ts`                                   | `—`            | `b17da16da985f5b7ccd614a3206e08ee7b146a42f8ef885e026536c345c67ffe` |
-| `test/benchmark-dsh-config.test.ts`                                       | `—`            | `04f4a28c35ab1923e84e081ece26e47d53efaf3505ab79284182abcf98283118` |
-| `test/benchmark-dsh-config-rejections.test.ts`                            | `—`            | `27e0fac786cd915fe900b472c0b6a8b62db42fd4cc03fac0507df421f9599190` |
+| `test/benchmark-dsh-config.test.ts`                                       | `—`            | `bd5dbdd633a7b33ed6299a09142f9d5ba4868daae3437894cf5fc6e3e8034afe` |
+| `test/benchmark-dsh-config-rejections.test.ts`                            | `—`            | `2c40f166578bc16a030b8a06fe8f2a3399816f3946fac0f84b3d414a58fa7100` |
 
 ## Decisiones abiertas
 
