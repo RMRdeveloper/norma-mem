@@ -204,11 +204,11 @@ Esta corrección es un commit de arnés sobre `dde95f0`; como cambian hashes de 
 | `scripts/benchmark/cli-args.ts`                                           | `—`            | `21f03a59650b00cfe920545a792b17a84cf1292c108d7e424c03056b38c81f80` |
 | `scripts/benchmark/cli.ts`                                                | `—`            | `abb73f2c27c04d83685e91a7962018d094c77325eedbb05f2a044c4d875ea4f6` |
 | `scripts/benchmark/dsh-overlays.ts`                                       | `—`            | `efe805bc966a2547ec3ff25481ac565b874b6fce7f5e078f093180f4d307fb31` |
-| `scripts/benchmark/dsh-prep-support.ts`                                   | `—`            | `f1099f1bd89a02c8ec1c9159d6e356af531643ea5ad41b730ad58982bbfd025e` |
+| `scripts/benchmark/dsh-prep-support.ts`                                   | `—`            | `c52ecd06359beb389eae03255f0a6205b2863904905b4bd5a2067087e1639a09` |
 | `scripts/benchmark/dsh-prep-tasks.ts`                                     | `—`            | `cf9b814ac1f8d9312e61f33eac911d967ac6d974aaaab70da2ad538c72e72ece` |
 | `scripts/benchmark/dsh-prep-types.ts`                                     | `—`            | `b3213b03fe55fe4ce07efaf27105d14748895d0eed3f8fa8ee7b1e715973031c` |
 | `scripts/benchmark/dsh-prep-write.ts`                                     | `—`            | `fac71620da72cde5a39854c8cd2e661753472d3e1d6e8cf01659bcffa972e025` |
-| `scripts/benchmark/dsh-prep.ts`                                           | `—`            | `35d3d559b055eed59b164c97b0b15d33a1ff727b4f0b670f7ab3f58a26592beb` |
+| `scripts/benchmark/dsh-prep.ts`                                           | `—`            | `2fb5f36a6a0a93798b6d602d8da7f7cb5e3396d218544ac1806ad23d8c651bfb` |
 | `scripts/benchmark/finalize-support.ts`                                   | `—`            | `1f723d4c81ac5d867e116d7fa6d206f4bea77e6d21a0bd17a74495ad01693a18` |
 | `scripts/benchmark/finalize.ts`                                           | `—`            | `ab737ac187ad97c4cb9c21a1d2a3770adb281ecc74903445561670df53399576` |
 | `scripts/benchmark/fixture-actions.ts`                                    | `—`            | `7dab1ce87b757cbd8e779d083c8704613101b21473b8a4dcd3154e41ef53b789` |
@@ -306,13 +306,13 @@ Esta corrección es un commit de arnés sobre `dde95f0`; como cambian hashes de 
 | `test/benchmark-rubric-evidence.test.ts`                                  | `—`            | `45b568d8509f746f8e0816a052a38a1e145e6efe0f231b5fe87583a88a94c96d` |
 | `test/benchmark-finalize-archive-helpers.ts`                              | `—`            | `67a295ac7379db36f209ca8ffb640437973de49093428476ea3887df046b9336` |
 | `test/benchmark-finalize-artifact.test.ts`                                | `—`            | `b7d9a010186aea68abe9058a3ff63a8fd8c63348590a225386e2e1d042d9a70b` |
-| `scripts/benchmark/dsh-config-schema.ts`                                  | `—`            | `5205dda2588f98d339dea8010664115792deec63ef9bd3caa7ad1dd807dbb794` |
-| `scripts/benchmark/dsh-config.ts`                                         | `—`            | `5e0c81fc9139e014ae206c851664dc5fc564444c6077f1b7e26dba35940016e1` |
-| `scripts/benchmark/finalize-overlays.ts`                                  | `—`            | `e1f5cfc72d08e3f090a7b8d85d54779a4232f159f40c4f005a42cb57a45a8f1c` |
+| `scripts/benchmark/dsh-config-schema.ts`                                  | `—`            | `9e39bad602927ca39f611ecf9b042d2e58879ab19d7beb8a96afa8607c9d28f4` |
+| `scripts/benchmark/dsh-config.ts`                                         | `—`            | `a3275cb213d0dd91d34e8a4276fda6c7d03b307c22955520805a25e76b895bd5` |
+| `scripts/benchmark/finalize-overlays.ts`                                  | `—`            | `8b878f63f19f440be16532691334e46b17f4c0fef9e28c7a9e5eeee2969248fc` |
 | `test/benchmark-dsh-config-fixture.test.ts`                               | `—`            | `8b3093f09368548ae2f42e5ea6ea2c164d09f5193e7973567eee6a12db9ad5b7` |
 | `test/benchmark-dsh-config-run.test.ts`                                   | `—`            | `b17da16da985f5b7ccd614a3206e08ee7b146a42f8ef885e026536c345c67ffe` |
 | `test/benchmark-dsh-config.test.ts`                                       | `—`            | `04f4a28c35ab1923e84e081ece26e47d53efaf3505ab79284182abcf98283118` |
-| `test/benchmark-dsh-config-rejections.test.ts`                            | `—`            | `566cd2a4f8881db9483058c3c59aa8812a4e1fe4f2a4d5b6120dab573f84790f` |
+| `test/benchmark-dsh-config-rejections.test.ts`                            | `—`            | `27e0fac786cd915fe900b472c0b6a8b62db42fd4cc03fac0507df421f9599190` |
 
 ## Decisiones abiertas
 

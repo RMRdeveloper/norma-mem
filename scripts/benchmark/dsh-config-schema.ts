@@ -100,6 +100,20 @@ function toDomainConfig(source: z.infer<typeof dshConfigSchema>): DshConfig {
   };
 }
 
+function parseDshConfig(raw: unknown): DshConfigReadResult {
+  const parsed = dshConfigSchema.safeParse(raw);
+  if (!parsed.success) {
+    return {
+      config: null,
+      errors: parsed.error.issues.map(
+        (issue) =>
+          `snapshot ${DSH_CONFIG_FILE} is invalid at ${issue.path.map(String).join(".") || "<root>"}: ${issue.message}`,
+      ),
+    };
+  }
+  return { config: toDomainConfig(parsed.data), errors: [] };
+}
+
 export function readDshConfig(snapshotDir: string): DshConfigReadResult {
   const configPath = join(snapshotDir, DSH_CONFIG_FILE);
   if (!existsSync(configPath)) {
@@ -112,15 +126,5 @@ export function readDshConfig(snapshotDir: string): DshConfigReadResult {
     const message = error instanceof Error ? error.message : String(error);
     return { config: null, errors: [`snapshot ${DSH_CONFIG_FILE} is not valid JSON: ${message}`] };
   }
-  const parsed = dshConfigSchema.safeParse(raw);
-  if (!parsed.success) {
-    return {
-      config: null,
-      errors: parsed.error.issues.map(
-        (issue) =>
-          `snapshot ${DSH_CONFIG_FILE} is invalid at ${issue.path.map(String).join(".") || "<root>"}: ${issue.message}`,
-      ),
-    };
-  }
-  return { config: toDomainConfig(parsed.data), errors: [] };
+  return parseDshConfig(raw);
 }

@@ -3,7 +3,7 @@ import {
   compareOverlayWithConfig,
   sameOverlayEntry,
   selectModelOverlayChain,
-  verifyOverlayFileHash,
+  verifyModelOverlayFiles,
   type ModelOverlayChain,
   type OverlayEntryView,
 } from "./dsh-config.ts";
@@ -138,6 +138,33 @@ function manifestModelConsistencyErrors(manifest: RunManifest, modelId: string):
   return errors;
 }
 
+function additionalOverlayRegistrationErrors(input: {
+  readonly config: DshConfig;
+  readonly additionalOverlays: readonly OverlayEntryView[];
+}): readonly string[] {
+  const errors: string[] = [];
+  for (const overlay of input.additionalOverlays) {
+    errors.push(...compareOverlayWithConfig({ config: input.config, overlay }));
+  }
+  return errors;
+}
+
+function verifySelectedChain(input: {
+  readonly snapshotDir: string;
+  readonly chain: ModelOverlayChain;
+  readonly additionalOverlays: readonly OverlayEntryView[];
+  readonly modelId: string;
+}): readonly string[] {
+  return [
+    ...verifyModelOverlayFiles({ snapshotDir: input.snapshotDir, chain: input.chain }),
+    ...chainPositionErrors({
+      additionalOverlays: input.additionalOverlays,
+      chain: input.chain,
+      modelId: input.modelId,
+    }),
+  ];
+}
+
 function verifyAdditionalOverlayChain(input: {
   readonly manifest: RunManifest;
   readonly master: MasterManifest;
@@ -153,9 +180,7 @@ function verifyAdditionalOverlayChain(input: {
     ];
   }
   const config: DshConfig = readResult.config;
-  for (const overlay of input.additionalOverlays) {
-    errors.push(...compareOverlayWithConfig({ config, overlay }));
-  }
+  errors.push(...additionalOverlayRegistrationErrors({ config, additionalOverlays: input.additionalOverlays }));
   const declaredModel = input.manifest.model;
   if (declaredModel === undefined) {
     return [...errors, "manifest.model is required to validate config/model overlays"];
@@ -163,18 +188,16 @@ function verifyAdditionalOverlayChain(input: {
   errors.push(...manifestModelConsistencyErrors(input.manifest, declaredModel.id));
   const selection = selectModelOverlayChain({ config, snapshotId: input.master.snapshot_id, model: declaredModel });
   errors.push(...selection.errors);
-  if (selection.chain === null) {
-    return errors;
+  if (selection.chain !== null) {
+    errors.push(
+      ...verifySelectedChain({
+        snapshotDir: input.snapshotDir,
+        chain: selection.chain,
+        additionalOverlays: input.additionalOverlays,
+        modelId: declaredModel.id,
+      }),
+    );
   }
-  errors.push(
-    ...verifyOverlayFileHash({ snapshotDir: input.snapshotDir, overlay: selection.chain.config }),
-    ...verifyOverlayFileHash({ snapshotDir: input.snapshotDir, overlay: selection.chain.model }),
-    ...chainPositionErrors({
-      additionalOverlays: input.additionalOverlays,
-      chain: selection.chain,
-      modelId: declaredModel.id,
-    }),
-  );
   return errors;
 }
 

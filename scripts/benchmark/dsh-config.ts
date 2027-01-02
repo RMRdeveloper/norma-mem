@@ -1,9 +1,8 @@
 import { existsSync } from "node:fs";
-import { basename, isAbsolute, relative, resolve } from "node:path";
+import { basename, isAbsolute, relative, resolve, sep } from "node:path";
 
 import { REPO_ROOT } from "./data.ts";
-import { DSH_CONFIG_FILE, readDshConfig, type DshConfig } from "./dsh-config-schema.ts";
-import { environmentError } from "./errors.ts";
+import { DSH_CONFIG_FILE, type DshConfig } from "./dsh-config-schema.ts";
 import { sha256File } from "./files.ts";
 import type { ModelEntry, OverlayEntry } from "./types.ts";
 
@@ -98,26 +97,54 @@ function archiveConsistencyErrors(input: {
   return [];
 }
 
-export function verifyOverlayFileHash(input: {
+type OverlayFileResolution =
+  | { readonly kind: "resolved"; readonly path: string }
+  | { readonly kind: "error"; readonly message: string };
+
+function resolveSnapshotOverlayFile(input: {
   readonly snapshotDir: string;
   readonly overlay: OverlayEntryView;
-}): readonly string[] {
+}): OverlayFileResolution {
   const snapshotRoot = resolve(input.snapshotDir);
   const candidates = isAbsolute(input.overlay.path)
     ? [resolve(input.overlay.path)]
     : [resolve(REPO_ROOT, input.overlay.path), resolve(snapshotRoot, input.overlay.path)];
   const existing = candidates.find((candidate) => existsSync(candidate));
   if (existing === undefined) {
-    return [`overlay ${input.overlay.overlay_id} file is missing: ${input.overlay.path}`];
+    return { kind: "error", message: `overlay ${input.overlay.overlay_id} file is missing: ${input.overlay.path}` };
   }
   const inside = relative(snapshotRoot, existing);
-  if (inside === "" || inside.startsWith("..") || isAbsolute(inside)) {
-    return [`overlay ${input.overlay.overlay_id} file is outside the snapshot directory: ${input.overlay.path}`];
+  if (inside === "" || inside === ".." || inside.startsWith(`..${sep}`) || isAbsolute(inside)) {
+    return {
+      kind: "error",
+      message: `overlay ${input.overlay.overlay_id} file is outside the snapshot directory: ${input.overlay.path}`,
+    };
   }
-  if (sha256File(existing) !== input.overlay.sha256) {
+  return { kind: "resolved", path: existing };
+}
+
+export function verifyOverlayFileHash(input: {
+  readonly snapshotDir: string;
+  readonly overlay: OverlayEntryView;
+}): readonly string[] {
+  const resolution = resolveSnapshotOverlayFile(input);
+  if (resolution.kind === "error") {
+    return [resolution.message];
+  }
+  if (sha256File(resolution.path) !== input.overlay.sha256) {
     return [`overlay ${input.overlay.overlay_id} sha256 does not match actual file hash`];
   }
   return [];
+}
+
+export function verifyModelOverlayFiles(input: {
+  readonly snapshotDir: string;
+  readonly chain: ModelOverlayChain;
+}): readonly string[] {
+  return [
+    ...verifyOverlayFileHash({ snapshotDir: input.snapshotDir, overlay: input.chain.config }),
+    ...verifyOverlayFileHash({ snapshotDir: input.snapshotDir, overlay: input.chain.model }),
+  ];
 }
 
 function modelRegistrationErrors(input: {
@@ -248,42 +275,4 @@ export function selectModelOverlayChain(input: {
     return { chain: null, errors };
   }
   return { chain: { config: resolved.configOverlay, model: resolved.modelOverlay }, errors: [] };
-}
-
-export function resolvePreparedOverlayChain(input: {
-  readonly snapshotDir: string;
-  readonly snapshotId: string;
-  readonly model: ModelEntry;
-  readonly usedOverlays: readonly OverlayEntry[];
-}): readonly OverlayEntry[] {
-  const readResult = readDshConfig(input.snapshotDir);
-  if (readResult.config === null) {
-    throw environmentError("dsh_config_invalid", `Snapshot ${DSH_CONFIG_FILE} is missing or invalid`, {
-      errors: readResult.errors,
-    });
-  }
-  const selection = selectModelOverlayChain({
-    config: readResult.config,
-    snapshotId: input.snapshotId,
-    model: input.model,
-  });
-  if (selection.chain === null) {
-    throw environmentError(
-      "dsh_config_invalid",
-      `Snapshot ${DSH_CONFIG_FILE} does not define a valid overlay chain for model ${input.model.id}`,
-      { errors: selection.errors },
-    );
-  }
-  const fileErrors = [
-    ...verifyOverlayFileHash({ snapshotDir: input.snapshotDir, overlay: selection.chain.config }),
-    ...verifyOverlayFileHash({ snapshotDir: input.snapshotDir, overlay: selection.chain.model }),
-  ];
-  if (fileErrors.length > 0) {
-    throw environmentError(
-      "dsh_config_invalid",
-      `Snapshot ${DSH_CONFIG_FILE} does not define a valid overlay chain for model ${input.model.id}`,
-      { errors: fileErrors },
-    );
-  }
-  return [...input.usedOverlays, selection.chain.config, selection.chain.model];
 }

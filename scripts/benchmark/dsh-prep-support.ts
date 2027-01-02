@@ -2,6 +2,8 @@ import { cpSync, existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 import { REPO_ROOT } from "./data.ts";
+import { DSH_CONFIG_FILE, readDshConfig } from "./dsh-config-schema.ts";
+import { selectModelOverlayChain, verifyModelOverlayFiles } from "./dsh-config.ts";
 import { findOverlaySpec, overlayEntries, type OverlaySpec } from "./dsh-overlays.ts";
 import { dataError, environmentError } from "./errors.ts";
 import { modelEntrySchema } from "./manifest-parts.ts";
@@ -105,4 +107,36 @@ export function copyProjectInto(project: string, workspace: string): void {
   for (const entry of readdirSync(sourceRoot)) {
     cpSync(join(sourceRoot, entry), join(workspace, entry), { recursive: true, force: false, errorOnExist: false });
   }
+}
+
+export function resolvePreparedOverlayChain(input: {
+  readonly snapshotDir: string;
+  readonly snapshotId: string;
+  readonly model: ModelEntry;
+  readonly usedOverlays: readonly OverlayEntry[];
+}): readonly OverlayEntry[] {
+  const readResult = readDshConfig(input.snapshotDir);
+  if (readResult.config === null) {
+    throw environmentError("dsh_config_invalid", `Snapshot ${DSH_CONFIG_FILE} is missing or invalid`, {
+      errors: readResult.errors,
+    });
+  }
+  const selection = selectModelOverlayChain({
+    config: readResult.config,
+    snapshotId: input.snapshotId,
+    model: input.model,
+  });
+  const chain = selection.chain;
+  const errors =
+    chain === null
+      ? selection.errors
+      : [...selection.errors, ...verifyModelOverlayFiles({ snapshotDir: input.snapshotDir, chain })];
+  if (chain === null || errors.length > 0) {
+    throw environmentError(
+      "dsh_config_invalid",
+      `Snapshot ${DSH_CONFIG_FILE} does not define a valid overlay chain for model ${input.model.id}`,
+      { errors },
+    );
+  }
+  return [...input.usedOverlays, chain.config, chain.model];
 }

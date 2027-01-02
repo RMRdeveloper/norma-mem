@@ -4,7 +4,8 @@ import { join } from "node:path";
 import test from "node:test";
 
 import { DSH_CONFIG_FILE } from "../scripts/benchmark/dsh-config-schema.ts";
-import { removePath, writeJsonFile, writeTextFile } from "../scripts/benchmark/files.ts";
+import { verifyOverlayFileHash } from "../scripts/benchmark/dsh-config.ts";
+import { ensureDir, removePath, sha256File, writeJsonFile, writeTextFile } from "../scripts/benchmark/files.ts";
 import type { OverlayEntry } from "../scripts/benchmark/types.ts";
 import { OTHER_MODEL_ID, TEST_MODEL } from "./benchmark-dsh-config-fixture.test.ts";
 import {
@@ -149,3 +150,33 @@ test(
     }
   },
 );
+
+test("verifyOverlayFileHash accepts dotted names inside the snapshot and rejects escapes", () => {
+  const root = testRoot("test-dsh-file-boundary");
+  try {
+    const snapshotDir = join(root, "snapshot");
+    ensureDir(snapshotDir);
+    const dottedPath = join(snapshotDir, "..overlay.yml");
+    writeTextFile(dottedPath, "dotted\n");
+    const dotted: OverlayEntry = {
+      role: "config",
+      overlay_id: "dotted",
+      path: "..overlay.yml",
+      sha256: sha256File(dottedPath),
+    };
+    assert.deepEqual(verifyOverlayFileHash({ snapshotDir, overlay: dotted }), []);
+    const outsidePath = join(root, "outside.yml");
+    writeTextFile(outsidePath, "outside\n");
+    const outside: OverlayEntry = {
+      role: "config",
+      overlay_id: "outside",
+      path: outsidePath,
+      sha256: sha256File(outsidePath),
+    };
+    const outsideErrors = verifyOverlayFileHash({ snapshotDir, overlay: outside });
+    assert.equal(outsideErrors.length, 1);
+    assert.match(outsideErrors[0] ?? "", /outside the snapshot directory/u);
+  } finally {
+    cleanupRoot(root);
+  }
+});
