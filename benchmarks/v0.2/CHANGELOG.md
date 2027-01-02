@@ -98,7 +98,7 @@ index c57c778..747e7d2 100644
 
 Los 67 archivos restantes copiados de `benchmarks/v0.1/` a `benchmarks/v0.2/` (corpus de 30 reglas y 70 reglas de latencia, fixtures, 18 tareas de fluidez, 24 de propuestas, golden set, 10 overlays, rúbricas en su contenido de criterios, schemas de encuesta, etc.) conservan exactamente el mismo SHA-256 previo y final. La huella `hashTree` SHA-256 del árbol completo de `benchmarks/v0.1/` (81 archivos) es `0394a39fa77c4756c216ab18b842b65aa4861dbf7973e20ca15dc0c48f4e3c36` y se verifica en las pruebas.
 
-## Arnés, pruebas y documentación (modificados sobre 8b9fea8)
+## Arnés, pruebas y documentación (cambios sobre 8b9fea8)
 
 | Ruta                                              | SHA-256 previo (8b9fea8)                                           | SHA-256 final                                                      |
 | ------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------ |
@@ -137,7 +137,8 @@ Los 67 archivos restantes copiados de `benchmarks/v0.1/` a `benchmarks/v0.2/` (c
 | `test/benchmark-finalize-fixtures.test.ts`        | `1cc8f6c70c623b9acab41d768461f2d008413306d687a384b240f6e3ce2e401b` | `42d120579a6b8519b59fd6656e9dac06e08270c30e5a141b95dab1d2c446655c` |
 | `test/benchmark-finalize.test.ts`                 | `d356df155efeb9eef6a210d4b43e321b760ca61dc960427768bfbc243f831a35` | `d7082bdfd5a4c3ce42c70ab34ca58f74f8b6f4366be2e46fa2b695231de71654` |
 | `test/benchmark-transcripts.test.ts`              | `c979381804ab760cfe4621c56511a896601e7b9391ffaca16580cf49f97da72e` | `cc4d4d74db0fcabb9a60bce0e35946608598e590a2bef2f906ad047a24d9ea5d` |
-| `test/benchmark-validation.test.ts`               | `19dce68aa230f2182d8c1c5abd0fcde505e1ac7d6bc3b31cbffdd96de204d239` | `e5e72dd607dc429b7b238c1051765e51cb52e0e4687ae4405941f502d50e7f75` |
+| `test/benchmark-validation.test.ts`               | `19dce68aa230f2182d8c1c5abd0fcde505e1ac7d6bc3b31cbffdd96de204d239` | `c884534c373eb55d38b2a7c32b04f2bb605d91f5a5907c5c250944ebf5197f91` |
+| `test/benchmark-version.test.ts`                  | `—`                                                                | `cd03e7e90e6a9124c023b12133fa7966f117c5017f8656ab394d83f92c70ad33` |
 | `test/benchmark-workspaces.test.ts`               | `4fdf5934ee68b651b29d950594acb759231055b83d6c2a8eca5cf48bd4023ae8` | `69b6155c44ca79972ec7f04016e0941ceda0993875f9ca68b65707362dd2fa25` |
 
 El arnés activa `v0.2` con `BENCHMARK_VERSION = "v0.2"`, deriva de esa constante las rutas de datos (`versionedPath`/`benchmarkDataRelativePath`) y usa `eval_version: "v0.2"` en los manifiestos de snapshot y corrida (esquema zod maestro y de corrida, esqueleto `prepare-dsh`, manifiestos de `run` y resultados de `finalize-dsh`). Las pruebas cubren la versión activa, el rechazo de `v0.1` en el esquema, el árbol `v0.1` intacto en disco y los cuatro mensajes exactos de turno 1.
