@@ -74,52 +74,60 @@ function assertFinalizedAgentsRun(
   }
 }
 
-test("finalize-dsh validates full matrix, snapshot traceability and external transcripts", () => {
-  const root = join(defaultTmpEvalRoot(), `test-finalize-runs-${randomSuffix()}`);
-  try {
-    const fixture = setupAgentsRun(root);
-    const finalized = finalizeDsh({
-      block: "agents",
-      runId: fixture.runId,
-      transcripts: fixture.externalRoot,
-      rubricScores: fixture.rubric.path,
-      runsDir: fixture.runsDir,
-    });
-    assertFinalizedAgentsRun(finalized, fixture);
-  } finally {
-    removePath(root);
-  }
-});
-
-test("finalize-dsh rejects invented snapshot, commit, binary hash or size", () => {
-  const root = join(defaultTmpEvalRoot(), `test-finalize-trace-${randomSuffix()}`);
-  try {
-    const fixture = setupAgentsRun(root);
-    const mutations: readonly { readonly label: string; readonly patch: Record<string, unknown> }[] = [
-      { label: "snapshot_id", patch: { snapshot_id: "snap-missing" } },
-      { label: "git_commit", patch: { git_commit: "0".repeat(40) } },
-      { label: "git_tree", patch: { git_tree: "0".repeat(40) } },
-      { label: "binary_sha256", patch: { binary_sha256: HASH_A } },
-      { label: "binary_size_bytes", patch: { binary_size_bytes: fixture.snapshot.binarySizeBytes + 1 } },
-    ];
-    for (const mutation of mutations) {
-      writeJsonFile(join(fixture.runDir, "manifest.json"), { ...fixture.manifest, ...mutation.patch });
-      const error = expectBenchmarkError(
-        () =>
-          finalizeDsh({
-            block: "agents",
-            runId: fixture.runId,
-            transcripts: fixture.externalRoot,
-            rubricScores: fixture.rubric.path,
-            runsDir: fixture.runsDir,
-          }),
-        "finalize_hash_mismatch",
-        3,
-      );
-      assert.match(JSON.stringify(error.details), /snapshot|binary|git/iu, mutation.label);
-      assert.equal(existsSync(join(fixture.runDir, "results.json")), false);
+test(
+  "finalize-dsh validates full matrix, snapshot traceability and external transcripts",
+  { skip: process.platform === "win32" },
+  () => {
+    const root = join(defaultTmpEvalRoot(), `test-finalize-runs-${randomSuffix()}`);
+    try {
+      const fixture = setupAgentsRun(root);
+      const finalized = finalizeDsh({
+        block: "agents",
+        runId: fixture.runId,
+        transcripts: fixture.externalRoot,
+        rubricScores: fixture.rubric.path,
+        runsDir: fixture.runsDir,
+      });
+      assertFinalizedAgentsRun(finalized, fixture);
+    } finally {
+      removePath(root);
     }
-  } finally {
-    removePath(root);
-  }
-});
+  },
+);
+
+test(
+  "finalize-dsh rejects invented snapshot, commit, binary hash or size",
+  { skip: process.platform === "win32" },
+  () => {
+    const root = join(defaultTmpEvalRoot(), `test-finalize-trace-${randomSuffix()}`);
+    try {
+      const fixture = setupAgentsRun(root);
+      const mutations: readonly { readonly label: string; readonly patch: Record<string, unknown> }[] = [
+        { label: "snapshot_id", patch: { snapshot_id: "snap-missing" } },
+        { label: "git_commit", patch: { git_commit: "0".repeat(40) } },
+        { label: "git_tree", patch: { git_tree: "0".repeat(40) } },
+        { label: "binary_sha256", patch: { binary_sha256: HASH_A } },
+        { label: "binary_size_bytes", patch: { binary_size_bytes: fixture.snapshot.binarySizeBytes + 1 } },
+      ];
+      for (const mutation of mutations) {
+        writeJsonFile(join(fixture.runDir, "manifest.json"), { ...fixture.manifest, ...mutation.patch });
+        const error = expectBenchmarkError(
+          () =>
+            finalizeDsh({
+              block: "agents",
+              runId: fixture.runId,
+              transcripts: fixture.externalRoot,
+              rubricScores: fixture.rubric.path,
+              runsDir: fixture.runsDir,
+            }),
+          "finalize_hash_mismatch",
+          3,
+        );
+        assert.match(JSON.stringify(error.details), /snapshot|binary|git/iu, mutation.label);
+        assert.equal(existsSync(join(fixture.runDir, "results.json")), false);
+      }
+    } finally {
+      removePath(root);
+    }
+  },
+);

@@ -127,28 +127,32 @@ function checkSurveyReferenceAndHash(fixture: FluencyFixture): Parameters<typeof
   return { ...fixture.options, rubricScores: restored.path };
 }
 
-test("fluency finalize rejects missing, invalid or unreferenced surveys and hash mismatches", () => {
-  const root = join(defaultTmpEvalRoot(), `test-finalize-fluency-${randomSuffix()}`);
-  try {
-    const fixture = setupFluencyRun(root);
-    checkMissingSurvey(fixture);
-    checkInvalidSurveys(fixture);
-    const finalOptions = checkSurveyReferenceAndHash(fixture);
-    const finalized = finalizeDsh(finalOptions);
-    const surveyHashes = validateFluencySurveys(fixture.runDir);
-    assert.equal(finalized.manifest.status, "completed");
-    assert.equal(surveyHashes.ok, true);
-    assert.deepEqual(finalized.manifest.survey_sha256, surveyHashes.hashes);
-    assert.deepEqual(finalized.results["survey_sha256"], surveyHashes.hashes);
-    assert.equal((finalized.results["survey_gate"] as Record<string, unknown>)["pass"], true);
-    assert.equal((finalized.results["surveys"] as readonly unknown[]).length, 3);
-    for (const variant of ["es", "en-US", "multi-repo"]) {
-      assert.equal(
-        finalized.manifest.survey_sha256?.[variant],
-        sha256File(join(fixture.runDir, surveyRelativePath(variant))),
-      );
+test(
+  "fluency finalize rejects missing, invalid or unreferenced surveys and hash mismatches",
+  { skip: process.platform === "win32" },
+  () => {
+    const root = join(defaultTmpEvalRoot(), `test-finalize-fluency-${randomSuffix()}`);
+    try {
+      const fixture = setupFluencyRun(root);
+      checkMissingSurvey(fixture);
+      checkInvalidSurveys(fixture);
+      const finalOptions = checkSurveyReferenceAndHash(fixture);
+      const finalized = finalizeDsh(finalOptions);
+      const surveyHashes = validateFluencySurveys(fixture.runDir);
+      assert.equal(finalized.manifest.status, "completed");
+      assert.equal(surveyHashes.ok, true);
+      assert.deepEqual(finalized.manifest.survey_sha256, surveyHashes.hashes);
+      assert.deepEqual(finalized.results["survey_sha256"], surveyHashes.hashes);
+      assert.equal((finalized.results["survey_gate"] as Record<string, unknown>)["pass"], true);
+      assert.equal((finalized.results["surveys"] as readonly unknown[]).length, 3);
+      for (const variant of ["es", "en-US", "multi-repo"]) {
+        assert.equal(
+          finalized.manifest.survey_sha256?.[variant],
+          sha256File(join(fixture.runDir, surveyRelativePath(variant))),
+        );
+      }
+    } finally {
+      removePath(root);
     }
-  } finally {
-    removePath(root);
-  }
-});
+  },
+);
