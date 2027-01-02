@@ -96,6 +96,8 @@ Change Reviewer revisó en solo lectura `dde95f0909f851e153cf40b82b7e3990003e63c
 
 **Limitación documentada (sin validación inventada):** `cadenas_de_overlays[modelo][0]` (la ranura del overlay MCP) no se valida, coherente con el placeholder `<overlay MCP de la tarea, rol mcp>` que usa el fixture y el snapshot real; el overlay MCP primario y la lista ordenada de overlays MCP se validan por `manifest.overlays`, `overlay_id`/`patch_sha256`, `master-manifest.json` y la matriz de tareas. Esta limitación se documenta explícitamente también en `benchmarks/README.md` y no se añadió ninguna validación nueva sobre ese primer elemento. Las secciones de historia anteriores de este CHANGELOG describen la compatibilidad solo-MCP anterior a esta corrección; el contrato vigente es el de este apartado.
 
+Pasada posterior de revisión Sideroom (regla 20): en `scripts/benchmark/finalize-overlays.ts` se extrajo `additionalOverlayTraceabilityErrors` para separar la orquestación de `verifyOverlayTraceability` de la lectura de `dsh-config.json` y la decisión de compatibilidad solo-MCP, conservando los mismos errores y comportamiento (commit `9a8a567`). La tabla de hashes refleja el estado final.
+
 **Verificación y límite de snapshot:** `node scripts/benchmark.mjs validate-data --json` devuelve `ok:true` sin errores; los tests focalizados de `dsh-config` y `finalize` pasan (28/28) y `npm run check` queda verde sobre árbol limpio (typecheck, lint, format y suite completa). Los dry-runs `--dev` sobre `dist/norma.cjs` con `--runs-dir` temporal fuera del repo registran `evidence_eligible:false` y no son evidencia M5. Como cambian `scripts/benchmark/**`, `harness_sha256` cambia, y como cambian este CHANGELOG y `benchmarks/README.md`, también cambia `dataset_sha256`; el snapshot `snap-dde95f0909f8-4df046ff` y su `dsh-config.json` siguen siendo los de `dde95f0` y no se reconstruyen ni sustituyen en esta sesión: cualquier bloque oficial posterior requiere un snapshot nuevo creado tras la revisión.
 
 ## Reutilizado (documentación de CUA Coder verificada)
@@ -320,7 +322,7 @@ Change Reviewer revisó en solo lectura `dde95f0909f851e153cf40b82b7e3990003e63c
 | `test/benchmark-finalize-artifact.test.ts`                                | `—`            | `3ad09773a01a83924c1e82564b275ef12cd40dc18bd0bec1e5e9dc89fdaece6c` |
 | `scripts/benchmark/dsh-config-schema.ts`                                  | `—`            | `6183cab125b73dd0f9f27d4fcaa376a04db356091ce93628595ee9ac138d6023` |
 | `scripts/benchmark/dsh-config.ts`                                         | `—`            | `c892c8e3121ff98555d0248b3813b046e09ffe37a30a0cc6a8a604d603ad0a51` |
-| `scripts/benchmark/finalize-overlays.ts`                                  | `—`            | `d9350dccb351d339a011679c585fdd40fe68d58044e893d98cee02fcef0bbc53` |
+| `scripts/benchmark/finalize-overlays.ts`                                  | `—`            | `3584a3238c87db80e3fee1ba840ae938cf792c25f70afdc44b2dcb01227612ee` |
 | `test/benchmark-dsh-config-fixture.test.ts`                               | `—`            | `8b3093f09368548ae2f42e5ea6ea2c164d09f5193e7973567eee6a12db9ad5b7` |
 | `test/benchmark-dsh-config-run.test.ts`                                   | `—`            | `b17da16da985f5b7ccd614a3206e08ee7b146a42f8ef885e026536c345c67ffe` |
 | `test/benchmark-dsh-config.test.ts`                                       | `—`            | `bd5dbdd633a7b33ed6299a09142f9d5ba4868daae3437894cf5fc6e3e8034afe` |
