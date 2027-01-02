@@ -7,23 +7,49 @@ const TRANSCRIPTS_PREFIX = "transcripts/";
 const FRAGMENT_SEPARATOR = "#";
 const ARTIFACT_PREFIX = "artifact:";
 const ARTIFACT_TRANSCRIPTS_PREFIX = `${ARTIFACT_PREFIX}${TRANSCRIPTS_PREFIX}`;
+const DRIVE_PREFIX_PATTERN = /^[A-Za-z]:\//u;
+
+function normalizePosixRelativePath(rawPath: string): string | null {
+  const slashPath = rawPath.replaceAll("\\", "/");
+  if (slashPath.length === 0 || slashPath.startsWith("/") || DRIVE_PREFIX_PATTERN.test(slashPath)) {
+    return null;
+  }
+  const segments: string[] = [];
+  for (const segment of slashPath.split("/")) {
+    if (segment === "" || segment === ".") {
+      continue;
+    }
+    if (segment === "..") {
+      if (segments.length === 0) {
+        return null;
+      }
+      segments.pop();
+      continue;
+    }
+    segments.push(segment);
+  }
+  return segments.length === 0 ? null : segments.join("/");
+}
 
 export function resolveEvidence(runDir: string, reference: string, transcriptRoot: string): string | null {
-  const cleanReference = reference.split(FRAGMENT_SEPARATOR)[0] ?? reference;
-  let target: string;
+  const cleanReference = (reference.split(FRAGMENT_SEPARATOR)[0] ?? reference).replaceAll("\\", "/");
+  let relativePath: string | null;
   let allowedRoot: string;
   if (cleanReference.startsWith(ARTIFACT_PREFIX)) {
-    target = join(runDir, cleanReference.slice(ARTIFACT_PREFIX.length));
+    relativePath = normalizePosixRelativePath(cleanReference.slice(ARTIFACT_PREFIX.length));
     allowedRoot = resolve(runDir);
   } else if (cleanReference.startsWith(TRANSCRIPTS_PREFIX)) {
-    target = join(transcriptRoot, cleanReference.slice(TRANSCRIPTS_PREFIX.length));
+    relativePath = normalizePosixRelativePath(cleanReference.slice(TRANSCRIPTS_PREFIX.length));
     allowedRoot = resolve(transcriptRoot);
   } else {
     return null;
   }
-  const resolved = resolve(target);
+  if (relativePath === null) {
+    return null;
+  }
+  const resolved = resolve(join(allowedRoot, relativePath));
   const rel = relative(allowedRoot, resolved);
-  if (rel.startsWith("..") || resolve(allowedRoot, rel) !== resolved) {
+  if (rel.length === 0 || rel.split(/[\\/]/u).includes("..") || resolve(allowedRoot, rel) !== resolved) {
     return null;
   }
   return existsSync(resolved) ? resolved : null;
@@ -41,18 +67,22 @@ function transcriptPrefixFor(cleanReference: string): string | null {
 
 export function rewriteEvidenceReference(reference: string, archivedPaths: Readonly<Record<string, string>>): string {
   const separatorIndex = reference.indexOf(FRAGMENT_SEPARATOR);
-  const cleanReference = separatorIndex === -1 ? reference : reference.slice(0, separatorIndex);
+  const cleanReference = (separatorIndex === -1 ? reference : reference.slice(0, separatorIndex)).replaceAll("\\", "/");
   const fragment = separatorIndex === -1 ? "" : reference.slice(separatorIndex);
   const prefix = transcriptPrefixFor(cleanReference);
   if (prefix === null) {
     return reference;
   }
-  const relativePath = cleanReference.slice(prefix.length);
-  const archivedPath = archivedPaths[relativePath];
-  if (archivedPath === undefined || archivedPath === relativePath) {
+  const relativePath = normalizePosixRelativePath(cleanReference.slice(prefix.length));
+  if (relativePath === null) {
     return reference;
   }
-  return `${prefix}${archivedPath}${fragment}`;
+  const archivedPath = archivedPaths[relativePath];
+  if (archivedPath === undefined) {
+    return reference;
+  }
+  const candidate = `${prefix}${archivedPath}${fragment}`;
+  return candidate === reference ? reference : candidate;
 }
 
 interface RewrittenRubricEntry {

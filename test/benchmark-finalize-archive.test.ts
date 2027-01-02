@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 
@@ -16,16 +16,13 @@ import { validateRubricScoresFile } from "../scripts/benchmark/rubric-validation
 import { catalogTasksFor, repetitionsForBlock } from "../scripts/benchmark/task-matrix.ts";
 import { TRANSCRIPT_GZIP_THRESHOLD_BYTES } from "../scripts/benchmark/transcripts.ts";
 import { defaultTmpEvalRoot } from "../scripts/benchmark/workspace-guard.ts";
+import {
+  assertFinalizeUntouched,
+  updateRubricEvidence,
+  type ArchiveFixture,
+} from "./benchmark-finalize-archive-helpers.ts";
 import { writeRubricScores, writeTranscripts } from "./benchmark-finalize-evidence.test.ts";
-import { buildDshManifest, createSnapshotFixture } from "./benchmark-finalize-fixtures.test.ts";
-
-interface ArchiveFixture {
-  readonly runsDir: string;
-  readonly runId: string;
-  readonly runDir: string;
-  readonly externalRoot: string;
-  readonly rubric: { readonly path: string; readonly hash: string };
-}
+import { buildDshManifest, createSnapshotFixture, expectBenchmarkError } from "./benchmark-finalize-fixtures.test.ts";
 
 function setupArchiveRun(root: string): ArchiveFixture {
   const runsDir = join(root, "runs");
@@ -107,6 +104,43 @@ function assertArchivedRubricRevalidates(fixture: ArchiveFixture): void {
   assert.equal(revalidated.ok, true, JSON.stringify(revalidated.errors));
 }
 
+function finalizeArchiveFixture(input: {
+  readonly fixture: ArchiveFixture;
+  readonly transcripts?: string;
+  readonly results?: string;
+}): ReturnType<typeof finalizeDsh> {
+  return finalizeDsh({
+    block: "agents",
+    runId: input.fixture.runId,
+    transcripts: input.transcripts ?? input.fixture.externalRoot,
+    rubricScores: input.fixture.rubric.path,
+    ...(input.results === undefined ? {} : { results: input.results }),
+    runsDir: input.fixture.runsDir,
+  });
+}
+
+function assertResultsFailure(input: {
+  readonly fixture: ArchiveFixture;
+  readonly resultsPath: string;
+  readonly expectedCode: string;
+  readonly manifestBefore: string;
+  readonly rubricBefore: string;
+}): void {
+  const error = expectBenchmarkError(
+    () => finalizeArchiveFixture({ fixture: input.fixture, results: input.resultsPath }),
+    input.expectedCode,
+    3,
+  );
+  if (input.expectedCode === "finalize_results_missing") {
+    assert.ok(error.message.includes(input.resultsPath));
+  }
+  assertFinalizeUntouched({
+    fixture: input.fixture,
+    manifestBefore: input.manifestBefore,
+    rubricBefore: input.rubricBefore,
+  });
+}
+
 test(
   "finalize-dsh rewrites archived transcript evidence to .gz and updates rubric hash",
   { skip: process.platform === "win32" },
@@ -115,16 +149,150 @@ test(
     try {
       const fixture = setupArchiveRun(root);
       writeOversizedEvents(join(fixture.externalRoot, "transcripts", "AGT-ES-01", "rep-1", "turn-1.events.jsonl"));
-      const finalized = finalizeDsh({
-        block: "agents",
-        runId: fixture.runId,
-        transcripts: fixture.externalRoot,
-        rubricScores: fixture.rubric.path,
-        runsDir: fixture.runsDir,
-      });
+      const finalized = finalizeArchiveFixture({ fixture });
       assertArchivedRubricReferences({ fixture, finalized });
       assertArchivedRubricRevalidates(fixture);
       assert.equal(finalized.manifest.status, "completed");
+    } finally {
+      removePath(root);
+    }
+  },
+);
+
+test(
+  "finalize-dsh normalizes ./ transcript evidence before rewriting compressed traces",
+  { skip: process.platform === "win32" },
+  () => {
+    const root = join(defaultTmpEvalRoot(), `test-finalize-archive-dot-${randomSuffix()}`);
+    try {
+      let fixture = setupArchiveRun(root);
+      writeOversizedEvents(join(fixture.externalRoot, "transcripts", "AGT-ES-01", "rep-1", "turn-1.events.jsonl"));
+      fixture = updateRubricEvidence({
+        fixture,
+        transform: (taskId, reference) =>
+          taskId === "AGT-ES-01"
+            ? reference.replace("AGT-ES-01/rep-1/turn-1.events.jsonl", "AGT-ES-01/rep-1/./turn-1.events.jsonl")
+            : reference,
+      });
+      const finalized = finalizeArchiveFixture({ fixture });
+      assertArchivedRubricReferences({ fixture, finalized });
+      assertArchivedRubricRevalidates(fixture);
+    } finally {
+      removePath(root);
+    }
+  },
+);
+
+test(
+  "finalize-dsh normalizes backslash artifact evidence for compressed in-place transcripts",
+  { skip: process.platform === "win32" },
+  () => {
+    const root = join(defaultTmpEvalRoot(), `test-finalize-archive-backslash-${randomSuffix()}`);
+    try {
+      let fixture = setupArchiveRun(root);
+      const archiveRoot = join(fixture.runDir, "transcripts");
+      writeTranscripts(archiveRoot, "agents", "all");
+      writeOversizedEvents(join(archiveRoot, "AGT-ES-01", "rep-1", "turn-1.events.jsonl"));
+      fixture = updateRubricEvidence({
+        fixture,
+        transform: (taskId, reference) =>
+          taskId === "AGT-ES-01"
+            ? reference.replace(
+                "transcripts/AGT-ES-01/rep-1/turn-1.events.jsonl",
+                "artifact:transcripts\\AGT-ES-01\\rep-1\\turn-1.events.jsonl",
+              )
+            : reference,
+      });
+      const finalized = finalizeArchiveFixture({ fixture, transcripts: archiveRoot });
+      assert.equal(existsSync(join(archiveRoot, "AGT-ES-01", "rep-1", "turn-1.events.jsonl")), false);
+      assert.equal(existsSync(join(archiveRoot, "AGT-ES-01", "rep-1", "turn-1.events.jsonl.gz")), true);
+      const scores = readArchivedRubricScores(fixture.runDir);
+      const largeTaskEntries = scores.filter((entry) => entry.task_id === "AGT-ES-01");
+      assert.ok(largeTaskEntries.length > 0);
+      for (const entry of largeTaskEntries) {
+        assert.deepEqual(entry.evidence, ["artifact:transcripts/AGT-ES-01/rep-1/turn-1.events.jsonl.gz#event-1"]);
+      }
+      const finalHash = sha256File(join(fixture.runDir, "rubric_scores.json"));
+      assert.equal(finalized.manifest.rubric_scores_sha256, finalHash);
+      assert.equal(finalized.results["rubric_scores_sha256"], finalHash);
+      assertArchivedRubricRevalidates(fixture);
+      assert.equal(finalized.manifest.status, "completed");
+    } finally {
+      removePath(root);
+    }
+  },
+);
+
+test(
+  "finalize-dsh validates results input before archiving or overwriting rubric scores",
+  { skip: process.platform === "win32" },
+  () => {
+    const root = join(defaultTmpEvalRoot(), `test-finalize-archive-results-${randomSuffix()}`);
+    try {
+      const fixture = setupArchiveRun(root);
+      writeOversizedEvents(join(fixture.externalRoot, "transcripts", "AGT-ES-01", "rep-1", "turn-1.events.jsonl"));
+      const manifestBefore = readFileSync(join(fixture.runDir, "manifest.json"), "utf8");
+      const rubricBefore = readFileSync(join(fixture.runDir, "rubric_scores.json"), "utf8");
+      assertResultsFailure({
+        fixture,
+        resultsPath: "missing-results.json",
+        expectedCode: "finalize_results_missing",
+        manifestBefore,
+        rubricBefore,
+      });
+      const invalidResultsPath = join(root, "results-invalid.json");
+      writeTextFile(invalidResultsPath, "{not-json\n");
+      assertResultsFailure({
+        fixture,
+        resultsPath: invalidResultsPath,
+        expectedCode: "finalize_results_invalid",
+        manifestBefore,
+        rubricBefore,
+      });
+      const correctedResultsPath = join(root, "results-corrected.json");
+      writeJsonFile(correctedResultsPath, { custom_metric: 7, notes: ["retry"] });
+      const finalized = finalizeArchiveFixture({ fixture, results: correctedResultsPath });
+      assert.equal(finalized.results["custom_metric"], 7);
+      assertArchivedRubricReferences({ fixture, finalized });
+      assertArchivedRubricRevalidates(fixture);
+      assert.equal(finalized.manifest.status, "completed");
+    } finally {
+      removePath(root);
+    }
+  },
+);
+
+test(
+  "finalize-dsh does not publish manifest when archived rubric evidence fails revalidation",
+  { skip: process.platform === "win32" },
+  () => {
+    const root = join(defaultTmpEvalRoot(), `test-finalize-archive-revalidate-${randomSuffix()}`);
+    try {
+      let fixture = setupArchiveRun(root);
+      writeTextFile(join(fixture.runDir, "transcripts", "EXTRA", "rep-1", "raw.txt"), "temporal\n");
+      fixture = updateRubricEvidence({
+        fixture,
+        transform: (taskId, reference) => {
+          if (taskId === "AGT-ES-01") {
+            return reference.replace("AGT-ES-01/rep-1/turn-1.events.jsonl", "AGT-ES-01/rep-1/./turn-1.events.jsonl");
+          }
+          if (taskId === "AGT-EN-01") {
+            return "artifact:transcripts/EXTRA/rep-1/raw.txt";
+          }
+          return reference;
+        },
+      });
+      const manifestBefore = readFileSync(join(fixture.runDir, "manifest.json"), "utf8");
+      const rubricBefore = readFileSync(join(fixture.runDir, "rubric_scores.json"), "utf8");
+      expectBenchmarkError(() => finalizeArchiveFixture({ fixture }), "finalize_rubric_invalid", 3);
+      assert.equal(readFileSync(join(fixture.runDir, "rubric_scores.json"), "utf8"), rubricBefore);
+      assert.equal(readFileSync(join(fixture.runDir, "manifest.json"), "utf8"), manifestBefore);
+      assert.equal(existsSync(join(fixture.runDir, "results.json")), false);
+      assert.equal(
+        readdirSync(fixture.runDir).some((name) => name.startsWith(".rubric_scores.")),
+        false,
+      );
+      assert.equal(existsSync(join(fixture.runDir, "transcripts", "EXTRA", "rep-1", "raw.txt")), false);
     } finally {
       removePath(root);
     }

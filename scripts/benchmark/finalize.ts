@@ -1,8 +1,14 @@
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 
 import { environmentError } from "./errors.ts";
-import { movePath, sha256File, writeTextFile } from "./files.ts";
+import { movePath, writeTextFile } from "./files.ts";
+import {
+  cleanupStagedRubric,
+  persistPreparedRubric,
+  stageRubricScores,
+  type PreparedRubricArtifact,
+} from "./finalize-rubric.ts";
 import {
   loadFinalizeContext,
   resolveResultsInput,
@@ -23,7 +29,6 @@ import {
 import { hashMapsEqual } from "./hash-map.ts";
 import { runManifestSchema, type RunManifest } from "./manifest-schema.ts";
 import { generateReportMarkdown } from "./report.ts";
-import { rewriteRubricScoresEvidence } from "./rubric-evidence.ts";
 import { validateRubricScoresFile, type RubricValidationResult } from "./rubric-validation.ts";
 import { archiveSanitizedTranscripts, validateTranscripts, type ArchivedTranscripts } from "./transcripts.ts";
 import type { DshBlock } from "./types.ts";
@@ -162,32 +167,17 @@ function archiveTranscripts(context: LoadedFinalizeContext, transcriptRoot: stri
   });
 }
 
-function writeFinalRubricScores(input: {
-  readonly destination: string;
-  readonly sourcePath: string;
-  readonly rewritten: ReturnType<typeof rewriteRubricScoresEvidence>;
-}): void {
-  if (input.rewritten.rewrittenCount > 0) {
-    writeAtomicJson(input.destination, input.rewritten.scoresFile);
-    return;
-  }
-  if (resolve(input.sourcePath) !== resolve(input.destination)) {
-    writeFileSync(input.destination, readFileSync(input.sourcePath));
-  }
-}
-
-function finalizeRubricScores(input: {
+function revalidateArchivedRubric(input: {
   readonly context: LoadedFinalizeContext;
-  readonly validated: ValidatedInputs;
-  readonly archived: ArchivedTranscripts;
-}): ArchivedEvidenceBinding {
-  const rewritten = rewriteRubricScoresEvidence({
-    scoresFile: input.validated.rubricResult.data,
-    archivedPaths: input.archived.archivedPaths,
+  readonly options: FinalizeDshOptions;
+  readonly artifact: PreparedRubricArtifact;
+}): void {
+  validateRubricScores({
+    context: input.context,
+    options: input.options,
+    rubricScoresPath: input.artifact.stagedPath ?? input.artifact.destination,
+    transcriptRoot: join(input.context.runDir, "transcripts"),
   });
-  const destination = join(input.context.runDir, "rubric_scores.json");
-  writeFinalRubricScores({ destination, sourcePath: input.validated.rubricScoresPath, rewritten });
-  return { rubricScoresSha256: sha256File(destination), evidenceRewrites: rewritten.rewrittenCount };
 }
 
 function finalizeManifest(input: {
@@ -222,10 +212,10 @@ function buildResults(input: {
   readonly validated: ValidatedInputs;
   readonly archived: ArchivedTranscripts;
   readonly archivedEvidence: ArchivedEvidenceBinding;
+  readonly resultsInput: Readonly<Record<string, unknown>>;
 }): Record<string, unknown> {
-  const resultsInput = resolveResultsInput(input.options.results, input.context.runDir);
   return {
-    ...resultsInput,
+    ...input.resultsInput,
     block: input.options.block,
     run_id: input.options.runId,
     eval_version: "v0.1",
@@ -270,21 +260,38 @@ function writeFinalizeOutputs(input: {
 export function finalizeDsh(options: FinalizeDshOptions): FinalizeDshResult {
   const context = loadFinalizeContext(options);
   const validated = validateInputs(context, options);
+  const resultsInput = resolveResultsInput(options.results, context.runDir);
   const archived = archiveTranscripts(context, validated.transcriptRoot);
-  const archivedEvidence = finalizeRubricScores({ context, validated, archived });
-  const manifest = finalizeManifest({
-    context,
-    archived,
-    surveyResult: validated.surveyResult,
-    rubricScoresSha256: archivedEvidence.rubricScoresSha256,
-  });
-  const results = buildResults({ context, options, validated, archived, archivedEvidence });
-  const reportPath = writeFinalizeOutputs({ context, manifest, results });
-  return {
-    runDir: context.runDir,
-    manifest,
-    results,
-    reportPath,
-    rubricSummary: validated.rubricResult.summary,
-  };
+  let artifact: PreparedRubricArtifact | undefined;
+  try {
+    artifact = stageRubricScores({
+      runDir: context.runDir,
+      sourcePath: validated.rubricScoresPath,
+      scoresFile: validated.rubricResult.data,
+      archivedPaths: archived.archivedPaths,
+    });
+    revalidateArchivedRubric({ context, options, artifact });
+    const archivedEvidence: ArchivedEvidenceBinding = {
+      rubricScoresSha256: artifact.sha256,
+      evidenceRewrites: artifact.evidenceRewrites,
+    };
+    const manifest = finalizeManifest({
+      context,
+      archived,
+      surveyResult: validated.surveyResult,
+      rubricScoresSha256: archivedEvidence.rubricScoresSha256,
+    });
+    const results = buildResults({ context, options, validated, archived, archivedEvidence, resultsInput });
+    persistPreparedRubric(artifact);
+    const reportPath = writeFinalizeOutputs({ context, manifest, results });
+    return {
+      runDir: context.runDir,
+      manifest,
+      results,
+      reportPath,
+      rubricSummary: validated.rubricResult.summary,
+    };
+  } finally {
+    cleanupStagedRubric(artifact);
+  }
 }
