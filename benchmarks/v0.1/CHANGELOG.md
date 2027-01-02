@@ -238,9 +238,9 @@ Pasada posterior de revisión de guías Sideroom: se separó la verificación de
 | `test/benchmark-runtime.test.ts`                                          | `—`            | `50e28bd79d36d2c4000c172076d5567de63185a47e233a5d27e8fb2836ed1a68` |
 | `test/benchmark-validation.test.ts`                                       | `—`            | `19dce68aa230f2182d8c1c5abd0fcde505e1ac7d6bc3b31cbffdd96de204d239` |
 | `test/benchmark-workspaces.test.ts`                                       | `—`            | `4fdf5934ee68b651b29d950594acb759231055b83d6c2a8eca5cf48bd4023ae8` |
-| `scripts/benchmark/finalize-traceability.ts`                              | `—`            | `b3c277fac8c077b1a69f1e3e281e827f1c3bd063685d639ad304557d1528c436` |
+| `scripts/benchmark/finalize-traceability.ts`                              | `—`            | `303cfb005a0b0e96993b4d7e6c88bb4d9818f1c71ccd02e0e10bdb2d70233626` |
 | `scripts/benchmark/fluency-survey.ts`                                     | `—`            | `b318ae61c9af067b1d35004b39490c05899f531de6e2263800e3e80b1167985b` |
-| `scripts/benchmark/integrity-refs.ts`                                     | `—`            | `1f9e6a21b617c82b0e3e52b903d38a18b6df80ff660b990869ba6dc190ecf445` |
+| `scripts/benchmark/integrity-refs.ts`                                     | `—`            | `7e0e6e925b09207b406eb32f5bb73e070771a14ddb8bfbfecf740ab9b945255a` |
 | `scripts/benchmark/manifest-parts.ts`                                     | `—`            | `3102ff9d8c7db0c981ee29ebd0acb59c495ac13e1aed7723f806fd3a6cba20b8` |
 | `scripts/benchmark/rubric-evidence.ts`                                    | `—`            | `a9baf051eef3594a8930248aa26f68100c7e563bf5ab9a55a39463a03958a2fa` |
 | `scripts/benchmark/run-manifest.ts`                                       | `—`            | `c5a11b99239cb35efb9761f8599622b4fc2f4121db4537b149ca7a491b70bec3` |

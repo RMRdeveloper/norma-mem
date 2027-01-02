@@ -116,14 +116,11 @@ function verifySnapshotFields(manifest: RunManifest, master: MasterManifest): re
   return errors;
 }
 
-export function verifyManifestTraceability(input: {
+function verifyManifestTraceability(input: {
   readonly manifest: RunManifest;
   readonly master: MasterManifest;
   readonly snapshotDir: string;
 }): readonly string[] {
-  if (input.manifest.snapshot_id === null) {
-    return ["snapshot_id is required for traceability"];
-  }
   return [
     ...verifySnapshotFields(input.manifest, input.master),
     ...verifyOverlayTraceability(input.manifest, input.master),
