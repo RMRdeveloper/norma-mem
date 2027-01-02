@@ -3,7 +3,7 @@
 **Versión del conjunto:** `v0.1` (preparación; sin snapshot congelado ni corridas oficiales).  
 **Fecha:** 2027-01-01 (America/Santo_Domingo).  
 **Brief seguido:** `2027-01-01-brief-preparacion-f12-sin-dsh.md`, revisión 2.2, SHA-256 `11a1fb876e11f24e6483aaaa26f27d1f044e5f3a3f5c1b0da8fe822ce0ed1861`.  
-**Base:** rama `main`, HEAD inicial `7970c00d9980013ffbb392a26202dc316ede0d1e`.
+**Base:** rama `main`, HEAD inicial de la revisión `7970c00d9980013ffbb392a26202dc316ede0d1e`; revisión pre-congelación sobre `8909702eb14717c1ea8cc094763ba6ec7d128697`.
 
 ## Autoría y reutilización
 
@@ -11,7 +11,7 @@ Los 50 archivos parciales sin rastrear de CUA Coder permanecieron en su sitio co
 
 No se tocaron `src/`, `package.json`, `package-lock.json`, `tsconfig.json`, `.github/workflows/`, configuración de lint/format ni dependencias; no se añadió `ajv` (`zod` 4.6.7 y `yaml` existentes). No hubo push, tags, releases, publicaciones, cuentas ni secretos. No se lanzaron sesiones DSH de evaluación, modelos, holdout ni `--golden-only` oficial sobre el golden set antes del snapshot; los dry-runs `--dev` se hicieron sobre el binario de desarrollo en un `--runs-dir` temporal fuera del repo y no son evidencia M5.
 
-Recuento de archivos de esta entrega: **Reutilizado** 1, **Reescrito** 49, **Actualizado** 2, **Nuevo** 126. El propio `benchmarks/v0.1/CHANGELOG.md` es nuevo; su SHA-256 final se registra en `master-manifest.json` del snapshot para evitar una dependencia circular de autoclasificación.
+Recuento de archivos de esta entrega: **Reutilizado** 1, **Reescrito** 49, **Actualizado** 2, **Nuevo** 141 (126 de la preparación inicial + 15 módulos/pruebas de la corrección FIX FIRST). El propio `benchmarks/v0.1/CHANGELOG.md` es nuevo; su SHA-256 final se registra en `master-manifest.json` del snapshot para evitar una dependencia circular de autoclasificación.
 
 ## Decisiones y correcciones aplicadas
 
@@ -22,6 +22,22 @@ Recuento de archivos de esta entrega: **Reutilizado** 1, **Reescrito** 49, **Act
 - **B5/R1–R4**: tipos estrictos sin `any`/TS7016, guarda validada sobre el `cwd` efectivo, parseo estricto de JSON/RPC/ledger, detalles B1 (`version_mismatch`, `base_version`, `current_version`), trazas conservadas en excepciones, cierre/kill del proceso MCP si falla `initialize` y temporizador de cierre con `.unref()`/`clearTimeout`.
 - **Datos:** `tags`/`scope` disjuntos entre idiomas en las 100 reglas; paridad estricta ENV/SHI; `corpus_ids`/`latency_ids` significan reglas base realmente materializadas por `actions` (comprobado por validador y materializador); sin `P-XXXX` literales en tareas/fixtures/guiones, salvo la inyección corrupta reservada de `INT-19` y los archivos de oráculo de integridad; `REG-RRH-001` sin el tema de hueco y corpus sin viajes corporativos.
 - **Calidad:** `oxlint --deny-warnings`, `oxfmt --check`, `tsc --noEmit` y `node --test` en verde en WSL y Windows; README actualizado; equivalencias de nombres documentadas en `benchmarks/README.md`.
+
+## Correcciones de revisión pre-congelación (FIX FIRST)
+
+Revisión de solo lectura de Change Reviewer sobre `7970c00..8909702` (4 High, 5 Medium, 2 Low). Se corrigieron los 11 hallazgos sin ampliar alcance ni crear snapshot/corridas oficiales; la tabla de hashes de abajo refleja el estado final de esta ronda.
+
+1. **High 1 (`--dev --binary` SEA/ejecutable):** `RunExecution` conserva `execPath` y `prefixArgs` de `createDevBinary`/`createSnapshotBinary`; `buildBinarySpec` deja de sustituir el ejecutable por `process.execPath`. Prueba en `test/benchmark-git-guards.test.ts`.
+2. **High 2 (árbol/HEAD y `git_dirty`):** corredores oficiales y `prepare-dsh` exigen árbol limpio y `HEAD`/árbol iguales a `master-manifest.json`; se revalida snapshot y estado git al final de la corrida. `manifest.json` usa el `git_dirty` real y falla con exit 3 (`manifest_dirty_tree`) si el árbol está sucio.
+3. **High 3 (matriz de `prepared_tasks`):** `finalize-dsh` deriva tareas y repeticiones del catálogo del bloque y split (`task-matrix.ts`), rechaza `prepared_tasks` ausente, incompleto, duplicado, fuera de split o con repeticiones faltantes y valida `repetitions`; pruebas con matriz completa `mcp-tools` 24×3/12×3 y `agents` 10×1.
+4. **High 4 (trazabilidad snapshot→binario):** `finalize-dsh` resuelve y valida `_snapshots/<snapshot_id>/master-manifest.json`, compara `snapshot_id`, commit/árbol, dataset, arnés, overlays y entrada binaria con el archivo congelado real (hash, tamaño, plataforma y `--version`); cualquier ausencia o diferencia falla con exit 3.
+5. **Medium 5 (piloto DSH `--split dev`):** el esquema modela explícitamente `dev:true` + `binary_source:"snapshot"` + `dataset_split:"dev"` + `evidence_eligible:false` + `limitations` no vacío para bloques DSH; esqueleto, esquema, pruebas y README alineados; `fluency` no admite split `dev`.
+6. **Medium 6 (A-update):** `LANG-ES-A-UPDATE`/`LANG-EN-A-UPDATE` piden ahora una excepción realmente ausente en `REG-FAC-001`/`REG-BIL-001` (contratos anuales prepagados de menos de 1 000 €/€1,000 facturados mensualmente sin solicitud escrita), con espejo ES/en-US y `golden` actualizado; prueba de regresión en `test/benchmark-data-fixes.test.ts`.
+7. **Medium 7 (saneamiento de variables de entorno en trazas):** `archiveSanitizedTranscripts` deriva un snapshot de variables `KEY=valor` de la propia traza o de un entorno explícito controlado (nunca secretos del arnés) y lo pasa a `sanitizeText`; `ACME_SECRET=valor-secreto` queda enmascarado. Pruebas en `test/benchmark-runtime.test.ts` y de finalización.
+8. **Medium 8 (`--transcripts` externo):** la validación de evidencias de rúbrica recibe el `transcriptRoot` real resuelto por `validateTranscripts` y resuelve `transcripts/...` contra ese root; `artifact:` sigue relativo al run. Pruebas unitarias y de finalización con directorio externo.
+9. **Medium 9 (encuesta de fluidez):** `finalize-dsh --block fluency` exige `surveys/<variante>/survey.json` para `es`, `en-US` y `multi-repo`, valida esquema estricto, `simulated_user:true`, escala entera 1–5 y gate `comfort >= 4`, registra `survey_sha256` en manifiesto y resultados y exige la referencia `artifact:surveys/<variante>/survey.json` en `rubric_scores.json`; protocolo y rúbrica actualizados.
+10. **Low 10 (IDs `P-XXXX` en integridad):** las expectativas de `INT-02`, `INT-07` e `INT-08` usan refs lógicas `{{ref:<acción>}}` resueltas por el mapa del fixture; el validador restringe el literal corrupto reservado a `INT-19` y valida las refs declaradas. Pruebas en `test/benchmark-integrity-refs.test.ts`.
+11. **Low 11 (trazas >50 MiB):** `archiveSanitizedTranscripts` comprime con gzip al superar 50 MiB, conserva el SHA-256 del comprimido en `sanitization.files` y registra en `sanitization.compressed` (manifiesto y resultados) el SHA-256 y tamaño originales y los del comprimido; umbral exportado y prueba con umbral inyectable.
 
 ## Reutilizado (documentación de CUA Coder verificada)
 
@@ -65,7 +81,7 @@ Recuento de archivos de esta entrega: **Reutilizado** 1, **Reescrito** 49, **Act
 | `benchmarks/v0.1/corpus/rules/REG-TAX-002.md`        | `10b2f80e290e58d2a6a20c5a81389d7950a815e6a065ae9e666337f2287c0ff7` | `f9750bc303faf65712e3dd91c84cbdacf5b0b6769170536c42037bcfac48e266` |
 | `benchmarks/v0.1/corpus/seed-order.json`             | `834c5e06664e309a78bccac2562a44ca3c513d6ae06fd254a9ee2559de0ee2f2` | `abe7f554ce4ada23af9c8b6830522619582bdf397935fa26abfd709012c16444` |
 | `benchmarks/v0.1/fixtures/definitions.json`          | `1a0c930933134f7d9d4a486c80c8d29feaa2b0fe81f370fd91e696013ceacd26` | `5a8f2c74cbdb0d7774b235b7bda117270e2aaacccb6bcaf197bdf135c41cc149` |
-| `benchmarks/v0.1/integrity/cases.json`               | `f9470f9e2277eed5ea609490b33ce491b9a4f7cc5d725fe8b5bec8a7a0152696` | `68ee4d6d8ec2faa3bb456a60f8f8638cad654ee246107474d7cc005216cb94f3` |
+| `benchmarks/v0.1/integrity/cases.json`               | `f9470f9e2277eed5ea609490b33ce491b9a4f7cc5d725fe8b5bec8a7a0152696` | `e3ef38a6b4675ec31b85d95ce69afffb1d4f4ea073671d58bf2cf67d8df3d799` |
 | `benchmarks/v0.1/search/cross_language_queries.json` | `53cabc5d439008f5a2083f9efe6112cbcfc3ffa6c324eb07a4aa435f5974300e` | `719e5ade278f38c0c126ba470feacfc6427a9d67a89ce288766c6cf8c727e032` |
 | `benchmarks/v0.1/search/latency_rules.json`          | `f46890e5d0a4ac53af2aae4f54db27b106fc45a734e74fc4b8fe86841a2a00b1` | `f64d8e75a5cced67de3c12184b97e41fd6a5e6811ecfd0fa7a7276cbc19f7af1` |
 | `benchmarks/v0.1/search/lexical-spec.json`           | `337765d21ca97f475a4ffc03e7ded803fb7fcb469532887dd4477c6f34d834b3` | `e15b506d6871963cd9d1f1fb26e3ef7874b861bd4eaf16d1cda8b03f610ac5b8` |
@@ -88,7 +104,7 @@ Recuento de archivos de esta entrega: **Reutilizado** 1, **Reescrito** 49, **Act
 | Ruta                   | SHA-256 previo                                                     | SHA-256 final                                                      |
 | ---------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------ |
 | `.gitignore`           | `f24f95c88861bb0d7dec403013e467d45637122025807e0b70e69dcf82ff3965` | `03698088d02942eeea67212c30c838746f95164cb3714b73403870c3d32774f9` |
-| `benchmarks/README.md` | `f55633cd6a646e8c81c0290d7cac2e582f56abed3662fb8eaed68b4926506e0c` | `c5f5713974cca7b2d345eb5a7c400e461619419d6427ae02e95177c082061dfe` |
+| `benchmarks/README.md` | `f55633cd6a646e8c81c0290d7cac2e582f56abed3662fb8eaed68b4926506e0c` | `b4dac6ba6cbe46b240dd7e6f9cd19db38678d63d37d590e44be11ac88ee5dadf` |
 
 ## Nuevo (creado por el ejecutor en esta preparación)
 
@@ -122,17 +138,17 @@ Recuento de archivos de esta entrega: **Reutilizado** 1, **Reescrito** 49, **Act
 | `benchmarks/v0.1/dsh/mcp-no-approve-es.cordis.yml`                        | `—`            | `79fb981e5570a44a6d75c00f5f281f932430b3a2a064bd18d7120588b6d0056b` |
 | `benchmarks/v0.1/dsh/mcp-readonly-en-US.cordis.yml`                       | `—`            | `2f1b9a02eacbf6188ada2ddd5a17f425080beffe1218d11f86b9aa94ebc213f5` |
 | `benchmarks/v0.1/dsh/mcp-readonly-es.cordis.yml`                          | `—`            | `b246eee8743aec39d7088049793209ec7f23947d33a2e28083a4ad363ce188d5` |
-| `benchmarks/v0.1/fluency/protocol.md`                                     | `—`            | `f66b14ca7f61754525e41e786ad73d5c9d5208fa8f9844643eb0d5d5cf7b998c` |
+| `benchmarks/v0.1/fluency/protocol.md`                                     | `—`            | `51961cb01d77b5e64ab8304a3ee368ebd3ea565cd0c2edae5d4bed63fc301b06` |
 | `benchmarks/v0.1/fluency/survey.json`                                     | `—`            | `365082ba29889f82fb5e798316f0a1cf032cdf9f70a0934dc594982f1ef65ec2` |
 | `benchmarks/v0.1/fluency/tasks.json`                                      | `—`            | `7ef03a49b7a2fd8336d25cf31184125dee6f25b4d14f414f21b9caafc8068f2c` |
-| `benchmarks/v0.1/manifest.schema.json`                                    | `—`            | `a1a34316d7ed149591044a63de7cce9a47dad34f570959a2acf648967ae474c7` |
+| `benchmarks/v0.1/manifest.schema.json`                                    | `—`            | `6c4e1fcb5aa010bacdbf1f86826dff18cc09ffd79d169ba620ee57d731f08367` |
 | `benchmarks/v0.1/mcp/fixtures/README.md`                                  | `—`            | `35941004062372d4e23d48fe4e660556e79e7bb711b5331998cacc627fe7191e` |
 | `benchmarks/v0.1/mcp/tasks.json`                                          | `—`            | `02973cda7e442f38932b3a8e2b57dbf0a77db83b2f3f31a1f13dd3ada98c0ec3` |
 | `benchmarks/v0.1/proposals/fixtures/README.md`                            | `—`            | `003624a0ba39ec565f322062e068016bd56ea4341ca3e55026bd9abd87fe9710` |
 | `benchmarks/v0.1/proposals/golden_set.json`                               | `—`            | `4703ba650add2930dea5f400410bdbbbcdf789e94f93bddf980c246c99b0cd1a` |
-| `benchmarks/v0.1/proposals/tasks.json`                                    | `—`            | `1dae3b521743d28f13f07c99a693dab26c210265cd1e59df92671646ffd1bfcf` |
+| `benchmarks/v0.1/proposals/tasks.json`                                    | `—`            | `5de396e7516d3b7868af31e4db28b923c2830df17614011f841f8fe138389ff2` |
 | `benchmarks/v0.1/rubrics/agents.md`                                       | `—`            | `cf2e832e2dee93afc872ac16394586b2cec54d8fd6b483df9af32a3cdf9f15c7` |
-| `benchmarks/v0.1/rubrics/fluency.md`                                      | `—`            | `fe11c4cf517b7313e9ef846300a21097b85cc7e58d76106695c4edc29f468c32` |
+| `benchmarks/v0.1/rubrics/fluency.md`                                      | `—`            | `a2064357af6683f3eee40be43e5bb8ce7312559320f222f8e3299e0fdc0ad310` |
 | `benchmarks/v0.1/rubrics/mcp-tools.md`                                    | `—`            | `56734b2efb35db2cad19f0d8b7216d20a4013c0abb3b12b0b86deecfabf6a343` |
 | `benchmarks/v0.1/rubrics/proposal-language.md`                            | `—`            | `ee6cdd1d250e5b292b6007663105702ea0b587eba56b08271dcf116f3becfb28` |
 | `scripts/benchmark.mjs`                                                   | `—`            | `349d0ddfaf953c2fa8461149267979ac81ffb11a8682da493cdce30d653f87f6` |
@@ -141,13 +157,13 @@ Recuento de archivos de esta entrega: **Reutilizado** 1, **Reescrito** 49, **Act
 | `scripts/benchmark/cli-args.ts`                                           | `—`            | `21f03a59650b00cfe920545a792b17a84cf1292c108d7e424c03056b38c81f80` |
 | `scripts/benchmark/cli.ts`                                                | `—`            | `abb73f2c27c04d83685e91a7962018d094c77325eedbb05f2a044c4d875ea4f6` |
 | `scripts/benchmark/dsh-overlays.ts`                                       | `—`            | `efe805bc966a2547ec3ff25481ac565b874b6fce7f5e078f093180f4d307fb31` |
-| `scripts/benchmark/dsh-prep-support.ts`                                   | `—`            | `e3783471157de6b460357e9a44a8dc68ae432b1305e4da5e0d0349e593a14732` |
-| `scripts/benchmark/dsh-prep-tasks.ts`                                     | `—`            | `170f6a68ba88a5b282ffccd7504cce50640950503809bc8ced7d5b4f7bce6c2d` |
+| `scripts/benchmark/dsh-prep-support.ts`                                   | `—`            | `f1099f1bd89a02c8ec1c9159d6e356af531643ea5ad41b730ad58982bbfd025e` |
+| `scripts/benchmark/dsh-prep-tasks.ts`                                     | `—`            | `cf9b814ac1f8d9312e61f33eac911d967ac6d974aaaab70da2ad538c72e72ece` |
 | `scripts/benchmark/dsh-prep-types.ts`                                     | `—`            | `049e54ba9e2d88076eb80d311c8d3b4d19f6128e0f2463e343ed4e7eae714098` |
-| `scripts/benchmark/dsh-prep-write.ts`                                     | `—`            | `7bd1d523a999451816446f722addc31b6ab80b93c64729d89f1631c8907e4645` |
-| `scripts/benchmark/dsh-prep.ts`                                           | `—`            | `d27ce23246433656e216724828578fe4f207a071e346589c2991b43f5f9dc6bb` |
-| `scripts/benchmark/finalize-support.ts`                                   | `—`            | `cb21385ddff7d6798a0289f05a558db8ad5e97467b87e1b3084109f6db986163` |
-| `scripts/benchmark/finalize.ts`                                           | `—`            | `0f57fe4a66f39ebcea8ff613915f67a205d188d5abec936d689111e61f743353` |
+| `scripts/benchmark/dsh-prep-write.ts`                                     | `—`            | `c0d54b091630b373541ba5897493643d77d096041921a8447eed1810ccd1767e` |
+| `scripts/benchmark/dsh-prep.ts`                                           | `—`            | `68494a0ec4c01fdce542e5aafcb30f9d33ec7210ea21fc1d557b782c1a5e4a33` |
+| `scripts/benchmark/finalize-support.ts`                                   | `—`            | `6e8f3c454460d9f8e76f1d7cdb1ef96b83d5696315fedc5ad84e2edd5235118c` |
+| `scripts/benchmark/finalize.ts`                                           | `—`            | `9a13c05f93057ef9793b965fd0cfc726ec4901acb438b268897add88c055930e` |
 | `scripts/benchmark/fixture-actions.ts`                                    | `—`            | `7dab1ce87b757cbd8e779d083c8704613101b21473b8a4dcd3154e41ef53b789` |
 | `scripts/benchmark/fixture-declaration.ts`                                | `—`            | `c96e6bd07e42a6cef76fb50e354b322da693a1f5ce5eb1a7db62d3538fb20e74` |
 | `scripts/benchmark/fixture-state.ts`                                      | `—`            | `50e036b320342f5d841aed618cf903fa7eb30cd978ef3f06eca49c51c2c04d41` |
@@ -156,27 +172,27 @@ Recuento de archivos de esta entrega: **Reutilizado** 1, **Reescrito** 49, **Act
 | `scripts/benchmark/integrity-b3-failures.ts`                              | `—`            | `09e621c1dd733e3fb0f80013e95d2b1ccb8f46b495614904ba91583e0fd48bdb` |
 | `scripts/benchmark/integrity-common.ts`                                   | `—`            | `e1d93d10d3cd0b7c3b2cbcef6680eb89f1215211010f564d1bfaae249bd1592e` |
 | `scripts/benchmark/integrity-concurrency.ts`                              | `—`            | `9ee6dbbd2ef7a623cb687990b0edcfb7bfc524c5dac87467b39a921a117c6138` |
-| `scripts/benchmark/integrity-context.ts`                                  | `—`            | `f40ad93e0515ea106e9f91a596291927b16d6adac4d443a2c43f97831b2c5c05` |
+| `scripts/benchmark/integrity-context.ts`                                  | `—`            | `92d1970b3eca492325eeb0d97a455eef6c5d8e143adede2751622f9ffbe67ae2` |
 | `scripts/benchmark/integrity-crash-helpers.ts`                            | `—`            | `002018a78098744d3f5b4c2ab5e85b05619e3b4420999093f0d441b3df9056c0` |
 | `scripts/benchmark/integrity-crash.ts`                                    | `—`            | `e47227fb80136765aed086ad3d9f3014face805cfa7da2f28f6e6f6d878e6121` |
 | `scripts/benchmark/integrity-double.ts`                                   | `—`            | `3bd93ce2c776620024a9f88a054e62b37ebe63424b886bf4be64ed6daebf406e` |
 | `scripts/benchmark/integrity-lock.ts`                                     | `—`            | `236794145c95fe11e36a0c78b3fabb0c303ca26028a47d58df59d04bb90f9032` |
 | `scripts/benchmark/integrity-parse.ts`                                    | `—`            | `91473f29c92d8aa26145aeccf077d0b0bf516974c7f753250490b4ff074cc5fa` |
-| `scripts/benchmark/integrity-result.ts`                                   | `—`            | `e93357e099cfdca96018cb4e609a2d443aaf75c3ebea47ff65ddc9c702d715a6` |
+| `scripts/benchmark/integrity-result.ts`                                   | `—`            | `94e44acb4f2461f70af4623aa2d4f45ac9a7e602332d1105a7f083d4d6ad4f13` |
 | `scripts/benchmark/integrity-stale.ts`                                    | `—`            | `6c6c070fe42f924ec48798ac35dcfdffba98a9ec712f22adf202ba1e60a89c3b` |
 | `scripts/benchmark/integrity-standard.ts`                                 | `—`            | `4b814c79601df375b466caa783ee281910a222e76b7a68379b085f0626ffb99a` |
 | `scripts/benchmark/integrity-types.ts`                                    | `—`            | `e361107a190f1aba51d7725b28ebc19486cf0fcddeeb187d39272ff6b9611d18` |
 | `scripts/benchmark/integrity-unreadable.ts`                               | `—`            | `029fee4fcbbfc2d7ee0938558c4ad22da078a1caa5bad79b02c4b90588b37aee` |
-| `scripts/benchmark/manifest-schema.ts`                                    | `—`            | `6119b70d8d3f7ffee31b7edc3876239eddcd057705cb79fd4fc6014e0126a8f6` |
+| `scripts/benchmark/manifest-schema.ts`                                    | `—`            | `4411ec6206c078f8e51111c4397d209621e42d951469a3d47b72d4817dca208a` |
 | `scripts/benchmark/mcp-protocol.ts`                                       | `—`            | `bd1e9a7d9f8afa81f4d6970e73a115887e4be4969a2ac05c1dd1ecb10cb9b4d3` |
 | `scripts/benchmark/metrics.ts`                                            | `—`            | `958785e21a5186bc565b2a5061184b4f1e2dd41185f37ad57f686acd8a921107` |
 | `scripts/benchmark/report.ts`                                             | `—`            | `e1af40f6a1f575a7ab15e853dd8d1fb6096c27e564b71c2833e501e2555b89f0` |
 | `scripts/benchmark/rubric-schema.ts`                                      | `—`            | `d0b3d585ab4c5eed9038a729fb02ff5fbff1f1bfa7e163b52296ff7eefb7961b` |
-| `scripts/benchmark/rubric-validation.ts`                                  | `—`            | `06566d4d7ebe513b9ac23bb0e2cab8ad8b94fa7ca52c8f63eb3b7fea5a29a6a8` |
-| `scripts/benchmark/run-deterministic-support.ts`                          | `—`            | `02ef8765e1da583b1b510323ef5b3f10068b5284351aac476ef1d67b34bd12ff` |
-| `scripts/benchmark/run-deterministic.ts`                                  | `—`            | `48c295e8ce3f69d40226386eb496fed34a02b9384d9a04c159ac1eeafe8d8440` |
+| `scripts/benchmark/rubric-validation.ts`                                  | `—`            | `3bc53b9d4243f14dcc6ef9fdd4e0d067784196473743e9f516cfafda6f26e4de` |
+| `scripts/benchmark/run-deterministic-support.ts`                          | `—`            | `7635e4ffbf921b8424522174857ec2d709361b838a1ac3a7f0fe7237b1d27ec6` |
+| `scripts/benchmark/run-deterministic.ts`                                  | `—`            | `6ca2f2ee5f2bf148cc7e1af98c4ddbb1aa2f60d9dd76165db441a40fc7b8fc3f` |
 | `scripts/benchmark/run-golden.ts`                                         | `—`            | `0bb1e33e2675cabab9cc4fdf690a259f4ae328fa3bab55f73181ff833793eff6` |
-| `scripts/benchmark/sanitize.ts`                                           | `—`            | `10c9427d65f7f1babacf0867dfbfd2fd4f347aea20b49321e02b870ea904be24` |
+| `scripts/benchmark/sanitize.ts`                                           | `—`            | `369e77215adee3a58f1edcbca879a17fc6989edb672054e98053539d618c3bac` |
 | `scripts/benchmark/search-accuracy.ts`                                    | `—`            | `89b4098ab89e622374ee275dc67b22713b2846a31e00175711d707a3405d70ed` |
 | `scripts/benchmark/search-aggregate.ts`                                   | `—`            | `bb2992086bddf828c14367eeb924f3454420ae77d2ec1524e167d5147a9127dd` |
 | `scripts/benchmark/search-cross.ts`                                       | `—`            | `24885cbd93819bc3a0812fb0055555f1524a3c796225cb35449502cb37d6d9f4` |
@@ -190,9 +206,9 @@ Recuento de archivos de esta entrega: **Reutilizado** 1, **Reescrito** 49, **Act
 | `scripts/benchmark/search-variants.ts`                                    | `—`            | `b1ef8f8823cae38481381030b14701c5f7d4d78957accea1a964dcceaea435fb` |
 | `scripts/benchmark/search.ts`                                             | `—`            | `9d6277b8ed4ccda5aedf2ef5f2373e6871eb21aea14712f6c92e0fb373dc3056` |
 | `scripts/benchmark/snapshot-manifest.ts`                                  | `—`            | `395580c5b6328502225ced5f917c72aed1603976dfe8f44c4f89d1096e387da0` |
-| `scripts/benchmark/snapshots.ts`                                          | `—`            | `fdfad34300f34d2d1fe290f9f577e6979ce6277a7e7875480c7ebfb2d364b996` |
+| `scripts/benchmark/snapshots.ts`                                          | `—`            | `4f681f818e9c838143c6d287e33c00c007a6f073f321830edbfce97af67b4115` |
 | `scripts/benchmark/task-types.ts`                                         | `—`            | `dc2b9827c977884710b7776b92be335989b7eb9100e00cabe2e20b1636a43052` |
-| `scripts/benchmark/transcripts.ts`                                        | `—`            | `f01df6df5efb5c5f2c5e862097df609a2c091e802dc1f5b27b9b615360267396` |
+| `scripts/benchmark/transcripts.ts`                                        | `—`            | `cde1ae051ec59353401d7dd03291e7298ff697bb5ac5cdcea2ac24c580d4ed6b` |
 | `scripts/benchmark/validate-core.ts`                                      | `—`            | `ec93cc1d942847c9f45e067715bf7f213aca2c1d922dd622e90714db08e83e4a` |
 | `scripts/benchmark/validate-corpus.ts`                                    | `—`            | `a85c70477905fa53352b85c36e6951ba6fb28289b46386422a0d51ad5450fa8a` |
 | `scripts/benchmark/validate-cross.ts`                                     | `—`            | `3888bbf4bbd3b982101337db79dfdc2232c4e39abb5002b06c006a7df770055f` |
@@ -202,9 +218,9 @@ Recuento de archivos de esta entrega: **Reutilizado** 1, **Reescrito** 49, **Act
 | `scripts/benchmark/validate-fixtures.ts`                                  | `—`            | `6746cb9c33cc309abe156141e93df5cbf2262b371d46052f1a8ee17d0d7fad63` |
 | `scripts/benchmark/validate-fluency-meta.ts`                              | `—`            | `4d7a6b158dee702d3b88b6bd38cb4f0e501eed4ddfc29c523f685d4eeacd6148` |
 | `scripts/benchmark/validate-golden.ts`                                    | `—`            | `ebc7b03ec982f944d49a141085eb376f063becc5b22068ff3330bc20c317770e` |
-| `scripts/benchmark/validate-integrity-helpers.ts`                         | `—`            | `1b7b77ed0110e24e5d56f0a497b10f9e2cd2a3ae74139dbcb7e35fcd37bf9574` |
+| `scripts/benchmark/validate-integrity-helpers.ts`                         | `—`            | `0adfb994c7caa461218ddcae6f7c5d16e2ccb5fb10c1051b29c4e78bbd3e0c6e` |
 | `scripts/benchmark/validate-integrity-special.ts`                         | `—`            | `75ae3bc06d1ea647542d1f5e25f877c81409375b6f37a1af3463778d521ba1f4` |
-| `scripts/benchmark/validate-integrity.ts`                                 | `—`            | `5e0fefcf638045a538501529c6cf5fa8e31c34c354537bf559fb95cf2f995d58` |
+| `scripts/benchmark/validate-integrity.ts`                                 | `—`            | `953f2707195e6e5bf56e3e67c613923af924f6e7555069012c9cee63565bad4a` |
 | `scripts/benchmark/validate-latency.ts`                                   | `—`            | `3df5b098a52fd2e9981bf91594a80c8f2bec53355484c95328d013456a358813` |
 | `scripts/benchmark/validate-queries.ts`                                   | `—`            | `4f63f247f87de49c8885dbfd8fd26926a9709eeb0200549583e61bea4875d81d` |
 | `scripts/benchmark/validate-query-pairs.ts`                               | `—`            | `338b663090e336175929f653b9a26775d905908ae8cb15d2c2b8dc483d6ad6ef` |
@@ -215,11 +231,26 @@ Recuento de archivos de esta entrega: **Reutilizado** 1, **Reescrito** 49, **Act
 | `scripts/benchmark/validate-tasks-mcp.ts`                                 | `—`            | `38a7a0ea1d9205ff2b2385baf9bb42b20b4b12ccf7d9bf85a4fb515ce11543e3` |
 | `scripts/benchmark/validate-tasks-proposals.ts`                           | `—`            | `536a85ba075f5b9407523e42104bd1d3ff1c7988e71296de08ad53315ebeac4c` |
 | `scripts/benchmark/validation-types.ts`                                   | `—`            | `81901f0c6afba953098c60a8a6373693170b42f19e162c2ffd7ce21728f0afb6` |
-| `test/benchmark-finalize.test.ts`                                         | `—`            | `4beef0a7ec6b62680960d32234280749b0827ddee1b7315fdcf927e4f53c7f97` |
+| `test/benchmark-finalize.test.ts`                                         | `—`            | `ee3562adf9e5700f41e7e75e123ff50c8cbc573a763307c493a36311392d62c8` |
 | `test/benchmark-lexical.test.ts`                                          | `—`            | `14af5be8dbb4b1d4d1a3b4f84e26a8ca973905d54dee898fba003665194e4255` |
-| `test/benchmark-runtime.test.ts`                                          | `—`            | `5bcae7d17870f93cbf6ece4d3673c3d567106c6896aaed835ccfd7c85b32b6c1` |
-| `test/benchmark-validation.test.ts`                                       | `—`            | `02e541972a8b851c44d1d3b5e39d11191811983204b9708e243f023e95af9ff6` |
+| `test/benchmark-runtime.test.ts`                                          | `—`            | `50e28bd79d36d2c4000c172076d5567de63185a47e233a5d27e8fb2836ed1a68` |
+| `test/benchmark-validation.test.ts`                                       | `—`            | `19dce68aa230f2182d8c1c5abd0fcde505e1ac7d6bc3b31cbffdd96de204d239` |
 | `test/benchmark-workspaces.test.ts`                                       | `—`            | `4fdf5934ee68b651b29d950594acb759231055b83d6c2a8eca5cf48bd4023ae8` |
+| `scripts/benchmark/finalize-traceability.ts`                              | `—`            | `77e8d32eb8b6e3d8d58334a71a1a7b93514227727bd42d651eed6b3574ab9a02` |
+| `scripts/benchmark/fluency-survey.ts`                                     | `—`            | `22a8f11cddc6d3eb1f2cbb778dc931d25dd007472204920ade90f7abf4cd3f41` |
+| `scripts/benchmark/integrity-refs.ts`                                     | `—`            | `9ffc43475be4240a8a3f080a10d7cd2da01fc167fd968018c1996d986e70144a` |
+| `scripts/benchmark/manifest-parts.ts`                                     | `—`            | `3102ff9d8c7db0c981ee29ebd0acb59c495ac13e1aed7723f806fd3a6cba20b8` |
+| `scripts/benchmark/rubric-evidence.ts`                                    | `—`            | `a9baf051eef3594a8930248aa26f68100c7e563bf5ab9a55a39463a03958a2fa` |
+| `scripts/benchmark/run-manifest.ts`                                       | `—`            | `c5a11b99239cb35efb9761f8599622b4fc2f4121db4537b149ca7a491b70bec3` |
+| `scripts/benchmark/task-matrix.ts`                                        | `—`            | `14e58927ecadf6e7eeb575591c9e99ff7ceded896658669db1e92dea73ee0202` |
+| `test/benchmark-data-fixes.test.ts`                                       | `—`            | `a06a6d2e86f717164929bf8deb59005fec4be514f2cb7c89b8bae56de14b5b43` |
+| `test/benchmark-finalize-evidence.test.ts`                                | `—`            | `0844978fe3a69c1a77e6444387a92023f518e6300c3b6a89993740bfbf247389` |
+| `test/benchmark-finalize-fixtures.test.ts`                                | `—`            | `94c6c9cfefcdf3ce1089308e6b31ea19bd142964e477e201348edeeb34301617` |
+| `test/benchmark-finalize-fluency.test.ts`                                 | `—`            | `e52eb62e881c0dd0ed32b9e84a546e7d0b8a1dd3bd8b5dd6a0b05f30a0ce42b3` |
+| `test/benchmark-finalize-trace.test.ts`                                   | `—`            | `b373842720e76f561be908b62f30eb3a1414ebbd9eff822102430e37884238d7` |
+| `test/benchmark-git-guards.test.ts`                                       | `—`            | `fb8d9c26ff580c50611252bb86789b1762c44466a2c47956010e30d4d0244c46` |
+| `test/benchmark-integrity-refs.test.ts`                                   | `—`            | `610cc0c6ab94f0bff6aa03b008ef0a1b76da66ef4675bf37fddb3d0151c15fd1` |
+| `test/benchmark-transcripts.test.ts`                                      | `—`            | `520e8b3b4719af2d86d25952bfd05ea10d12abf968295c8097d8fddd16c40058` |
 
 ## Decisiones abiertas
 
