@@ -71,7 +71,7 @@
 
 ### 4.2 Palancas de adopción
 
-- README con un "inicio en 5 minutos" en WSL y Windows, en español (`README.md`) e inglés US (`README.en-US.md`).
+- README con un "inicio en 5 minutos" en WSL y Windows, en inglés US (`README.md`, principal) y en español (`README.es.md`).
 - Un binario descargable por release; sin registro, sin cuenta, sin tarjeta.
 - Bloque `AGENTS.md` que funciona con cualquier agente que lea ese archivo, aunque no use MCP.
 - **MCP-first sin CLI obligatoria:** 11 herramientas MCP que cubren todo el ciclo (inicializar, consultar, proponer, revisar con diff, aprobar, rechazar, verificar) desde el chat del LLM; la persona conversa y confirma, no aprende comandos. Es el puente que convierte a un usuario proactivo en usuario habitual: si es fluido, se queda.

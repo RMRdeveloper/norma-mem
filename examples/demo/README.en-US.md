@@ -79,7 +79,7 @@ You can also open your management chat in `/tmp/norma-demo` with the MCP server 
 
 ## More information
 
-- [Main README (ES)](../../README.md) · [README (en-US)](../../README.en-US.md)
+- [Main README (en-US)](../../README.md) · [README (ES)](../../README.es.md)
 - [Guía de usuario (ES)](../../docs/usuario/guia.es.md) · [User guide (en-US)](../../docs/usuario/guia.en-US.md)
 - [06 — Packaging, signing, and releases](../../docs/06-empaquetado-firma-y-releases.md) (in Spanish)
 - [03 — Data model and formats](../../docs/03-modelo-de-datos-y-formatos.md) (in Spanish)

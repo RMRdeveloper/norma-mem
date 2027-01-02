@@ -79,7 +79,7 @@ También puedes abrir tu chat de gestión en `/tmp/norma-demo` con el servidor M
 
 ## Más información
 
-- [README principal (ES)](../../README.md) · [README (en-US)](../../README.en-US.md)
+- [README principal (en-US)](../../README.md) · [README (ES)](../../README.es.md)
 - [Guía de usuario (ES)](../../docs/usuario/guia.es.md) · [User guide (en-US)](../../docs/usuario/guia.en-US.md)
 - [06 — Empaquetado, firma y releases](../../docs/06-empaquetado-firma-y-releases.md)
 - [03 — Modelo de datos y formatos](../../docs/03-modelo-de-datos-y-formatos.md)

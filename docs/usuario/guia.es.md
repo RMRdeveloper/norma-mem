@@ -1,12 +1,12 @@
 # Guía de usuario de Norma (ES)
 
-**Versión:** 0.1.1 (alpha técnica; trabajo local) · **Fecha:** 2027-01-01
+**Versión:** 0.1.1 (alpha técnica; release de mantenimiento publicada) · **Fecha:** 2027-01-02
 
-[Guía en inglés de EE. UU. (en-US)](guia.en-US.md) · [README principal](../../README.md) · [README (en-US)](../../README.en-US.md) · [Notas de release v0.1.1 (fuente local)](../release-notes/v0.1.1.es.md) · [Notas de release v0.1.0](../release-notes/v0.1.0.es.md)
+[Guía en inglés de EE. UU. (en-US)](guia.en-US.md) · [README principal (en-US)](../../README.md) · [README (ES)](../../README.es.md) · [Notas de release v0.1.1 (ES)](../release-notes/v0.1.1.es.md) · [Notas de release v0.1.0](../release-notes/v0.1.0.es.md)
 
 Norma es una memoria persistente de lógica de negocio para agentes de código: un canon legible en Markdown y YAML, versionado en Git, que una persona revisa y aprueba y que los agentes consultan antes de planificar o programar. Esta guía recorre la instalación en WSL, el primer flujo con la CLI, el uso diario por chat con MCP y la verificación de artefactos.
 
-> **Estado:** `v0.1.1` es una alpha técnica en trabajo local (P0 de integridad, alineación MCP y documentación), aún sin publicar; la última release publicada sigue siendo `v0.1.0`. La implementación F1–F9 está completada y el hito M2 (alpha usable por chat) quedó validado el 2027-01-01. La puerta de F9 quedó cubierta por decisión explícita del dueño (2027-01-01); la revisión humana de los textos `en-US` y el recorrido independiente de esta guía no se ejecutaron. La [release pública `v0.1.0`](https://github.com/RMRdeveloper/norma-mem/releases/tag/v0.1.0) (F10) está publicada: Linux/WSL firmado con Sigstore keyless y `.exe` Windows sin firmar etiquetado `unsigned`; M3 (verificación del usuario) está pendiente. La firma de Windows con SignPath Foundation (F11) y los benchmarks (F12) siguen pendientes.
+> **Estado:** `v0.1.1` es una alpha técnica, no apta para producción, y la última release publicada: release de mantenimiento con Linux/WSL firmado con Sigstore keyless y `.exe` Windows **sin firmar y etiquetado `unsigned`**, que puede mostrar avisos de SmartScreen. M5 sigue **NO-GO** y no se cierra F12; F11 (firma Windows con SignPath Foundation) sigue pendiente y M3 (verificación del usuario de esta release) también. La implementación F1–F9 está completada y el hito M2 quedó validado el 2027-01-01. La puerta de F9 quedó cubierta por decisión explícita del dueño (2027-01-01) sin revisión humana de los textos `en-US` ni recorrido independiente de esta guía. Resultados de validación, fallos duros de modelos y límites: [docs/validacion-v0.1.md](../validacion-v0.1.md).
 
 ## Tabla de contenidos
 
@@ -37,7 +37,7 @@ Norma guarda las reglas de negocio de un producto —facturación, devoluciones,
 
 Norma **no** es una base de datos, un servicio en la nube, un LLM propio ni una base vectorial. No requiere cuenta, red, Electron/Chromium ni coste operativo. La búsqueda es léxica y local, sin embeddings ni traducción automática de reglas. En `v0.1` no hay consultas de grafo: las relaciones se validan y se exponen en los datos, pero no se recorren como vecinos.
 
-Norma no sustituye a la revisión por PR ni autentica identidades: es una capa de gobernanza y contexto sobre Git. Si tu equipo es pequeño, trabaja en un solo repo con rama protegida y los agentes ya siguen `AGENTS.md`, puede bastar con `AGENTS.md` + reglas revisadas por PR; Norma aporta cuando necesitas propuestas, versiones, ledger verificable, búsqueda/contexto bilingüe con ID y versión o un canon compartido entre varios repos. Norma no ejecuta reglas ni verifica que el código de la aplicación las cumpla (`check` valida la memoria) y no ofrece RBAC/SSO ni búsqueda semántica. Detalle en el [README](../../README.md).
+Norma no sustituye a la revisión por PR ni autentica identidades: es una capa de gobernanza y contexto sobre Git. Si tu equipo es pequeño, trabaja en un solo repo con rama protegida y los agentes ya siguen `AGENTS.md`, puede bastar con `AGENTS.md` + reglas revisadas por PR; Norma aporta cuando necesitas propuestas, versiones, ledger verificable, búsqueda/contexto bilingüe con ID y versión o un canon compartido entre varios repos. Norma no ejecuta reglas ni verifica que el código de la aplicación las cumpla (`check` valida la memoria) y no ofrece RBAC/SSO ni búsqueda semántica. Detalle en el [README](../../README.es.md).
 
 ## 2. Requisitos y plataformas
 
@@ -54,7 +54,7 @@ macOS, Linux arm64 y Windows arm64 quedan fuera de `v0.1`.
 
 ### 3.1 Descargar la release publicada o construir desde el código fuente
 
-La [release `v0.1.0`](https://github.com/RMRdeveloper/norma-mem/releases/tag/v0.1.0) publica `norma-linux-x64` (Linux/WSL x64, firmado con Sigstore keyless), `norma-linux-x64.sigstore.json`, `norma-win-x64.exe` (Windows x64, **sin firmar y etiquetado `unsigned`**), `SHA256SUMS` y `LICENSE`. Descarga y verifica los activos como se indica en la sección 12.
+La [release `v0.1.1`](https://github.com/RMRdeveloper/norma-mem/releases/tag/v0.1.1) publica `norma-linux-x64` (Linux/WSL x64, firmado con Sigstore keyless), `norma-linux-x64.sigstore.json`, `norma-win-x64.exe` (Windows x64, **sin firmar y etiquetado `unsigned`**), `SHA256SUMS` y `LICENSE`. Descarga y verifica los activos como se indica en la sección 12.
 
 También puedes construir el binario desde la raíz del repositorio:
 
@@ -100,7 +100,7 @@ npm run build:sea
 node scripts\smoke-sea.mjs dist\norma-win-x64.exe
 ```
 
-Si el binario no está en el `PATH`, usa su ruta absoluta en la configuración MCP o crea un alias. El `.exe` de `v0.1.0` está publicado **sin firmar (`unsigned`)** y no debe presentarse como firmado; la firma con SignPath Foundation está prevista para F11. Las notas de la release están publicadas en [español](../release-notes/v0.1.0.es.md) y en la [release de GitHub](https://github.com/RMRdeveloper/norma-mem/releases/tag/v0.1.0).
+Si el binario no está en el `PATH`, usa su ruta absoluta en la configuración MCP o crea un alias. El `.exe` de `v0.1.1` está publicado **sin firmar (`unsigned`)** y no debe presentarse como firmado; la firma con SignPath Foundation está prevista para F11. Las notas de la release están publicadas en [español](../release-notes/v0.1.1.es.md) y en la [release de GitHub](https://github.com/RMRdeveloper/norma-mem/releases/tag/v0.1.1).
 
 ## 4. Inicio rápido: primera regla en WSL
 
@@ -525,7 +525,7 @@ mi-producto/                 # workspace: un solo canon, propuestas y ledger
 
 ## 12. Verificación de artefactos y releases
 
-**Situación actual:** la [release `v0.1.0`](https://github.com/RMRdeveloper/norma-mem/releases/tag/v0.1.0) está publicada (2027-01-01) por el workflow `.github/workflows/release.yml` (run 53174188464, en verde): incluye `norma-linux-x64` firmado con Sigstore keyless, `norma-linux-x64.sigstore.json`, `norma-win-x64.exe` **sin firmar y etiquetado explícitamente como `unsigned`**, `SHA256SUMS` y `LICENSE`. F11 añadirá la firma del `.exe` con SignPath Foundation; M3 (verificación del usuario) está pendiente. Las notas de release publicadas están en [español](../release-notes/v0.1.0.es.md) e [inglés de EE. UU.](../release-notes/v0.1.0.en-US.md), y también como cuerpo de la release en GitHub. La estrategia completa de firma, pipeline y verificación está en [06 — Empaquetado, firma y releases](../06-empaquetado-firma-y-releases.md) (secciones 3.2, 3.3 y 4.3). Las notas de `v0.1.1` están preparadas en el repositorio ([ES](../release-notes/v0.1.1.es.md) · [en-US](../release-notes/v0.1.1.en-US.md)); `v0.1.1` es trabajo local aún sin publicar y la última release publicada sigue siendo `v0.1.0`, a cuyos activos se aplican los comandos de verificación de esta sección.
+**Situación actual:** la [release `v0.1.1`](https://github.com/RMRdeveloper/norma-mem/releases/tag/v0.1.1) es la última publicada (2027-01-02) como release de mantenimiento: incluye `norma-linux-x64` firmado con Sigstore keyless, `norma-linux-x64.sigstore.json`, `norma-win-x64.exe` **sin firmar y etiquetado explícitamente como `unsigned`** (puede mostrar avisos de SmartScreen), `SHA256SUMS` y `LICENSE`. La firma del `.exe` con SignPath Foundation (F11) sigue pendiente por decisión del dueño; M3 (verificación del usuario de esta release) sigue pendiente y M5 sigue **NO-GO**. Las notas públicas están en [español](../release-notes/v0.1.1.es.md) e [inglés de EE. UU.](../release-notes/v0.1.1.en-US.md). La estrategia completa de firma, pipeline y verificación está en [06 — Empaquetado, firma y releases](../06-empaquetado-firma-y-releases.md) (secciones 3.2, 3.3 y 4.3). Estado de validación y límites: [docs/validacion-v0.1.md](../validacion-v0.1.md).
 
 Para verificar un binario que construyas localmente:
 
@@ -541,7 +541,7 @@ node scripts\smoke-sea.mjs dist\norma-win-x64.exe
 
 El smoke se ejecuta con el proceso hijo sin Node en el `PATH` y comprueba `--version`, `--help` localizado, `init`, propuesta, revisión, aprobación, búsqueda, contexto, `check --json` y el flujo MCP en `es` y `en-US`. Si obtienes el binario desde un medio externo, calcula su hash local (`sha256sum dist/norma-linux-x64` en Linux/WSL o `certutil -hashfile norma-win-x64.exe SHA256` en Windows) y compáralo con el valor publicado.
 
-Para verificar la release publicada `v0.1.0`, descarga los activos en una carpeta limpia y ejecuta desde ella:
+Para verificar la release publicada `v0.1.1`, descarga los activos en una carpeta limpia y ejecuta desde ella:
 
 ```bash
 # Linux/WSL: integridad con el archivo de hashes
@@ -554,7 +554,7 @@ cosign verify-blob norma-linux-x64 \
   --certificate-oidc-issuer 'https://token.actions.githubusercontent.com'
 ```
 
-En Windows, compara `certutil -hashfile norma-win-x64.exe SHA256` con `SHA256SUMS`. El `.exe` de `v0.1.0` se publica **sin firmar (`unsigned`)** y etiquetado como tal: no lo presentes como firmado; `signtool verify /pa /v norma-win-x64.exe` solo aplica cuando una release esté firmada por SignPath Foundation (F11). SmartScreen puede mostrar avisos. La release `v0.1.0` publica `SHA256SUMS` y `norma-linux-x64.sigstore.json`; los comandos anteriores se aplican a los activos publicados. La verificación técnica en carpeta limpia de CUA Coder dio `sha256sum -c` 4/4 OK y `cosign verify-blob` `Verified OK`; M3 queda pendiente de verificación del usuario.
+En Windows, compara `certutil -hashfile norma-win-x64.exe SHA256` con `SHA256SUMS`. El `.exe` de `v0.1.1` se publica **sin firmar (`unsigned`)** y etiquetado como tal: no lo presentes como firmado; `signtool verify /pa /v norma-win-x64.exe` solo aplica cuando una release esté firmada por SignPath Foundation (F11). SmartScreen puede mostrar avisos. La release `v0.1.1` publica `SHA256SUMS` y `norma-linux-x64.sigstore.json`; los comandos anteriores se aplican a sus activos publicados. La verificación técnica de `v0.1.0` en carpeta limpia no se traslada como evidencia de `v0.1.1`; M3 (verificación del usuario de esta release) sigue pendiente y la release no se presenta como validada (M5 NO-GO).
 
 ## 13. Solución de problemas
 
@@ -585,19 +585,19 @@ En Windows, compara `certutil -hashfile norma-win-x64.exe SHA256` con `SHA256SUM
 
 El dueño declaró el 2027-01-01 que F9 se da por cubierta. Queda constancia expresa de que estas comprobaciones no se ejecutaron y el dueño las dio por cubiertas; no se afirma que hubiera revisión humana:
 
-1. **Revisión humana de los textos `en-US`:** una persona con nivel fluido en inglés de EE. UU. revisaría `README.en-US.md`, `docs/usuario/guia.en-US.md`, `docs/release-notes/v0.1.0.en-US.md`, `examples/demo/README.en-US.md` y los mensajes en inglés que muestran las pruebas manuales. No ejecutada.
+1. **Revisión humana de los textos `en-US`:** una persona con nivel fluido en inglés de EE. UU. revisaría `README.md`, `docs/usuario/guia.en-US.md`, `docs/release-notes/v0.1.0.en-US.md`, `examples/demo/README.en-US.md` y los mensajes en inglés que muestran las pruebas manuales. No ejecutada.
 2. **Recorrido independiente de la guía de principio a fin en WSL con el binario:** una persona distinta de quien redactó la guía (o el usuario) seguiría las secciones 3 a 6 y 12, confirmaría que instala el binario sin Node, ejecutaría el flujo de la primera regla, probaría la demo y verificaría los enlaces. No ejecutado; este documento solo deja constancia de comprobaciones automatizadas y de una copia temporal.
 
-El estado oficial de fases, evidencias y pendientes está en [12 — RoadMap de implementación](../12-roadmap-implementacion.md). La cobertura de la puerta de F9 es una decisión explícita del dueño; la release `v0.1.0` está publicada (Linux firmado con Sigstore; Windows `unsigned`), `v0.1.1` es trabajo local aún sin publicar, M3 queda pendiente de verificación del usuario y F11/F12 siguen pendientes.
+El estado oficial de fases, evidencias y pendientes está en [12 — RoadMap de implementación](../12-roadmap-implementacion.md). La cobertura de la puerta de F9 es una decisión explícita del dueño; la release `v0.1.1` es la última publicada (Linux firmado con Sigstore; Windows `unsigned`), M3 de esta release queda pendiente de verificación del usuario, F11 y F12 siguen pendientes y M5 sigue NO-GO.
 
 ## 15. Más documentación y licencia
 
 | Documento | Contenido |
 |---|---|
-| [README principal](../../README.md) | Portada del proyecto en español |
-| [README (en-US)](../../README.en-US.md) | Project overview in US English |
+| [README principal (en-US)](../../README.md) | Project overview in US English |
+| [README (ES)](../../README.es.md) | Portada del proyecto en español |
 | [Guía de usuario (en-US)](guia.en-US.md) | English user guide |
-| [Notas de release v0.1.1 (ES)](../release-notes/v0.1.1.es.md) · [en-US](../release-notes/v0.1.1.en-US.md) | Cambios de integridad y contrato MCP, limitaciones y verificación (fuente en el repositorio; `v0.1.1` es trabajo local, aún sin publicar) |
+| [Notas de release v0.1.1 (ES)](../release-notes/v0.1.1.es.md) · [en-US](../release-notes/v0.1.1.en-US.md) | Cambios de integridad y contrato MCP, limitaciones y verificación (publicadas en la release `v0.1.1`) |
 | [Notas de release v0.1.0 (ES)](../release-notes/v0.1.0.es.md) · [en-US](../release-notes/v0.1.0.en-US.md) | Novedades, artefactos y verificación (publicadas en la release `v0.1.0`) |
 | [03 — Modelo de datos y formatos](../03-modelo-de-datos-y-formatos.md) | Reglas, propuestas, relaciones, ledger y límites |
 | [04 — Contratos de CLI y MCP](../04-contratos-cli-y-mcp.md) | Comandos, opciones, herramientas, perfiles y errores |

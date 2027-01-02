@@ -111,7 +111,7 @@ src/i18n/
 
 ## 6. Documentación y releases
 
-- **README bilingüe:** `README.md` (español, principal) y `README.en-US.md` (inglés US), enlazados entre sí.
+- **README bilingüe:** `README.md` (inglés US, principal) y `README.es.md` (español), enlazados entre sí.
 - **Guía de usuario bilingüe:** `docs/usuario/guia.es.md` y `docs/usuario/guia.en-US.md` (inicio rápido en WSL, conversación MCP de ejemplo, comandos CLI de referencia).
 - **Documentación de arquitectura:** puede permanecer en español durante v0.1; su traducción al inglés es un entregable posterior (ver RoadMap, documento 12). Lo que se publique como documentación de usuario debe existir en ambos idiomas.
 - **Notas de release:** bilingües ES/en-US en cada versión.
