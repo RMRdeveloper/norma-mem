@@ -183,6 +183,14 @@ function prepareTranscript(input: {
   };
 }
 
+function buildArchivedPaths(prepared: readonly PreparedTranscript[]): Readonly<Record<string, string>> {
+  const archivedPaths: Record<string, string> = {};
+  for (const item of prepared) {
+    archivedPaths[item.relativePath] = item.archivedRelativePath;
+  }
+  return archivedPaths;
+}
+
 function removeObsoleteArchiveFiles(prepared: readonly PreparedTranscript[], destRoot: string): void {
   if (!existsSync(destRoot)) {
     return;
@@ -230,10 +238,6 @@ export function archiveSanitizedTranscripts(input: {
   const hashes = writePreparedArchive({ prepared, destRoot });
   const merged = mergeSanitizationReports(prepared.map((item) => item.report));
   const compressed = prepared.flatMap((item) => (item.compressed === undefined ? [] : [item.compressed]));
-  const archivedPaths: Record<string, string> = {};
-  for (const item of prepared) {
-    archivedPaths[item.relativePath] = item.archivedRelativePath;
-  }
   return {
     report: {
       ...merged,
@@ -242,6 +246,6 @@ export function archiveSanitizedTranscripts(input: {
       ...(compressed.length === 0 ? {} : { compressed }),
     },
     fileCount: prepared.length,
-    archivedPaths,
+    archivedPaths: buildArchivedPaths(prepared),
   };
 }

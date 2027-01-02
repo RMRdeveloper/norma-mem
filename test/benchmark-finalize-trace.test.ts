@@ -161,17 +161,6 @@ async function prepareDevPilot(input: {
     runsDir: input.runsDir,
     officialRunsDir: input.officialRunsDir,
   });
-  assert.equal(prepared.tasks.length, 6);
-  assert.equal(
-    prepared.tasks.every((task) => task.task_id.startsWith("AGT-")),
-    true,
-  );
-  assert.equal(existsSync(join(input.runsDir, "_snapshots", snapshot.snapshotId)), false);
-  assert.equal(prepared.manifest["dev"], true);
-  assert.equal(prepared.manifest["dataset_split"], "dev");
-  assert.equal(prepared.manifest["evidence_eligible"], false);
-  assert.equal(prepared.manifest["binary_source"], "snapshot");
-  assert.equal(prepared.manifest["snapshot_id"], snapshot.snapshotId);
   const externalRoot = join(input.root, "external-evidence");
   writeTranscripts(join(externalRoot, "transcripts"), "agents", "dev");
   const rubric = writeRubricScores({ runDir: prepared.runDir, runId: input.runId, block: "agents", split: "dev" });
@@ -183,6 +172,24 @@ async function prepareDevPilot(input: {
     counts: { tasks: prepared.tasks.length },
   });
   return { snapshot, prepared, externalRoot, rubric };
+}
+
+function assertPreparedDevPilot(input: {
+  readonly prepared: DevPilotFixture["prepared"];
+  readonly snapshot: PhysicalSnapshot;
+  readonly runsDir: string;
+}): void {
+  assert.equal(input.prepared.tasks.length, 6);
+  assert.equal(
+    input.prepared.tasks.every((task) => task.task_id.startsWith("AGT-")),
+    true,
+  );
+  assert.equal(existsSync(join(input.runsDir, "_snapshots", input.snapshot.snapshotId)), false);
+  assert.equal(input.prepared.manifest["dev"], true);
+  assert.equal(input.prepared.manifest["dataset_split"], "dev");
+  assert.equal(input.prepared.manifest["evidence_eligible"], false);
+  assert.equal(input.prepared.manifest["binary_source"], "snapshot");
+  assert.equal(input.prepared.manifest["snapshot_id"], input.snapshot.snapshotId);
 }
 
 function assertFinalizedDevPilot(input: {
@@ -213,6 +220,7 @@ test(
     const runId = `finalize-dev-${randomSuffix()}`;
     try {
       const fixture = await prepareDevPilot({ root, runsDir, officialRunsDir, runId });
+      assertPreparedDevPilot({ prepared: fixture.prepared, snapshot: fixture.snapshot, runsDir });
       const finalized = finalizeDsh({
         block: "agents",
         runId,

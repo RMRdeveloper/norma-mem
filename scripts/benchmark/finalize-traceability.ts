@@ -132,6 +132,24 @@ function verifyManifestTraceability(input: {
   ];
 }
 
+interface VerifiedSnapshot {
+  readonly snapshotDir: string;
+  readonly master: MasterManifest;
+}
+
+function locateVerifiedSnapshot(input: {
+  readonly runsDir: string;
+  readonly snapshotId: string;
+  readonly officialRunsDir?: string;
+}): VerifiedSnapshot {
+  const snapshotDir = locateSnapshot({
+    runsDir: input.runsDir,
+    snapshotId: input.snapshotId,
+    ...(input.officialRunsDir === undefined ? {} : { officialRunsDir: input.officialRunsDir }),
+  });
+  return { snapshotDir, master: verifySnapshot(snapshotDir) };
+}
+
 export function verifySnapshotBinding(input: {
   readonly manifest: RunManifest;
   readonly runsDir: string;
@@ -140,17 +158,19 @@ export function verifySnapshotBinding(input: {
   if (input.manifest.snapshot_id === null) {
     return ["snapshot_id is required for finalized DSH evidence"];
   }
-  let snapshotDir: string;
-  let master: MasterManifest;
+  let verified: VerifiedSnapshot;
   try {
-    snapshotDir = locateSnapshot({
+    verified = locateVerifiedSnapshot({
       runsDir: input.runsDir,
       snapshotId: input.manifest.snapshot_id,
       ...(input.officialRunsDir === undefined ? {} : { officialRunsDir: input.officialRunsDir }),
     });
-    master = verifySnapshot(snapshotDir);
   } catch (error) {
     return [error instanceof Error ? error.message : "snapshot verification failed"];
   }
-  return verifyManifestTraceability({ manifest: input.manifest, master, snapshotDir });
+  return verifyManifestTraceability({
+    manifest: input.manifest,
+    master: verified.master,
+    snapshotDir: verified.snapshotDir,
+  });
 }

@@ -153,9 +153,6 @@ export function mergeEnvironmentSnapshots(
   }
   const merged: Record<string, string> = { ...derived };
   for (const [key, value] of Object.entries(explicit)) {
-    if (!isReplaceableEnvValue(value)) {
-      continue;
-    }
     recordEnvironmentValue(merged, key, value);
   }
   return merged;

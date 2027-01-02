@@ -162,7 +162,21 @@ function archiveTranscripts(context: LoadedFinalizeContext, transcriptRoot: stri
   });
 }
 
-function persistRubricScores(input: {
+function writeFinalRubricScores(input: {
+  readonly destination: string;
+  readonly sourcePath: string;
+  readonly rewritten: ReturnType<typeof rewriteRubricScoresEvidence>;
+}): void {
+  if (input.rewritten.rewrittenCount > 0) {
+    writeAtomicJson(input.destination, input.rewritten.scoresFile);
+    return;
+  }
+  if (resolve(input.sourcePath) !== resolve(input.destination)) {
+    writeFileSync(input.destination, readFileSync(input.sourcePath));
+  }
+}
+
+function finalizeRubricScores(input: {
   readonly context: LoadedFinalizeContext;
   readonly validated: ValidatedInputs;
   readonly archived: ArchivedTranscripts;
@@ -172,11 +186,7 @@ function persistRubricScores(input: {
     archivedPaths: input.archived.archivedPaths,
   });
   const destination = join(input.context.runDir, "rubric_scores.json");
-  if (rewritten.rewrittenCount > 0) {
-    writeAtomicJson(destination, rewritten.scoresFile);
-  } else if (resolve(input.validated.rubricScoresPath) !== resolve(destination)) {
-    writeFileSync(destination, readFileSync(input.validated.rubricScoresPath));
-  }
+  writeFinalRubricScores({ destination, sourcePath: input.validated.rubricScoresPath, rewritten });
   return { rubricScoresSha256: sha256File(destination), evidenceRewrites: rewritten.rewrittenCount };
 }
 
@@ -261,7 +271,7 @@ export function finalizeDsh(options: FinalizeDshOptions): FinalizeDshResult {
   const context = loadFinalizeContext(options);
   const validated = validateInputs(context, options);
   const archived = archiveTranscripts(context, validated.transcriptRoot);
-  const archivedEvidence = persistRubricScores({ context, validated, archived });
+  const archivedEvidence = finalizeRubricScores({ context, validated, archived });
   const manifest = finalizeManifest({
     context,
     archived,
