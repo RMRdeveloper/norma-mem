@@ -4,7 +4,7 @@ import { gzipSync } from "node:zlib";
 
 import { sha256Buffer, toPosix } from "./files.ts";
 import { parseEventsJsonl } from "./metrics.ts";
-import { environmentSnapshotFromText, mergeSanitizationReports, sanitizeText } from "./sanitize.ts";
+import { environmentSnapshotFromTexts, mergeSanitizationReports, sanitizeText } from "./sanitize.ts";
 import type { SanitizationReport } from "./types.ts";
 
 export const TRANSCRIPT_GZIP_THRESHOLD_BYTES = 50 * 1024 * 1024;
@@ -101,6 +101,7 @@ export interface ArchivedSanitizationReport extends SanitizationReport {
 export interface ArchivedTranscripts {
   readonly report: ArchivedSanitizationReport;
   readonly fileCount: number;
+  readonly archivedPaths: Readonly<Record<string, string>>;
 }
 
 interface PreparedTranscript {
@@ -130,24 +131,22 @@ function listTextFiles(root: string): readonly string[] {
   return files;
 }
 
-function traceEnvironment(
-  content: string,
-  explicit: Readonly<Record<string, string>> | undefined,
-): Readonly<Record<string, string>> {
-  const derived = environmentSnapshotFromText(content);
-  return explicit === undefined ? derived : { ...derived, ...explicit };
+function* readSourceTexts(files: readonly string[]): Generator<string> {
+  for (const file of files) {
+    yield readFileSync(file, "utf8");
+  }
 }
 
 function prepareTranscript(input: {
   readonly source: string;
   readonly sourceRoot: string;
   readonly maxUncompressedBytes: number;
-  readonly environment: Readonly<Record<string, string>> | undefined;
+  readonly environment: Readonly<Record<string, string>>;
 }): PreparedTranscript {
   const relativePath = toPosix(relative(input.sourceRoot, input.source));
   const rawBytes = readFileSync(input.source);
   const content = rawBytes.toString("utf8");
-  const sanitized = sanitizeText(content, { environment: traceEnvironment(content, input.environment) });
+  const sanitized = sanitizeText(content, { environment: input.environment });
   const textBytes = Buffer.from(sanitized.text, "utf8");
   if (rawBytes.byteLength > input.maxUncompressedBytes) {
     const compressedBytes = gzipSync(textBytes);
@@ -217,12 +216,20 @@ export function archiveSanitizedTranscripts(input: {
   const sourceRoot = resolve(input.sourceRoot);
   const destRoot = resolve(input.destRoot);
   const maxUncompressedBytes = input.maxUncompressedBytes ?? TRANSCRIPT_GZIP_THRESHOLD_BYTES;
-  const prepared = listTextFiles(sourceRoot).map((source) =>
-    prepareTranscript({ source, sourceRoot, maxUncompressedBytes, environment: input.environment }),
+  const sourceFiles = listTextFiles(sourceRoot);
+  const derivedEnvironment = environmentSnapshotFromTexts(readSourceTexts(sourceFiles));
+  const environment =
+    input.environment === undefined ? derivedEnvironment : { ...derivedEnvironment, ...input.environment };
+  const prepared = sourceFiles.map((source) =>
+    prepareTranscript({ source, sourceRoot, maxUncompressedBytes, environment }),
   );
   const hashes = writePreparedArchive({ prepared, destRoot });
   const merged = mergeSanitizationReports(prepared.map((item) => item.report));
   const compressed = prepared.flatMap((item) => (item.compressed === undefined ? [] : [item.compressed]));
+  const archivedPaths: Record<string, string> = {};
+  for (const item of prepared) {
+    archivedPaths[item.relativePath] = item.archivedRelativePath;
+  }
   return {
     report: {
       ...merged,
@@ -231,5 +238,6 @@ export function archiveSanitizedTranscripts(input: {
       ...(compressed.length === 0 ? {} : { compressed }),
     },
     fileCount: prepared.length,
+    archivedPaths,
   };
 }

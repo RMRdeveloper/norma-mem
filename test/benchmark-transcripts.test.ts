@@ -121,3 +121,48 @@ test("in-place transcript archiving removes the raw source after gzip compressio
     removePath(root);
   }
 });
+
+test("trace environment union masks secrets across files while preserving JSON", () => {
+  const root = join(defaultTmpEvalRoot(), `test-transcripts-union-${randomSuffix()}`);
+  const sourceRoot = join(root, "source");
+  const destRoot = join(root, "dest");
+  try {
+    writeTextFile(
+      join(sourceRoot, "TAREA", "rep-1", "turn-1.final.txt"),
+      [
+        "DEBUG=true npm test",
+        "NODE_ENV=test",
+        "AUTH=true",
+        "ACME_SECRET=valor-secreto",
+        '{"ok":true,"debug":false,"mode":"test"}',
+        "",
+      ].join("\n"),
+    );
+    writeTextFile(
+      join(sourceRoot, "TAREA", "rep-1", "turn-1.events.jsonl"),
+      `${JSON.stringify({ type: "final", text: "valor-secreto", ok: true })}\n`,
+    );
+    const archived = archiveSanitizedTranscripts({ sourceRoot, destRoot });
+    const storedFinal = readFileSync(join(destRoot, "TAREA", "rep-1", "turn-1.final.txt"), "utf8");
+    const storedEvents = readFileSync(join(destRoot, "TAREA", "rep-1", "turn-1.events.jsonl"), "utf8");
+    assert.equal(storedFinal.includes("valor-secreto"), false);
+    assert.equal(storedEvents.includes("valor-secreto"), false);
+    assert.ok(storedFinal.includes("<env:ACME_SECRET>"));
+    assert.ok(storedEvents.includes("<env:ACME_SECRET>"));
+    assert.ok(storedFinal.includes("DEBUG=true npm test"));
+    assert.ok(storedFinal.includes("NODE_ENV=test"));
+    const jsonLine = storedFinal.split("\n").find((line) => line.startsWith("{")) ?? "";
+    assert.deepEqual(JSON.parse(jsonLine) as unknown, { ok: true, debug: false, mode: "test" });
+    assert.deepEqual(JSON.parse(storedEvents.trim()) as unknown, {
+      type: "final",
+      text: "<env:ACME_SECRET>",
+      ok: true,
+    });
+    assert.ok(archived.report.rules.includes("env_value:ACME_SECRET"));
+    assert.equal(archived.report.rules.includes("env_value:DEBUG"), false);
+    assert.equal(archived.report.rules.includes("env_value:NODE_ENV"), false);
+    assert.equal(archived.report.rules.includes("env_value:AUTH"), false);
+  } finally {
+    removePath(root);
+  }
+});

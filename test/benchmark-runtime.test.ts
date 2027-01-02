@@ -16,7 +16,7 @@ import {
   p95Index,
 } from "../scripts/benchmark/metrics.ts";
 import { runGoldenOnly } from "../scripts/benchmark/run-golden.ts";
-import { assertNoRealSecret, sanitizeText } from "../scripts/benchmark/sanitize.ts";
+import { assertNoRealSecret, environmentSnapshotFromText, sanitizeText } from "../scripts/benchmark/sanitize.ts";
 import { evaluateLatencyGate, percentile95 } from "../scripts/benchmark/search-latency.ts";
 import type { LatencyMeasurement } from "../scripts/benchmark/search-types.ts";
 import type { GoldenSet } from "../scripts/benchmark/task-types.ts";
@@ -54,6 +54,29 @@ test("sanitization masks user paths, emails, env values and token patterns", () 
     () => assertNoRealSecret("-----BEGIN PRIVATE KEY-----\nabc"),
     (error: unknown) => isBenchmarkError(error) && error.code === "secret_detected",
   );
+});
+
+test("environment snapshot only derives sensitive keys and preserves JSON booleans", () => {
+  const trace = [
+    "DEBUG=true npm test",
+    "NODE_ENV=test",
+    "AUTH=true",
+    "API_KEY=1234",
+    "ACME_SECRET=valor-secreto",
+    "SESSION_COOKIE=cookie-123",
+    '{"ok":true,"debug":false,"mode":"test"}',
+  ].join("\n");
+  const snapshot = environmentSnapshotFromText(trace);
+  assert.deepEqual(snapshot, { ACME_SECRET: "valor-secreto", SESSION_COOKIE: "cookie-123" });
+  const sanitized = sanitizeText(trace, { environment: snapshot });
+  assert.equal(sanitized.text.includes("<env:DEBUG>"), false);
+  assert.equal(sanitized.text.includes("<env:NODE_ENV>"), false);
+  assert.equal(sanitized.text.includes("<env:AUTH>"), false);
+  assert.equal(sanitized.text.includes("<env:API_KEY>"), false);
+  assert.ok(sanitized.text.includes("<env:ACME_SECRET>"));
+  assert.ok(sanitized.text.includes("<env:SESSION_COOKIE>"));
+  const jsonLine = sanitized.text.split("\n").at(-1) ?? "";
+  assert.deepEqual(JSON.parse(jsonLine) as unknown, { ok: true, debug: false, mode: "test" });
 });
 
 test("archived transcripts mask environment values present in trace content", () => {
