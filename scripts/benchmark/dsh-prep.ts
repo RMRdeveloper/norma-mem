@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { forEachSequential } from "./async-utils.ts";
 import { createSnapshotBinary, BinaryVerifier } from "./binary.ts";
 import { loadCorpusRules, loadFixtureDefinitions, loadLatencyRules } from "./data.ts";
+import { resolvePreparedOverlayChain } from "./dsh-config.ts";
 import { copyProjectInto, parseModelsFile, renderValue } from "./dsh-prep-support.ts";
 import { buildTaskSources } from "./dsh-prep-tasks.ts";
 import type { PreparedCollection, PrepareDshOptions, PrepareDshResult, TaskScript } from "./dsh-prep-types.ts";
@@ -13,7 +14,7 @@ import { ensureDir, hashTree, randomSuffix, removePath, sha256Text } from "./fil
 import type { FixtureCatalogs } from "./fixture-actions.ts";
 import { cloneResolvedFixture, materializeFixture } from "./fixtures.ts";
 import { assertCleanSnapshotCheckout, locateSnapshot, verifySnapshot } from "./snapshots.ts";
-import type { ResolvedFixture } from "./types.ts";
+import type { OverlayEntry, ResolvedFixture } from "./types.ts";
 import { assertWorkspaceGuard, defaultTmpEvalRoot } from "./workspace-guard.ts";
 
 interface TemplateInput {
@@ -132,7 +133,6 @@ async function prepareAllTasks(input: {
   const fixtureEntries: Record<string, unknown>[] = [];
   const promptsSha: Record<string, string> = {};
   const preparedTasks: Record<string, unknown>[] = [];
-  const usedOverlays: TaskScript["overlay"][] = [];
   try {
     await forEachSequential(input.taskList, async (task) => {
       const template = await templateForFixture({
@@ -156,16 +156,23 @@ async function prepareAllTasks(input: {
         JSON.stringify(prepared.fixtureEntry["rendered_script"]),
       );
       preparedTasks.push(prepared.preparedTask);
-      if (!usedOverlays.some((entry) => entry.overlay_id === task.overlay.overlay_id)) {
-        usedOverlays.push(task.overlay);
-      }
     });
   } finally {
     for (const template of templates.values()) {
       removePath(template.workspace_root);
     }
   }
-  return { fixtureEntries, promptsSha, preparedTasks, usedOverlays };
+  return { fixtureEntries, promptsSha, preparedTasks };
+}
+
+function collectUsedOverlays(tasks: readonly TaskScript[]): readonly OverlayEntry[] {
+  const overlays: OverlayEntry[] = [];
+  for (const task of tasks) {
+    if (!overlays.some((entry) => entry.overlay_id === task.overlay.overlay_id)) {
+      overlays.push(task.overlay);
+    }
+  }
+  return overlays;
 }
 
 export async function prepareDsh(options: PrepareDshOptions): Promise<PrepareDshResult> {
@@ -193,8 +200,14 @@ export async function prepareDsh(options: PrepareDshOptions): Promise<PrepareDsh
   };
   const definitions = loadFixtureDefinitions();
   const taskList = buildTaskSources(options.block, { split: options.split });
+  const overlays = resolvePreparedOverlayChain({
+    snapshotDir,
+    snapshotId: master.snapshot_id,
+    model,
+    usedOverlays: collectUsedOverlays(taskList),
+  });
   const collection = await prepareAllTasks({ options, taskList, definitions, catalogs, binary, verifier });
-  const manifest = buildSkeletonManifest({ options, binary, model, collection, master });
+  const manifest = buildSkeletonManifest({ options, binary, model, collection, master, overlays });
   const writtenRunDir = writePreparedRun({ runsDir, runId: options.runId, options, manifest, collection });
   return {
     runDir: writtenRunDir,

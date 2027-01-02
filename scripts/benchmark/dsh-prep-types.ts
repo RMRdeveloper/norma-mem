@@ -46,5 +46,4 @@ export interface PreparedCollection {
   readonly fixtureEntries: Record<string, unknown>[];
   readonly promptsSha: Record<string, string>;
   readonly preparedTasks: Record<string, unknown>[];
-  readonly usedOverlays: readonly import("./types.ts").OverlayEntry[];
 }

@@ -215,10 +215,11 @@ function verifyBlockArtifactHashes(manifest: RunManifest, block: DshBlock): read
   if (manifest.rubric_sha256[requiredRubric] === undefined) {
     errors.push(`rubric_sha256 must include ${requiredRubric}`);
   }
+  const mcpOverlays = manifest.overlays.filter((overlay) => overlay.role === "mcp");
   errors.push(
     ...verifyFileHashes({ entries: Object.entries(manifest.rubric_sha256), label: "rubric file" }),
     ...verifyFileHashes({
-      entries: manifest.overlays.map((overlay) => [overlay.path, overlay.sha256] as const),
+      entries: mcpOverlays.map((overlay) => [overlay.path, overlay.sha256] as const),
       label: "overlay",
     }),
   );

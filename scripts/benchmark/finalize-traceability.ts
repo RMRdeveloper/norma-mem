@@ -1,6 +1,7 @@
 import { join } from "node:path";
 
 import { EXPECTED_NORMA_VERSION } from "./binary.ts";
+import { verifyOverlayTraceability } from "./finalize-overlays.ts";
 import { hashMapsEqual } from "./hash-map.ts";
 import type { MasterManifest, RunManifest } from "./manifest-schema.ts";
 import { locateSnapshot, probeBinary, verifySnapshot } from "./snapshots.ts";
@@ -76,26 +77,6 @@ function verifyBinaryTraceability(input: {
   ];
 }
 
-function verifyOverlayTraceability(manifest: RunManifest, master: MasterManifest): readonly string[] {
-  const errors: string[] = [];
-  if (manifest.overlays.length === 0) {
-    errors.push("overlays list must not be empty in a finalized DSH manifest");
-  }
-  for (const overlay of manifest.overlays) {
-    const masterOverlay = master.overlays.find((candidate) => candidate.overlay_id === overlay.overlay_id);
-    if (masterOverlay === undefined) {
-      errors.push(`overlay ${overlay.overlay_id} is not registered in snapshot master-manifest.json`);
-    } else if (JSON.stringify(overlay) !== JSON.stringify(masterOverlay)) {
-      errors.push(`overlay ${overlay.overlay_id} does not match snapshot master-manifest.json`);
-    }
-  }
-  const primary = manifest.overlays.find((overlay) => overlay.overlay_id === manifest.overlay_id);
-  if (primary === undefined || primary.sha256 !== manifest.patch_sha256) {
-    errors.push("primary overlay_id/patch_sha256 does not match overlays list");
-  }
-  return errors;
-}
-
 function verifySnapshotFields(manifest: RunManifest, master: MasterManifest): readonly string[] {
   const errors: string[] = [];
   if (master.snapshot_id !== manifest.snapshot_id) {
@@ -123,7 +104,11 @@ function verifyManifestTraceability(input: {
 }): readonly string[] {
   return [
     ...verifySnapshotFields(input.manifest, input.master),
-    ...verifyOverlayTraceability(input.manifest, input.master),
+    ...verifyOverlayTraceability({
+      manifest: input.manifest,
+      master: input.master,
+      snapshotDir: input.snapshotDir,
+    }),
     ...verifyBinaryTraceability({
       manifest: input.manifest,
       master: input.master,

@@ -7,6 +7,7 @@ import { prepareDsh } from "../scripts/benchmark/dsh-prep.ts";
 import { ensureDir, randomSuffix, removePath, writeJsonFile } from "../scripts/benchmark/files.ts";
 import { finalizeDsh } from "../scripts/benchmark/finalize.ts";
 import { runManifestSchema } from "../scripts/benchmark/manifest-schema.ts";
+import type { OverlayEntry } from "../scripts/benchmark/types.ts";
 import { defaultTmpEvalRoot } from "../scripts/benchmark/workspace-guard.ts";
 import { expectedRubricEntries, writeRubricScores, writeTranscripts } from "./benchmark-finalize-evidence.test.ts";
 import {
@@ -15,6 +16,7 @@ import {
   createSnapshotFixture,
   expectBenchmarkError,
   HASH_A,
+  OTHER_MODEL_ID,
   TEST_MODEL,
   type PhysicalSnapshot,
 } from "./benchmark-finalize-fixtures.test.ts";
@@ -190,6 +192,21 @@ function assertPreparedDevPilot(input: {
   assert.equal(input.prepared.manifest["evidence_eligible"], false);
   assert.equal(input.prepared.manifest["binary_source"], "snapshot");
   assert.equal(input.prepared.manifest["snapshot_id"], input.snapshot.snapshotId);
+  const overlays = input.prepared.manifest["overlays"] as readonly OverlayEntry[];
+  const mcpOverlays = overlays.filter((overlay) => overlay.role === "mcp");
+  assert.equal(mcpOverlays.length > 0, true);
+  assert.deepEqual(
+    overlays.map((overlay) => overlay.role),
+    [...mcpOverlays.map(() => "mcp"), "config", "model"],
+  );
+  assert.equal(overlays.at(-2)?.overlay_id, "config-opencode-go");
+  assert.equal(overlays.at(-1)?.overlay_id, `model-${TEST_MODEL.id}`);
+  assert.equal(
+    overlays.some((overlay) => overlay.overlay_id === `model-${OTHER_MODEL_ID}`),
+    false,
+  );
+  assert.equal(input.prepared.manifest["overlay_id"], mcpOverlays[0]?.overlay_id);
+  assert.equal(input.prepared.manifest["patch_sha256"], mcpOverlays[0]?.sha256);
 }
 
 function assertFinalizedDevPilot(input: {
@@ -208,6 +225,9 @@ function assertFinalizedDevPilot(input: {
   assert.equal(finalized.results["rubric_scores_sha256"], fixture.rubric.hash);
   assert.equal(existsSync(join(finalized.runDir, "results.json")), true);
   assert.equal(existsSync(join(runsDir, "_snapshots", fixture.snapshot.snapshotId)), false);
+  assert.deepEqual(finalized.manifest.overlays, fixture.prepared.manifest["overlays"]);
+  assert.equal(finalized.manifest.overlay_id, fixture.prepared.manifest["overlay_id"]);
+  assert.equal(finalized.manifest.patch_sha256, fixture.prepared.manifest["patch_sha256"]);
 }
 
 test(

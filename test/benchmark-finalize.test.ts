@@ -11,6 +11,7 @@ import { loadFinalizeContext } from "../scripts/benchmark/finalize-support.ts";
 import { runManifestSchema } from "../scripts/benchmark/manifest-schema.ts";
 import { buildMasterManifest } from "../scripts/benchmark/snapshot-manifest.ts";
 import { computeDatasetHashes, computeHarnessHashes } from "../scripts/benchmark/snapshots.ts";
+import type { OverlayEntry } from "../scripts/benchmark/types.ts";
 import { defaultTmpEvalRoot } from "../scripts/benchmark/workspace-guard.ts";
 import {
   buildDshManifest,
@@ -19,6 +20,24 @@ import {
   HASH_A,
   TEST_MODEL,
 } from "./benchmark-finalize-fixtures.test.ts";
+
+function pilotOverlays(): readonly [OverlayEntry, OverlayEntry, OverlayEntry] {
+  const overlay = overlayEntries()[0];
+  assert.ok(overlay !== undefined);
+  const configOverlay: OverlayEntry = {
+    role: "config",
+    overlay_id: "config-opencode-go",
+    path: "dsh-config/config-opencode-go.cordis.yml",
+    sha256: "c".repeat(64),
+  };
+  const modelOverlay: OverlayEntry = {
+    role: "model",
+    overlay_id: "model-test-model",
+    path: "dsh-config/model-test-model.cordis.yml",
+    sha256: "d".repeat(64),
+  };
+  return [overlay, configOverlay, modelOverlay];
+}
 
 function buildPilotSkeleton(): Record<string, unknown> {
   const master = buildMasterManifest({
@@ -31,8 +50,6 @@ function buildPilotSkeleton(): Record<string, unknown> {
     datasetHashes: computeDatasetHashes(),
     harnessHashes: computeHarnessHashes(),
   });
-  const overlay = overlayEntries()[0];
-  assert.ok(overlay !== undefined);
   const binary: BinarySpec = {
     source: "snapshot",
     name: "norma",
@@ -58,9 +75,9 @@ function buildPilotSkeleton(): Record<string, unknown> {
       fixtureEntries: [],
       promptsSha: { "MCP-ES-02/rep-1": "e".repeat(64) },
       preparedTasks: [{ task_id: "MCP-ES-02", rep: 1 }],
-      usedOverlays: [overlay],
     },
     master,
+    overlays: pilotOverlays(),
   });
 }
 
@@ -71,6 +88,11 @@ test("DSH dev pilot skeleton keeps snapshot binary with dev split and matches sc
   assert.equal(skeleton["dataset_split"], "dev");
   assert.equal(skeleton["evidence_eligible"], false);
   assert.equal((skeleton["limitations"] as readonly string[]).length > 0, true);
+  assert.equal(skeleton["overlay_id"], "agent-no-approve-es");
+  assert.deepEqual(
+    (skeleton["overlays"] as readonly OverlayEntry[]).map((entry) => entry.role),
+    ["mcp", "config", "model"],
+  );
   const faithful = {
     ...skeleton,
     status: "completed",

@@ -11,9 +11,11 @@ import { ensureDir, sha256File, writeJsonFile, writeTextFile } from "../scripts/
 import { masterManifestSchema } from "../scripts/benchmark/manifest-schema.ts";
 import { computeDatasetHashes, computeHarnessHashes, gitCommitAndTree } from "../scripts/benchmark/snapshots.ts";
 import { catalogTasksFor, repetitionsForBlock } from "../scripts/benchmark/task-matrix.ts";
-import type { DshBlock, ModelEntry, OverlayEntry } from "../scripts/benchmark/types.ts";
+import type { DshBlock, OverlayEntry } from "../scripts/benchmark/types.ts";
+import { OTHER_MODEL_ID, TEST_MODEL, writeDshConfigFixture } from "./benchmark-dsh-config-fixture.test.ts";
 
 export const HASH_A = "a".repeat(64);
+export { OTHER_MODEL_ID, TEST_MODEL };
 
 export interface SnapshotInfo {
   readonly snapshotId: string;
@@ -27,17 +29,9 @@ export interface PhysicalSnapshot extends SnapshotInfo {
   readonly snapshotDir: string;
 }
 
-export const TEST_MODEL: ModelEntry = {
-  provider: "test",
-  runtime: "test-runtime",
-  id: "test-model",
-  version: "1",
-  quantization: "none",
-  temperature: 0,
-  seed: 1,
-  host: "test-host",
-  client: "dsh",
-};
+export interface SnapshotFixtureOptions {
+  readonly includeDshConfig?: boolean;
+}
 
 export function fakeSnapshotInfo(snapshotId: string): SnapshotInfo {
   return {
@@ -53,6 +47,7 @@ interface SnapshotFixtureInput {
   readonly runsDir: string;
   readonly snapshotId: string;
   readonly binaryScript: string;
+  readonly includeDshConfig: boolean;
 }
 
 const POSIX_VERSION_SCRIPT = '#!/bin/sh\nif [ "$1" = "--version" ]; then echo "norma 0.1.1"; fi\n';
@@ -95,6 +90,9 @@ function writeSnapshotFixture(input: SnapshotFixtureInput): PhysicalSnapshot {
     open_decisions: [],
   });
   writeJsonFile(join(snapshotDir, "master-manifest.json"), master);
+  if (input.includeDshConfig) {
+    writeDshConfigFixture(snapshotDir, input.snapshotId);
+  }
   return {
     snapshotId: input.snapshotId,
     snapshotDir,
@@ -105,14 +103,32 @@ function writeSnapshotFixture(input: SnapshotFixtureInput): PhysicalSnapshot {
   };
 }
 
-export function createSnapshotFixture(runsDir: string, snapshotId: string): PhysicalSnapshot {
-  return writeSnapshotFixture({ runsDir, snapshotId, binaryScript: POSIX_VERSION_SCRIPT });
+export function createSnapshotFixture(
+  runsDir: string,
+  snapshotId: string,
+  options: SnapshotFixtureOptions = {},
+): PhysicalSnapshot {
+  return writeSnapshotFixture({
+    runsDir,
+    snapshotId,
+    binaryScript: POSIX_VERSION_SCRIPT,
+    includeDshConfig: options.includeDshConfig ?? true,
+  });
 }
 
-export function createRunnableSnapshotFixture(runsDir: string, snapshotId: string): PhysicalSnapshot {
+export function createRunnableSnapshotFixture(
+  runsDir: string,
+  snapshotId: string,
+  options: SnapshotFixtureOptions = {},
+): PhysicalSnapshot {
   const bundlePath = join(REPO_ROOT, "dist", "norma.cjs");
   const binaryScript = `#!/bin/sh\nexec ${shellQuote(process.execPath)} ${shellQuote(bundlePath)} "$@"\n`;
-  return writeSnapshotFixture({ runsDir, snapshotId, binaryScript });
+  return writeSnapshotFixture({
+    runsDir,
+    snapshotId,
+    binaryScript,
+    includeDshConfig: options.includeDshConfig ?? true,
+  });
 }
 
 function uniqueOverlays(block: DshBlock, split: "all" | "dev"): readonly OverlayEntry[] {

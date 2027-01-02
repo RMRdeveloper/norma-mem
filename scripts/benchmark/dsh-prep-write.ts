@@ -10,6 +10,7 @@ import { environmentError } from "./errors.ts";
 import { movePath, randomSuffix, removePath, sha256File, sha256Text, writeJsonFile, writeTextFile } from "./files.ts";
 import { computeDatasetHashes, computeHarnessHashes, readMasterManifest } from "./snapshots.ts";
 import { repetitionsForBlock } from "./task-matrix.ts";
+import type { OverlayEntry } from "./types.ts";
 import { assertRunsDirOutsideRepo } from "./workspace-guard.ts";
 
 export function resolvePrepareRunsDir(options: PrepareDshOptions): string {
@@ -69,12 +70,13 @@ function skeletonRuntime(input: {
 
 function skeletonRunDetails(input: {
   readonly options: PrepareDshOptions;
-  readonly collection: PreparedCollection;
+  readonly overlays: readonly OverlayEntry[];
   readonly master: ReturnType<typeof readMasterManifest>;
+  readonly collection: PreparedCollection;
 }): Record<string, unknown> {
-  const primary = input.collection.usedOverlays[0];
+  const primary = input.overlays[0];
   return {
-    overlays: input.collection.usedOverlays,
+    overlays: input.overlays,
     ...(primary === undefined
       ? {}
       : { overlay_id: primary.overlay_id, patch_sha256: primary.sha256, locale: primary.locale }),
@@ -106,8 +108,19 @@ export function buildSkeletonManifest(input: {
   readonly model: ReturnType<typeof parseModelsFile>;
   readonly collection: PreparedCollection;
   readonly master: ReturnType<typeof readMasterManifest>;
+  readonly overlays: readonly OverlayEntry[];
 }): Record<string, unknown> {
-  return { ...skeletonRuntime(input), ...skeletonRunDetails(input), models: [input.model], model: input.model };
+  return {
+    ...skeletonRuntime(input),
+    ...skeletonRunDetails({
+      options: input.options,
+      overlays: input.overlays,
+      master: input.master,
+      collection: input.collection,
+    }),
+    models: [input.model],
+    model: input.model,
+  };
 }
 
 export function writePreparedRun(input: {
