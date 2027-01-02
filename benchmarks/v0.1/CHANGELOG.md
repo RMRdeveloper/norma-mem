@@ -37,7 +37,7 @@ Revisión de solo lectura de Change Reviewer sobre `7970c00..8909702` (4 High, 5
 8. **Medium 8 (`--transcripts` externo):** la validación de evidencias de rúbrica recibe el `transcriptRoot` real resuelto por `validateTranscripts` y resuelve `transcripts/...` contra ese root; `artifact:` sigue relativo al run. Pruebas unitarias y de finalización con directorio externo.
 9. **Medium 9 (encuesta de fluidez):** `finalize-dsh --block fluency` exige `surveys/<variante>/survey.json` para `es`, `en-US` y `multi-repo`, valida esquema estricto, `simulated_user:true`, escala entera 1–5 y gate `comfort >= 4`, registra `survey_sha256` en manifiesto y resultados y exige la referencia `artifact:surveys/<variante>/survey.json` en `rubric_scores.json`; protocolo y rúbrica actualizados.
 10. **Low 10 (IDs `P-XXXX` en integridad):** las expectativas de `INT-02`, `INT-07` e `INT-08` usan refs lógicas `{{ref:<acción>}}` resueltas por el mapa del fixture; el validador restringe el literal corrupto reservado a `INT-19` y valida las refs declaradas. Pruebas en `test/benchmark-integrity-refs.test.ts`.
-11. **Low 11 (trazas >50 MiB):** `archiveSanitizedTranscripts` comprime con gzip al superar 50 MiB, conserva el SHA-256 del comprimido en `sanitization.files` y registra en `sanitization.compressed` (manifiesto y resultados) el SHA-256 y tamaño originales y los del comprimido; umbral exportado y prueba con umbral inyectable.
+11. **Low 11 (trazas >50 MiB):** `archiveSanitizedTranscripts` comprime con gzip al superar 50 MiB, conserva el SHA-256 del comprimido en `sanitization.files` y registra en `sanitization.compressed` (manifiesto y resultados) el SHA-256 y tamaño originales y los del comprimido; umbral exportado y prueba con umbral inyectable. El archivado in-place elimina el archivo original sin comprimir tras escribir el `.gz`, de modo que `--transcripts <run-dir>/transcripts` no deja una traza cruda junto a la archivada.
 
 ## Reutilizado (documentación de CUA Coder verificada)
 
@@ -208,7 +208,7 @@ Revisión de solo lectura de Change Reviewer sobre `7970c00..8909702` (4 High, 5
 | `scripts/benchmark/snapshot-manifest.ts`                                  | `—`            | `395580c5b6328502225ced5f917c72aed1603976dfe8f44c4f89d1096e387da0` |
 | `scripts/benchmark/snapshots.ts`                                          | `—`            | `4f681f818e9c838143c6d287e33c00c007a6f073f321830edbfce97af67b4115` |
 | `scripts/benchmark/task-types.ts`                                         | `—`            | `dc2b9827c977884710b7776b92be335989b7eb9100e00cabe2e20b1636a43052` |
-| `scripts/benchmark/transcripts.ts`                                        | `—`            | `cde1ae051ec59353401d7dd03291e7298ff697bb5ac5cdcea2ac24c580d4ed6b` |
+| `scripts/benchmark/transcripts.ts`                                        | `—`            | `985d86bcba3416f94a1d0efaf3af67d91275953e4c094722bbbf17e47a0774a3` |
 | `scripts/benchmark/validate-core.ts`                                      | `—`            | `ec93cc1d942847c9f45e067715bf7f213aca2c1d922dd622e90714db08e83e4a` |
 | `scripts/benchmark/validate-corpus.ts`                                    | `—`            | `a85c70477905fa53352b85c36e6951ba6fb28289b46386422a0d51ad5450fa8a` |
 | `scripts/benchmark/validate-cross.ts`                                     | `—`            | `3888bbf4bbd3b982101337db79dfdc2232c4e39abb5002b06c006a7df770055f` |
@@ -248,9 +248,9 @@ Revisión de solo lectura de Change Reviewer sobre `7970c00..8909702` (4 High, 5
 | `test/benchmark-finalize-fixtures.test.ts`                                | `—`            | `94c6c9cfefcdf3ce1089308e6b31ea19bd142964e477e201348edeeb34301617` |
 | `test/benchmark-finalize-fluency.test.ts`                                 | `—`            | `e52eb62e881c0dd0ed32b9e84a546e7d0b8a1dd3bd8b5dd6a0b05f30a0ce42b3` |
 | `test/benchmark-finalize-trace.test.ts`                                   | `—`            | `b373842720e76f561be908b62f30eb3a1414ebbd9eff822102430e37884238d7` |
-| `test/benchmark-git-guards.test.ts`                                       | `—`            | `fb8d9c26ff580c50611252bb86789b1762c44466a2c47956010e30d4d0244c46` |
+| `test/benchmark-git-guards.test.ts`                                       | `—`            | `aa1ff1fddf9d393af1713559cea79682c34bc6b5c11645dcf26dde1b98b7af29` |
 | `test/benchmark-integrity-refs.test.ts`                                   | `—`            | `610cc0c6ab94f0bff6aa03b008ef0a1b76da66ef4675bf37fddb3d0151c15fd1` |
-| `test/benchmark-transcripts.test.ts`                                      | `—`            | `520e8b3b4719af2d86d25952bfd05ea10d12abf968295c8097d8fddd16c40058` |
+| `test/benchmark-transcripts.test.ts`                                      | `—`            | `7e8c15256674669dece76d157746eae7f8e645354ac588f2ab27c162432179a2` |
 
 ## Decisiones abiertas
 

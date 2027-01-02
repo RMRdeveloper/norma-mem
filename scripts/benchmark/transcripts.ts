@@ -179,12 +179,8 @@ function prepareTranscript(input: {
   };
 }
 
-function removeObsoleteArchiveFiles(
-  prepared: readonly PreparedTranscript[],
-  destRoot: string,
-  sourceRoot: string,
-): void {
-  if (!existsSync(destRoot) || destRoot === sourceRoot) {
+function removeObsoleteArchiveFiles(prepared: readonly PreparedTranscript[], destRoot: string): void {
+  if (!existsSync(destRoot)) {
     return;
   }
   for (const file of listTextFiles(destRoot)) {
@@ -198,9 +194,7 @@ function removeObsoleteArchiveFiles(
 function writePreparedArchive(input: {
   readonly prepared: readonly PreparedTranscript[];
   readonly destRoot: string;
-  readonly sourceRoot: string;
 }): Readonly<Record<string, string>> {
-  removeObsoleteArchiveFiles(input.prepared, input.destRoot, input.sourceRoot);
   const hashes: Record<string, string> = {};
   for (const item of input.prepared) {
     const dest = join(input.destRoot, item.archivedRelativePath);
@@ -210,6 +204,7 @@ function writePreparedArchive(input: {
     }
     hashes[item.archivedRelativePath] = item.sha256;
   }
+  removeObsoleteArchiveFiles(input.prepared, input.destRoot);
   return hashes;
 }
 
@@ -225,7 +220,7 @@ export function archiveSanitizedTranscripts(input: {
   const prepared = listTextFiles(sourceRoot).map((source) =>
     prepareTranscript({ source, sourceRoot, maxUncompressedBytes, environment: input.environment }),
   );
-  const hashes = writePreparedArchive({ prepared, destRoot, sourceRoot });
+  const hashes = writePreparedArchive({ prepared, destRoot });
   const merged = mergeSanitizationReports(prepared.map((item) => item.report));
   const compressed = prepared.flatMap((item) => (item.compressed === undefined ? [] : [item.compressed]));
   return {

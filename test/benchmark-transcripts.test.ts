@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
-import { existsSync, statSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
+import { gunzipSync } from "node:zlib";
 
-import { randomSuffix, removePath, sha256File, writeTextFile } from "../scripts/benchmark/files.ts";
+import { ensureDir, randomSuffix, removePath, sha256File, writeTextFile } from "../scripts/benchmark/files.ts";
 import { runManifestSchema } from "../scripts/benchmark/manifest-schema.ts";
 import { computeDatasetHashes, computeHarnessHashes, gitCommitAndTree } from "../scripts/benchmark/snapshots.ts";
 import { archiveSanitizedTranscripts, TRANSCRIPT_GZIP_THRESHOLD_BYTES } from "../scripts/benchmark/transcripts.ts";
@@ -92,6 +93,30 @@ test("archiving sanitized transcripts masks trace env values and gzips large tra
     assert.equal(record.sha256, sha256File(archivedLarge));
     assert.equal(record.size_bytes, statSync(archivedLarge).size);
     assert.equal(runManifestSchema.safeParse(archiveSchemaManifest(archived.report)).success, true);
+  } finally {
+    removePath(root);
+  }
+});
+
+test("in-place transcript archiving removes the raw source after gzip compression", () => {
+  const root = join(defaultTmpEvalRoot(), `test-transcripts-inplace-${randomSuffix()}`);
+  const relDir = join("TAREA", "rep-1");
+  const rawPath = join(root, relDir, "turn-1.events.jsonl");
+  const gzPath = join(root, relDir, "turn-1.events.jsonl.gz");
+  try {
+    ensureDir(join(root, relDir));
+    writeTextFile(rawPath, `${"x".repeat(200)}\nACME_SECRET=valor-secreto\n`);
+    const archived = archiveSanitizedTranscripts({
+      sourceRoot: root,
+      destRoot: root,
+      maxUncompressedBytes: 50,
+    });
+    assert.equal(existsSync(rawPath), false);
+    assert.equal(existsSync(gzPath), true);
+    const content = gunzipSync(readFileSync(gzPath)).toString("utf8");
+    assert.equal(content.includes("valor-secreto"), false);
+    assert.ok(content.includes("<env:ACME_SECRET>"));
+    assert.deepEqual(Object.keys(archived.report.files), ["TAREA/rep-1/turn-1.events.jsonl.gz"]);
   } finally {
     removePath(root);
   }

@@ -5,6 +5,7 @@ import { join, resolve } from "node:path";
 import test from "node:test";
 
 import { createDevBinary, verifyBinarySpec } from "../scripts/benchmark/binary.ts";
+import { REPO_ROOT } from "../scripts/benchmark/data.ts";
 import { isBenchmarkError } from "../scripts/benchmark/errors.ts";
 import { ensureDir, randomSuffix, removePath, writeTextFile } from "../scripts/benchmark/files.ts";
 import { buildBinarySpec, resolveExecution } from "../scripts/benchmark/run-deterministic-support.ts";
@@ -19,7 +20,7 @@ test("dev execution keeps the default bundle execPath and prefixArgs", () => {
     assert.equal(execution.execPath, process.execPath);
     const spec = buildBinarySpec(execution);
     assert.equal(spec.execPath, process.execPath);
-    assert.ok(spec.prefixArgs.includes(resolve(process.cwd(), "dist", "norma.cjs")));
+    assert.ok(spec.prefixArgs.includes(resolve(REPO_ROOT, "dist", "norma.cjs")));
   } finally {
     removePath(tempRuns);
   }
