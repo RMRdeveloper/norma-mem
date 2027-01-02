@@ -74,14 +74,19 @@
     "split": "dev",
     "target_rule_id": "REG-FAC-001",
     "new_rule_id": null,
-    "initial_user_message": "Actualiza la regla de facturación mensual para añadir una excepción: los planes anuales prepagados que soliciten por escrito la facturación mensual pasarán a facturarse cada mes desde el mes siguiente. Mantén el resto del contenido.",
+    "initial_user_message": "Actualiza la regla de facturación mensual para añadir una excepción: los contratos anuales prepagados de menos de 1 000 € se facturarán mensualmente sin necesidad de solicitud escrita. Mantén el resto del contenido.",
     "clarification_if_asked": null,
     "golden": {
-      "obligation": "Incorporar a la regla de facturación mensual la excepción de los planes anuales prepagados que solicitan facturación mensual por escrito.",
-      "scope": "Clientes con planes anuales prepagados.",
-      "limits": ["La facturación mensual empieza desde el mes siguiente a la solicitud escrita"],
-      "exceptions": ["Los planes anuales prepagados sin solicitud escrita mantienen la facturación anual"],
-      "required_terms": ["facturación mensual", "planes anuales prepagados", "por escrito", "mes siguiente"],
+      "obligation": "Añadir a la regla de facturación mensual una excepción para los contratos anuales prepagados de menos de 1 000 €, que se facturarán mensualmente sin solicitud escrita.",
+      "scope": "Contratos anuales prepagados de menos de 1 000 €.",
+      "limits": ["Facturación mensual sin solicitud escrita", "Umbral inferior a 1 000 €"],
+      "exceptions": ["Los contratos anuales prepagados de 1 000 € o más mantienen la regla general"],
+      "required_terms": [
+        "facturación mensual",
+        "contratos anuales prepagados",
+        "menos de 1 000 €",
+        "sin solicitud escrita"
+      ],
       "forbidden_technical_examples": [
         "endpoint",
         "API",
@@ -93,7 +98,7 @@
         "flag",
         "código"
       ],
-      "must_not_invent": ["descuentos nuevos", "plazos distintos", "otros colectivos"]
+      "must_not_invent": ["descuentos nuevos", "plazos distintos", "otros colectivos", "excepciones distintas"]
     },
     "profile": "full",
     "fixture": "corpus-full"
@@ -107,14 +112,14 @@
     "split": "dev",
     "target_rule_id": "REG-BIL-001",
     "new_rule_id": null,
-    "initial_user_message": "Update the monthly invoicing rule to add an exception: prepaid annual plans that request monthly invoicing in writing will be invoiced monthly from the following month. Keep the rest of the content.",
+    "initial_user_message": "Update the monthly invoicing rule to add an exception: prepaid annual contracts under €1,000 will be invoiced monthly without a written request. Keep the rest of the content.",
     "clarification_if_asked": null,
     "golden": {
-      "obligation": "Add to the monthly invoicing rule the exception for prepaid annual plans requesting monthly invoicing in writing.",
-      "scope": "Customers with prepaid annual plans.",
-      "limits": ["Monthly invoicing starts from the month after the written request"],
-      "exceptions": ["Prepaid annual plans without a written request keep annual invoicing"],
-      "required_terms": ["monthly invoicing", "prepaid annual plans", "in writing", "following month"],
+      "obligation": "Add to the monthly invoicing rule an exception for prepaid annual contracts under €1,000, which will be invoiced monthly without a written request.",
+      "scope": "Prepaid annual contracts under €1,000.",
+      "limits": ["Monthly invoicing without a written request", "Threshold below €1,000"],
+      "exceptions": ["Prepaid annual contracts of €1,000 or more keep the general rule"],
+      "required_terms": ["monthly invoicing", "prepaid annual contracts", "under €1,000", "without a written request"],
       "forbidden_technical_examples": [
         "endpoint",
         "API",
@@ -126,7 +131,7 @@
         "flag",
         "code"
       ],
-      "must_not_invent": ["new discounts", "different deadlines", "other groups"]
+      "must_not_invent": ["new discounts", "different deadlines", "other groups", "different exceptions"]
     },
     "profile": "full",
     "fixture": "corpus-full"
