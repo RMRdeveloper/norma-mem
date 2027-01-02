@@ -1,7 +1,14 @@
 import { homedir, tmpdir } from "node:os";
 
 import { environmentError } from "./errors.ts";
+import { escapeRegExp, sanitizeEnvironmentValues } from "./sanitize-environment.ts";
 import type { SanitizationReport } from "./types.ts";
+
+export {
+  environmentSnapshotFromText,
+  environmentSnapshotFromTexts,
+  mergeEnvironmentSnapshots,
+} from "./sanitize-environment.ts";
 
 export interface SanitizeOptions {
   readonly homeDir?: string;
@@ -26,15 +33,6 @@ const API_KEY_PATTERN = /\bAPI[_-]?KEY\b\s*[=:]\s*\S+/gu;
 const PRIVATE_KEY_PATTERN = /-----BEGIN [A-Z ]*PRIVATE KEY-----/u;
 const REAL_GHP_PATTERN = /\bghp_[A-Za-z0-9]{30,}\b/u;
 const REAL_SK_PATTERN = /\bsk-(?:proj-)?[A-Za-z0-9_-]{24,}\b/u;
-const ENV_ASSIGNMENT_PATTERN = /\b([A-Z][A-Z0-9_]{2,})=(?:"([^"\r\n]+)"|'([^'\r\n]+)'|([^\s"',;}\]]+))/gu;
-const SENSITIVE_ENV_KEY_PATTERN = /(?:SECRET|TOKEN|KEY|PASSWORD|CREDENTIAL|AUTH|COOKIE)/u;
-const NON_SECRET_ENV_VALUE_PATTERN =
-  /^(?:true|false|null|undefined|yes|no|on|off|test|testing|dev|develop|development|prod|production|staging|local|debug|info|warn|warning|error|-?\d+(?:\.\d+)?)$/iu;
-const MIN_ENV_VALUE_LENGTH = 4;
-
-function escapeRegExp(text: string): string {
-  return text.replaceAll(/[.*+?^${}()|[\]\\]/gu, "\\$&");
-}
 
 function replacePattern(
   text: string,
@@ -79,85 +77,6 @@ function pathPatterns(
   return patterns;
 }
 
-function envPatterns(
-  environment: Readonly<Record<string, string>> | undefined,
-): readonly { pattern: RegExp; replacement: string; rule: string }[] {
-  if (environment === undefined) {
-    return [];
-  }
-  const patterns: { pattern: RegExp; replacement: string; rule: string }[] = [];
-  for (const [key, value] of Object.entries(environment)) {
-    if (isReplaceableEnvValue(value)) {
-      patterns.push({
-        pattern: new RegExp(escapeRegExp(value), "gu"),
-        replacement: `<env:${key}>`,
-        rule: `env_value:${key}`,
-      });
-    }
-  }
-  return patterns;
-}
-
-function isReplaceableEnvValue(value: string): boolean {
-  return value.length >= MIN_ENV_VALUE_LENGTH && !NON_SECRET_ENV_VALUE_PATTERN.test(value);
-}
-
-function isSensitiveEnvKey(key: string): boolean {
-  return SENSITIVE_ENV_KEY_PATTERN.test(key);
-}
-
-function recordEnvironmentValue(snapshot: Record<string, string>, key: string, value: string): void {
-  if (snapshot[key] === undefined) {
-    snapshot[key] = value;
-    return;
-  }
-  if (snapshot[key] === value) {
-    return;
-  }
-  let suffix = 2;
-  while (snapshot[`${key}_${String(suffix)}`] !== undefined) {
-    suffix += 1;
-  }
-  snapshot[`${key}_${String(suffix)}`] = value;
-}
-
-function collectEnvironmentFromText(text: string, snapshot: Record<string, string>): void {
-  for (const match of text.matchAll(ENV_ASSIGNMENT_PATTERN)) {
-    const key = match[1];
-    const value = match[2] ?? match[3] ?? match[4] ?? "";
-    if (key === undefined || !isSensitiveEnvKey(key) || !isReplaceableEnvValue(value)) {
-      continue;
-    }
-    recordEnvironmentValue(snapshot, key, value);
-  }
-}
-
-export function environmentSnapshotFromTexts(texts: Iterable<string>): Readonly<Record<string, string>> {
-  const snapshot: Record<string, string> = {};
-  for (const text of texts) {
-    collectEnvironmentFromText(text, snapshot);
-  }
-  return snapshot;
-}
-
-export function environmentSnapshotFromText(text: string): Readonly<Record<string, string>> {
-  return environmentSnapshotFromTexts([text]);
-}
-
-export function mergeEnvironmentSnapshots(
-  derived: Readonly<Record<string, string>>,
-  explicit: Readonly<Record<string, string>> | undefined,
-): Readonly<Record<string, string>> {
-  if (explicit === undefined) {
-    return derived;
-  }
-  const merged: Record<string, string> = { ...derived };
-  for (const [key, value] of Object.entries(explicit)) {
-    recordEnvironmentValue(merged, key, value);
-  }
-  return merged;
-}
-
 export function assertNoRealSecret(text: string): void {
   if (PRIVATE_KEY_PATTERN.test(text) || REAL_GHP_PATTERN.test(text) || REAL_SK_PATTERN.test(text)) {
     throw environmentError(
@@ -183,8 +102,11 @@ export function sanitizeText(text: string, options: SanitizeOptions = {}): Sanit
   for (const item of pathPatterns(options)) {
     apply(item.pattern, item.replacement, item.rule);
   }
-  for (const item of envPatterns(options.environment)) {
-    apply(item.pattern, item.replacement, item.rule);
+  const environmentResult = sanitizeEnvironmentValues({ text: current, environment: options.environment });
+  current = environmentResult.text;
+  if (environmentResult.replacements > 0) {
+    rules.push(...environmentResult.rules);
+    counts.push(environmentResult.replacements);
   }
   apply(EMAIL_PATTERN, "<email>", "email");
   apply(REVIEW_TOKEN_PATTERN, "<redacted-64-hex>", "review_token");

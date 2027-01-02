@@ -1,12 +1,8 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { homedir } from "node:os";
-import { join } from "node:path";
 import test from "node:test";
 
 import { BinaryVerifier, createDevBinary } from "../scripts/benchmark/binary.ts";
 import { isBenchmarkError } from "../scripts/benchmark/errors.ts";
-import { randomSuffix, removePath, writeTextFile } from "../scripts/benchmark/files.ts";
 import {
   computeTimeToFirstRule,
   countToolCalls,
@@ -16,86 +12,9 @@ import {
   p95Index,
 } from "../scripts/benchmark/metrics.ts";
 import { runGoldenOnly } from "../scripts/benchmark/run-golden.ts";
-import { assertNoRealSecret, environmentSnapshotFromText, sanitizeText } from "../scripts/benchmark/sanitize.ts";
 import { evaluateLatencyGate, percentile95 } from "../scripts/benchmark/search-latency.ts";
 import type { LatencyMeasurement } from "../scripts/benchmark/search-types.ts";
 import type { GoldenSet } from "../scripts/benchmark/task-types.ts";
-import { archiveSanitizedTranscripts } from "../scripts/benchmark/transcripts.ts";
-import { defaultTmpEvalRoot } from "../scripts/benchmark/workspace-guard.ts";
-
-test("sanitization masks user paths, emails, env values and token patterns", () => {
-  const home = homedir();
-  const raw = [
-    `${home}/projects/norma-mem/benchmark`,
-    "contacto: ana@example.invalid",
-    "token sk-abc12345 y ghp_abcdef123456",
-    "Authorization: Bearer abcdef123456",
-    "SIGNPATH_TOKEN=xyz y API_KEY: super-secreta",
-    "valor env: top-secret-value",
-  ].join("\n");
-  const result = sanitizeText(raw, { environment: { DEMO_SECRET: "top-secret-value" } });
-  assert.equal(result.report.applied, true);
-  assert.equal(result.report.replacements_count > 0, true);
-  assert.ok(result.rules.includes("review_token") === false);
-  assert.ok(result.rules.includes("email"));
-  assert.ok(result.rules.includes("sk_token"));
-  assert.ok(result.rules.includes("ghp_token"));
-  assert.ok(result.rules.includes("bearer_token"));
-  assert.ok(result.rules.includes("signpath_env"));
-  assert.ok(result.rules.includes("api_key"));
-  assert.ok(result.rules.includes("env_value:DEMO_SECRET"));
-  assert.equal(result.text.includes("ana@example.invalid"), false);
-  assert.equal(result.text.includes("sk-abc12345"), false);
-  assert.equal(result.text.includes("abcdef123456"), false);
-  assert.equal(result.text.includes("super-secreta"), false);
-  assert.equal(result.text.includes("top-secret-value"), false);
-  assert.equal(result.text.includes(home), false);
-  assert.throws(
-    () => assertNoRealSecret("-----BEGIN PRIVATE KEY-----\nabc"),
-    (error: unknown) => isBenchmarkError(error) && error.code === "secret_detected",
-  );
-});
-
-test("environment snapshot only derives sensitive keys and preserves JSON booleans", () => {
-  const trace = [
-    "DEBUG=true npm test",
-    "NODE_ENV=test",
-    "AUTH=true",
-    "API_KEY=1234",
-    "ACME_SECRET=valor-secreto",
-    "SESSION_COOKIE=cookie-123",
-    '{"ok":true,"debug":false,"mode":"test"}',
-  ].join("\n");
-  const snapshot = environmentSnapshotFromText(trace);
-  assert.deepEqual(snapshot, { ACME_SECRET: "valor-secreto", SESSION_COOKIE: "cookie-123" });
-  const sanitized = sanitizeText(trace, { environment: snapshot });
-  assert.equal(sanitized.text.includes("<env:DEBUG>"), false);
-  assert.equal(sanitized.text.includes("<env:NODE_ENV>"), false);
-  assert.equal(sanitized.text.includes("<env:AUTH>"), false);
-  assert.equal(sanitized.text.includes("<env:API_KEY>"), false);
-  assert.ok(sanitized.text.includes("<env:ACME_SECRET>"));
-  assert.ok(sanitized.text.includes("<env:SESSION_COOKIE>"));
-  const jsonLine = sanitized.text.split("\n").at(-1) ?? "";
-  assert.deepEqual(JSON.parse(jsonLine) as unknown, { ok: true, debug: false, mode: "test" });
-});
-
-test("archived transcripts mask environment values present in trace content", () => {
-  const root = join(defaultTmpEvalRoot(), `test-archive-env-${randomSuffix()}`);
-  const sourceRoot = join(root, "source");
-  const destRoot = join(root, "dest");
-  try {
-    writeTextFile(join(sourceRoot, "TAREA", "rep-1", "turn-1.final.txt"), "ACME_SECRET=valor-secreto\nresto intacto\n");
-    const archived = archiveSanitizedTranscripts({ sourceRoot, destRoot });
-    const stored = readFileSync(join(destRoot, "TAREA", "rep-1", "turn-1.final.txt"), "utf8");
-    assert.equal(stored.includes("valor-secreto"), false);
-    assert.ok(stored.includes("<env:ACME_SECRET>"));
-    assert.ok(stored.includes("resto intacto"));
-    assert.ok(archived.report.rules.includes("env_value:ACME_SECRET"));
-    assert.equal(archived.report.replacements_count >= 1, true);
-  } finally {
-    removePath(root);
-  }
-});
 
 test("events.jsonl parsing and time_to_first_rule use two turns and one successful approval tool_result", () => {
   const lines = [

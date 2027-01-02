@@ -151,6 +151,7 @@ test("trace environment union masks secrets across files while preserving JSON",
     assert.ok(storedEvents.includes("<env:ACME_SECRET>"));
     assert.ok(storedFinal.includes("DEBUG=true npm test"));
     assert.ok(storedFinal.includes("NODE_ENV=test"));
+    assert.ok(storedFinal.includes("AUTH=<env:AUTH>"));
     const jsonLine = storedFinal.split("\n").find((line) => line.startsWith("{")) ?? "";
     assert.deepEqual(JSON.parse(jsonLine) as unknown, { ok: true, debug: false, mode: "test" });
     assert.deepEqual(JSON.parse(storedEvents.trim()) as unknown, {
@@ -161,7 +162,7 @@ test("trace environment union masks secrets across files while preserving JSON",
     assert.ok(archived.report.rules.includes("env_value:ACME_SECRET"));
     assert.equal(archived.report.rules.includes("env_value:DEBUG"), false);
     assert.equal(archived.report.rules.includes("env_value:NODE_ENV"), false);
-    assert.equal(archived.report.rules.includes("env_value:AUTH"), false);
+    assert.ok(archived.report.rules.includes("env_value:AUTH"));
   } finally {
     removePath(root);
   }
@@ -186,6 +187,60 @@ test("explicit environment keeps derived trace secrets under the same key", () =
     assert.equal(stored.includes("otro-secreto"), false);
     assert.ok(stored.includes("<env:ACME_SECRET>"));
     assert.ok(stored.includes("<env:ACME_SECRET_2>"));
+    assert.ok(archived.report.rules.includes("env_value:ACME_SECRET"));
+    assert.ok(archived.report.rules.includes("env_value:ACME_SECRET_2"));
+  } finally {
+    removePath(root);
+  }
+});
+
+test("trace environment union masks prefix secrets across files without suffix leaks", () => {
+  const root = join(defaultTmpEvalRoot(), `test-transcripts-prefix-${randomSuffix()}`);
+  const sourceRoot = join(root, "source");
+  const destRoot = join(root, "dest");
+  try {
+    writeTextFile(join(sourceRoot, "TAREA", "rep-1", "turn-1.final.txt"), "ACME_SECRET=abcd\n");
+    writeTextFile(
+      join(sourceRoot, "TAREA", "rep-1", "turn-1.events.jsonl"),
+      `ACME_SECRET=abcdef\n${JSON.stringify({ type: "final", text: "visible abcdef", ok: true })}\n`,
+    );
+    const archived = archiveSanitizedTranscripts({ sourceRoot, destRoot });
+    const storedFinal = readFileSync(join(destRoot, "TAREA", "rep-1", "turn-1.final.txt"), "utf8");
+    const storedEvents = readFileSync(join(destRoot, "TAREA", "rep-1", "turn-1.events.jsonl"), "utf8");
+    assert.equal(storedFinal, "ACME_SECRET=<env:ACME_SECRET_2>\n");
+    assert.equal(storedEvents.includes("abcdef"), false);
+    assert.equal(storedEvents.includes("<env:ACME_SECRET>ef"), false);
+    const [eventsAssignment, eventsJson] = storedEvents.trim().split("\n");
+    assert.equal(eventsAssignment, "ACME_SECRET=<env:ACME_SECRET>");
+    assert.deepEqual(JSON.parse(eventsJson ?? "") as unknown, {
+      type: "final",
+      text: "visible <env:ACME_SECRET>",
+      ok: true,
+    });
+    assert.ok(archived.report.rules.includes("env_value:ACME_SECRET"));
+    assert.ok(archived.report.rules.includes("env_value:ACME_SECRET_2"));
+  } finally {
+    removePath(root);
+  }
+});
+
+test("explicit environment longer than derived trace secret does not leak its suffix", () => {
+  const root = join(defaultTmpEvalRoot(), `test-transcripts-prefix-explicit-${randomSuffix()}`);
+  const sourceRoot = join(root, "source");
+  const destRoot = join(root, "dest");
+  try {
+    writeTextFile(
+      join(sourceRoot, "TAREA", "rep-1", "turn-1.final.txt"),
+      "ACME_SECRET=valor-secreto\nvisible valor-secreto-123\n",
+    );
+    const archived = archiveSanitizedTranscripts({
+      sourceRoot,
+      destRoot,
+      environment: { ACME_SECRET: "valor-secreto-123" },
+    });
+    const stored = readFileSync(join(destRoot, "TAREA", "rep-1", "turn-1.final.txt"), "utf8");
+    assert.equal(stored, "ACME_SECRET=<env:ACME_SECRET>\nvisible <env:ACME_SECRET_2>\n");
+    assert.equal(stored.includes("-123"), false);
     assert.ok(archived.report.rules.includes("env_value:ACME_SECRET"));
     assert.ok(archived.report.rules.includes("env_value:ACME_SECRET_2"));
   } finally {
