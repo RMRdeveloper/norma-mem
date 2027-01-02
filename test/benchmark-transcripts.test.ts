@@ -166,3 +166,29 @@ test("trace environment union masks secrets across files while preserving JSON",
     removePath(root);
   }
 });
+
+test("explicit environment keeps derived trace secrets under the same key", () => {
+  const root = join(defaultTmpEvalRoot(), `test-transcripts-explicit-${randomSuffix()}`);
+  const sourceRoot = join(root, "source");
+  const destRoot = join(root, "dest");
+  try {
+    writeTextFile(
+      join(sourceRoot, "TAREA", "rep-1", "turn-1.final.txt"),
+      "ACME_SECRET=valor-secreto\nvalor visible otro-secreto\n",
+    );
+    const archived = archiveSanitizedTranscripts({
+      sourceRoot,
+      destRoot,
+      environment: { ACME_SECRET: "otro-secreto" },
+    });
+    const stored = readFileSync(join(destRoot, "TAREA", "rep-1", "turn-1.final.txt"), "utf8");
+    assert.equal(stored.includes("valor-secreto"), false);
+    assert.equal(stored.includes("otro-secreto"), false);
+    assert.ok(stored.includes("<env:ACME_SECRET>"));
+    assert.ok(stored.includes("<env:ACME_SECRET_2>"));
+    assert.ok(archived.report.rules.includes("env_value:ACME_SECRET"));
+    assert.ok(archived.report.rules.includes("env_value:ACME_SECRET_2"));
+  } finally {
+    removePath(root);
+  }
+});

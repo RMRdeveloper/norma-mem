@@ -4,7 +4,12 @@ import { gzipSync } from "node:zlib";
 
 import { sha256Buffer, toPosix } from "./files.ts";
 import { parseEventsJsonl } from "./metrics.ts";
-import { environmentSnapshotFromTexts, mergeSanitizationReports, sanitizeText } from "./sanitize.ts";
+import {
+  environmentSnapshotFromTexts,
+  mergeEnvironmentSnapshots,
+  mergeSanitizationReports,
+  sanitizeText,
+} from "./sanitize.ts";
 import type { SanitizationReport } from "./types.ts";
 
 export const TRANSCRIPT_GZIP_THRESHOLD_BYTES = 50 * 1024 * 1024;
@@ -218,8 +223,7 @@ export function archiveSanitizedTranscripts(input: {
   const maxUncompressedBytes = input.maxUncompressedBytes ?? TRANSCRIPT_GZIP_THRESHOLD_BYTES;
   const sourceFiles = listTextFiles(sourceRoot);
   const derivedEnvironment = environmentSnapshotFromTexts(readSourceTexts(sourceFiles));
-  const environment =
-    input.environment === undefined ? derivedEnvironment : { ...derivedEnvironment, ...input.environment };
+  const environment = mergeEnvironmentSnapshots(derivedEnvironment, input.environment);
   const prepared = sourceFiles.map((source) =>
     prepareTranscript({ source, sourceRoot, maxUncompressedBytes, environment }),
   );

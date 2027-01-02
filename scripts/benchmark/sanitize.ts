@@ -144,6 +144,23 @@ export function environmentSnapshotFromText(text: string): Readonly<Record<strin
   return environmentSnapshotFromTexts([text]);
 }
 
+export function mergeEnvironmentSnapshots(
+  derived: Readonly<Record<string, string>>,
+  explicit: Readonly<Record<string, string>> | undefined,
+): Readonly<Record<string, string>> {
+  if (explicit === undefined) {
+    return derived;
+  }
+  const merged: Record<string, string> = { ...derived };
+  for (const [key, value] of Object.entries(explicit)) {
+    if (!isReplaceableEnvValue(value)) {
+      continue;
+    }
+    recordEnvironmentValue(merged, key, value);
+  }
+  return merged;
+}
+
 export function assertNoRealSecret(text: string): void {
   if (PRIVATE_KEY_PATTERN.test(text) || REAL_GHP_PATTERN.test(text) || REAL_SK_PATTERN.test(text)) {
     throw environmentError(
