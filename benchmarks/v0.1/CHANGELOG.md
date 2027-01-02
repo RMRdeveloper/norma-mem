@@ -11,7 +11,7 @@ Los 50 archivos parciales sin rastrear de CUA Coder permanecieron en su sitio co
 
 No se tocaron `src/`, `package.json`, `package-lock.json`, `tsconfig.json`, `.github/workflows/`, configuración de lint/format ni dependencias; no se añadió `ajv` (`zod` 4.6.7 y `yaml` existentes). No hubo push, tags, releases, publicaciones, cuentas ni secretos. No se lanzaron sesiones DSH de evaluación, modelos, holdout ni `--golden-only` oficial sobre el golden set antes del snapshot; los dry-runs `--dev` se hicieron sobre el binario de desarrollo en un `--runs-dir` temporal fuera del repo y no son evidencia M5.
 
-Recuento de archivos de esta entrega: **Reutilizado** 1, **Reescrito** 49, **Actualizado** 2, **Nuevo** 141 (126 de la preparación inicial + 15 módulos/pruebas de la corrección FIX FIRST). El propio `benchmarks/v0.1/CHANGELOG.md` es nuevo; su SHA-256 final se registra en `master-manifest.json` del snapshot para evitar una dependencia circular de autoclasificación.
+Recuento de archivos de esta entrega: **Reutilizado** 1, **Reescrito** 49, **Actualizado** 2, **Nuevo** 142 (126 de la preparación inicial + 15 módulos/pruebas de la corrección FIX FIRST + 1 módulo de igualdad de mapas de hashes). El propio `benchmarks/v0.1/CHANGELOG.md` es nuevo; su SHA-256 final se registra en `master-manifest.json` del snapshot para evitar una dependencia circular de autoclasificación.
 
 ## Decisiones y correcciones aplicadas
 
@@ -38,6 +38,8 @@ Revisión de solo lectura de Change Reviewer sobre `7970c00..8909702` (4 High, 5
 9. **Medium 9 (encuesta de fluidez):** `finalize-dsh --block fluency` exige `surveys/<variante>/survey.json` para `es`, `en-US` y `multi-repo`, valida esquema estricto, `simulated_user:true`, escala entera 1–5 y gate `comfort >= 4`, registra `survey_sha256` en manifiesto y resultados y exige la referencia `artifact:surveys/<variante>/survey.json` en `rubric_scores.json`; protocolo y rúbrica actualizados.
 10. **Low 10 (IDs `P-XXXX` en integridad):** las expectativas de `INT-02`, `INT-07` e `INT-08` usan refs lógicas `{{ref:<acción>}}` resueltas por el mapa del fixture; el validador restringe el literal corrupto reservado a `INT-19` y valida las refs declaradas. Pruebas en `test/benchmark-integrity-refs.test.ts`.
 11. **Low 11 (trazas >50 MiB):** `archiveSanitizedTranscripts` comprime con gzip al superar 50 MiB, conserva el SHA-256 del comprimido en `sanitization.files` y registra en `sanitization.compressed` (manifiesto y resultados) el SHA-256 y tamaño originales y los del comprimido; umbral exportado y prueba con umbral inyectable. El archivado in-place elimina el archivo original sin comprimir tras escribir el `.gz`, de modo que `--transcripts <run-dir>/transcripts` no deja una traza cruda junto a la archivada.
+
+Pasada posterior de revisión de guías Sideroom: se separó la verificación de trazabilidad del snapshot (`verifySnapshotBinding`) de la verificación de hashes (`verifyManifestHashes`), se centralizó la igualdad de mapas de hashes en `scripts/benchmark/hash-map.ts`, se descompuso la validación de encuestas/catálogo por bloque y criterio, y se renombraron variables nuevas según la guía. Sin cambios de contrato ni de comportamiento.
 
 ## Reutilizado (documentación de CUA Coder verificada)
 
@@ -162,8 +164,8 @@ Revisión de solo lectura de Change Reviewer sobre `7970c00..8909702` (4 High, 5
 | `scripts/benchmark/dsh-prep-types.ts`                                     | `—`            | `049e54ba9e2d88076eb80d311c8d3b4d19f6128e0f2463e343ed4e7eae714098` |
 | `scripts/benchmark/dsh-prep-write.ts`                                     | `—`            | `c0d54b091630b373541ba5897493643d77d096041921a8447eed1810ccd1767e` |
 | `scripts/benchmark/dsh-prep.ts`                                           | `—`            | `68494a0ec4c01fdce542e5aafcb30f9d33ec7210ea21fc1d557b782c1a5e4a33` |
-| `scripts/benchmark/finalize-support.ts`                                   | `—`            | `6e8f3c454460d9f8e76f1d7cdb1ef96b83d5696315fedc5ad84e2edd5235118c` |
-| `scripts/benchmark/finalize.ts`                                           | `—`            | `9a13c05f93057ef9793b965fd0cfc726ec4901acb438b268897add88c055930e` |
+| `scripts/benchmark/finalize-support.ts`                                   | `—`            | `5c9b30f5a62882b2c81e5531989cafff16c2983479dd9d58fab43b04299de408` |
+| `scripts/benchmark/finalize.ts`                                           | `—`            | `caa5e90fb88109f064f0b8e959a40c40d9a7fcf59c0c26c75173d8835119eb4b` |
 | `scripts/benchmark/fixture-actions.ts`                                    | `—`            | `7dab1ce87b757cbd8e779d083c8704613101b21473b8a4dcd3154e41ef53b789` |
 | `scripts/benchmark/fixture-declaration.ts`                                | `—`            | `c96e6bd07e42a6cef76fb50e354b322da693a1f5ce5eb1a7db62d3538fb20e74` |
 | `scripts/benchmark/fixture-state.ts`                                      | `—`            | `50e036b320342f5d841aed618cf903fa7eb30cd978ef3f06eca49c51c2c04d41` |
@@ -188,7 +190,7 @@ Revisión de solo lectura de Change Reviewer sobre `7970c00..8909702` (4 High, 5
 | `scripts/benchmark/metrics.ts`                                            | `—`            | `958785e21a5186bc565b2a5061184b4f1e2dd41185f37ad57f686acd8a921107` |
 | `scripts/benchmark/report.ts`                                             | `—`            | `e1af40f6a1f575a7ab15e853dd8d1fb6096c27e564b71c2833e501e2555b89f0` |
 | `scripts/benchmark/rubric-schema.ts`                                      | `—`            | `d0b3d585ab4c5eed9038a729fb02ff5fbff1f1bfa7e163b52296ff7eefb7961b` |
-| `scripts/benchmark/rubric-validation.ts`                                  | `—`            | `3bc53b9d4243f14dcc6ef9fdd4e0d067784196473743e9f516cfafda6f26e4de` |
+| `scripts/benchmark/rubric-validation.ts`                                  | `—`            | `ebd17a10251678667ba49114b7b32f73fec0444e130ddc67d39f0913ccbb5c4b` |
 | `scripts/benchmark/run-deterministic-support.ts`                          | `—`            | `7635e4ffbf921b8424522174857ec2d709361b838a1ac3a7f0fe7237b1d27ec6` |
 | `scripts/benchmark/run-deterministic.ts`                                  | `—`            | `6ca2f2ee5f2bf148cc7e1af98c4ddbb1aa2f60d9dd76165db441a40fc7b8fc3f` |
 | `scripts/benchmark/run-golden.ts`                                         | `—`            | `0bb1e33e2675cabab9cc4fdf690a259f4ae328fa3bab55f73181ff833793eff6` |
@@ -220,7 +222,7 @@ Revisión de solo lectura de Change Reviewer sobre `7970c00..8909702` (4 High, 5
 | `scripts/benchmark/validate-golden.ts`                                    | `—`            | `ebc7b03ec982f944d49a141085eb376f063becc5b22068ff3330bc20c317770e` |
 | `scripts/benchmark/validate-integrity-helpers.ts`                         | `—`            | `0adfb994c7caa461218ddcae6f7c5d16e2ccb5fb10c1051b29c4e78bbd3e0c6e` |
 | `scripts/benchmark/validate-integrity-special.ts`                         | `—`            | `75ae3bc06d1ea647542d1f5e25f877c81409375b6f37a1af3463778d521ba1f4` |
-| `scripts/benchmark/validate-integrity.ts`                                 | `—`            | `953f2707195e6e5bf56e3e67c613923af924f6e7555069012c9cee63565bad4a` |
+| `scripts/benchmark/validate-integrity.ts`                                 | `—`            | `65f6f9d2906653d83b846e3f26c8c8b724a6f18eea0c9cf8e7215be18a2b6348` |
 | `scripts/benchmark/validate-latency.ts`                                   | `—`            | `3df5b098a52fd2e9981bf91594a80c8f2bec53355484c95328d013456a358813` |
 | `scripts/benchmark/validate-queries.ts`                                   | `—`            | `4f63f247f87de49c8885dbfd8fd26926a9709eeb0200549583e61bea4875d81d` |
 | `scripts/benchmark/validate-query-pairs.ts`                               | `—`            | `338b663090e336175929f653b9a26775d905908ae8cb15d2c2b8dc483d6ad6ef` |
@@ -236,21 +238,22 @@ Revisión de solo lectura de Change Reviewer sobre `7970c00..8909702` (4 High, 5
 | `test/benchmark-runtime.test.ts`                                          | `—`            | `50e28bd79d36d2c4000c172076d5567de63185a47e233a5d27e8fb2836ed1a68` |
 | `test/benchmark-validation.test.ts`                                       | `—`            | `19dce68aa230f2182d8c1c5abd0fcde505e1ac7d6bc3b31cbffdd96de204d239` |
 | `test/benchmark-workspaces.test.ts`                                       | `—`            | `4fdf5934ee68b651b29d950594acb759231055b83d6c2a8eca5cf48bd4023ae8` |
-| `scripts/benchmark/finalize-traceability.ts`                              | `—`            | `77e8d32eb8b6e3d8d58334a71a1a7b93514227727bd42d651eed6b3574ab9a02` |
-| `scripts/benchmark/fluency-survey.ts`                                     | `—`            | `22a8f11cddc6d3eb1f2cbb778dc931d25dd007472204920ade90f7abf4cd3f41` |
-| `scripts/benchmark/integrity-refs.ts`                                     | `—`            | `9ffc43475be4240a8a3f080a10d7cd2da01fc167fd968018c1996d986e70144a` |
+| `scripts/benchmark/finalize-traceability.ts`                              | `—`            | `b3c277fac8c077b1a69f1e3e281e827f1c3bd063685d639ad304557d1528c436` |
+| `scripts/benchmark/fluency-survey.ts`                                     | `—`            | `b318ae61c9af067b1d35004b39490c05899f531de6e2263800e3e80b1167985b` |
+| `scripts/benchmark/integrity-refs.ts`                                     | `—`            | `1f9e6a21b617c82b0e3e52b903d38a18b6df80ff660b990869ba6dc190ecf445` |
 | `scripts/benchmark/manifest-parts.ts`                                     | `—`            | `3102ff9d8c7db0c981ee29ebd0acb59c495ac13e1aed7723f806fd3a6cba20b8` |
 | `scripts/benchmark/rubric-evidence.ts`                                    | `—`            | `a9baf051eef3594a8930248aa26f68100c7e563bf5ab9a55a39463a03958a2fa` |
 | `scripts/benchmark/run-manifest.ts`                                       | `—`            | `c5a11b99239cb35efb9761f8599622b4fc2f4121db4537b149ca7a491b70bec3` |
-| `scripts/benchmark/task-matrix.ts`                                        | `—`            | `14e58927ecadf6e7eeb575591c9e99ff7ceded896658669db1e92dea73ee0202` |
+| `scripts/benchmark/task-matrix.ts`                                        | `—`            | `4b8866bb062873f5f5b1805b2e374e81c24a8433f2755943c05870b3ca0dc761` |
 | `test/benchmark-data-fixes.test.ts`                                       | `—`            | `a06a6d2e86f717164929bf8deb59005fec4be514f2cb7c89b8bae56de14b5b43` |
 | `test/benchmark-finalize-evidence.test.ts`                                | `—`            | `0844978fe3a69c1a77e6444387a92023f518e6300c3b6a89993740bfbf247389` |
 | `test/benchmark-finalize-fixtures.test.ts`                                | `—`            | `94c6c9cfefcdf3ce1089308e6b31ea19bd142964e477e201348edeeb34301617` |
-| `test/benchmark-finalize-fluency.test.ts`                                 | `—`            | `e52eb62e881c0dd0ed32b9e84a546e7d0b8a1dd3bd8b5dd6a0b05f30a0ce42b3` |
-| `test/benchmark-finalize-trace.test.ts`                                   | `—`            | `b373842720e76f561be908b62f30eb3a1414ebbd9eff822102430e37884238d7` |
-| `test/benchmark-git-guards.test.ts`                                       | `—`            | `aa1ff1fddf9d393af1713559cea79682c34bc6b5c11645dcf26dde1b98b7af29` |
+| `test/benchmark-finalize-fluency.test.ts`                                 | `—`            | `deca90e0fce668fb204d8459dd778f265f819c2d0c56fa4622a0170e589bfa53` |
+| `test/benchmark-finalize-trace.test.ts`                                   | `—`            | `c1371e056635fd3cac047810354de1a3097793f42a7f3c95801eddad3454b527` |
+| `test/benchmark-git-guards.test.ts`                                       | `—`            | `fb8c5a6c97f40beb72832f483cba15529006ddde3a3c630007d475b08a398175` |
 | `test/benchmark-integrity-refs.test.ts`                                   | `—`            | `610cc0c6ab94f0bff6aa03b008ef0a1b76da66ef4675bf37fddb3d0151c15fd1` |
 | `test/benchmark-transcripts.test.ts`                                      | `—`            | `7e8c15256674669dece76d157746eae7f8e645354ac588f2ab27c162432179a2` |
+| `scripts/benchmark/hash-map.ts`                                           | `—`            | `cbeac687a02ddcc67f5ab3968b6ad57f754a10cf9990a603893cc1428dfbd6ff` |
 
 ## Decisiones abiertas
 

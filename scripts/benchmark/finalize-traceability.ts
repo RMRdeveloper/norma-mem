@@ -1,13 +1,61 @@
 import { join } from "node:path";
 
 import { EXPECTED_NORMA_VERSION } from "./binary.ts";
+import { hashMapsEqual } from "./hash-map.ts";
 import type { MasterManifest, RunManifest } from "./manifest-schema.ts";
-import { probeBinary, snapshotDirFor } from "./snapshots.ts";
+import { probeBinary, snapshotDirFor, verifySnapshot } from "./snapshots.ts";
 
-function mapsEqual(left: Readonly<Record<string, string>>, right: Readonly<Record<string, string>>): boolean {
-  const leftKeys = Object.keys(left).toSorted();
-  const rightKeys = Object.keys(right).toSorted();
-  return JSON.stringify(leftKeys) === JSON.stringify(rightKeys) && leftKeys.every((key) => left[key] === right[key]);
+const LINUX_PLATFORM = "linux-x64";
+const WINDOWS_PLATFORM = "win-x64";
+const BINARY_PLATFORMS: Readonly<Record<string, string>> = {
+  norma: LINUX_PLATFORM,
+  "norma.exe": WINDOWS_PLATFORM,
+};
+const NATIVE_HOST_PLATFORM = process.platform === "win32" ? WINDOWS_PLATFORM : LINUX_PLATFORM;
+
+function expectedBinaryPlatform(binaryName: string): string | null {
+  return BINARY_PLATFORMS[binaryName] ?? null;
+}
+
+function verifyBinaryEntry(manifest: RunManifest, entry: MasterManifest["binaries"][number]): readonly string[] {
+  const errors: string[] = [];
+  if (entry.sha256 !== manifest.binary_sha256) {
+    errors.push("binary_sha256 does not match snapshot master-manifest.json");
+  }
+  if (entry.size_bytes !== manifest.binary_size_bytes) {
+    errors.push("binary_size_bytes does not match snapshot master-manifest.json");
+  }
+  const expectedPlatform = expectedBinaryPlatform(manifest.binary_name);
+  if (expectedPlatform === null) {
+    errors.push(`unknown binary name ${manifest.binary_name}`);
+  } else if (entry.platform !== expectedPlatform) {
+    errors.push(`binary platform ${entry.platform} does not match binary name ${manifest.binary_name}`);
+  }
+  return errors;
+}
+
+function verifyFrozenBinaryFile(input: {
+  readonly manifest: RunManifest;
+  readonly entry: MasterManifest["binaries"][number];
+  readonly snapshotDir: string;
+}): readonly string[] {
+  const { manifest, entry, snapshotDir } = input;
+  if (entry.platform !== NATIVE_HOST_PLATFORM) {
+    return [`binary platform ${entry.platform} cannot be verified on host ${NATIVE_HOST_PLATFORM}`];
+  }
+  try {
+    const probed = probeBinary(join(snapshotDir, "bin", entry.name));
+    const errors: string[] = [];
+    if (probed.sha256 !== manifest.binary_sha256 || probed.sizeBytes !== manifest.binary_size_bytes) {
+      errors.push("frozen snapshot binary file does not match manifest hash/size");
+    }
+    if (probed.version !== manifest.binary_version || probed.version !== EXPECTED_NORMA_VERSION) {
+      errors.push("binary_version does not match frozen snapshot binary --version");
+    }
+    return errors;
+  } catch (error) {
+    return [error instanceof Error ? error.message : "frozen snapshot binary verification failed"];
+  }
 }
 
 function verifyBinaryTraceability(input: {
@@ -16,45 +64,16 @@ function verifyBinaryTraceability(input: {
   readonly snapshotDir: string;
 }): readonly string[] {
   const { manifest, master, snapshotDir } = input;
-  const errors: string[] = [];
-  if (manifest.binary_source !== "snapshot") {
-    errors.push("DSH manifest binary_source must be snapshot");
-  }
+  const errors = manifest.binary_source === "snapshot" ? [] : ["DSH manifest binary_source must be snapshot"];
   const entry = master.binaries.find((binary) => binary.name === manifest.binary_name);
   if (entry === undefined) {
-    errors.push(`binary ${manifest.binary_name} is not registered in snapshot master-manifest.json`);
-    return errors;
+    return [...errors, `binary ${manifest.binary_name} is not registered in snapshot master-manifest.json`];
   }
-  if (entry.sha256 !== manifest.binary_sha256) {
-    errors.push("binary_sha256 does not match snapshot master-manifest.json");
-  }
-  if (entry.size_bytes !== manifest.binary_size_bytes) {
-    errors.push("binary_size_bytes does not match snapshot master-manifest.json");
-  }
-  const expectedPlatform =
-    manifest.binary_name === "norma" ? "linux-x64" : manifest.binary_name === "norma.exe" ? "win-x64" : null;
-  if (expectedPlatform === null) {
-    errors.push(`unknown binary name ${manifest.binary_name}`);
-  } else if (entry.platform !== expectedPlatform) {
-    errors.push(`binary platform ${entry.platform} does not match binary name ${manifest.binary_name}`);
-  }
-  const nativePlatform = process.platform === "win32" ? "win-x64" : "linux-x64";
-  if (entry.platform !== nativePlatform) {
-    errors.push(`binary platform ${entry.platform} cannot be verified on host ${nativePlatform}`);
-    return errors;
-  }
-  try {
-    const probed = probeBinary(join(snapshotDir, "bin", entry.name));
-    if (probed.sha256 !== manifest.binary_sha256 || probed.sizeBytes !== manifest.binary_size_bytes) {
-      errors.push("frozen snapshot binary file does not match manifest hash/size");
-    }
-    if (probed.version !== manifest.binary_version || probed.version !== EXPECTED_NORMA_VERSION) {
-      errors.push("binary_version does not match frozen snapshot binary --version");
-    }
-  } catch (error) {
-    errors.push(error instanceof Error ? error.message : "frozen snapshot binary verification failed");
-  }
-  return errors;
+  return [
+    ...errors,
+    ...verifyBinaryEntry(manifest, entry),
+    ...verifyFrozenBinaryFile({ manifest, entry, snapshotDir }),
+  ];
 }
 
 function verifyOverlayTraceability(manifest: RunManifest, master: MasterManifest): readonly string[] {
@@ -77,12 +96,7 @@ function verifyOverlayTraceability(manifest: RunManifest, master: MasterManifest
   return errors;
 }
 
-export function verifyManifestTraceability(input: {
-  readonly manifest: RunManifest;
-  readonly master: MasterManifest;
-  readonly runsDir: string;
-}): readonly string[] {
-  const { manifest, master, runsDir } = input;
+function verifySnapshotFields(manifest: RunManifest, master: MasterManifest): readonly string[] {
   const errors: string[] = [];
   if (master.snapshot_id !== manifest.snapshot_id) {
     errors.push("snapshot_id does not match snapshot master-manifest.json");
@@ -93,18 +107,47 @@ export function verifyManifestTraceability(input: {
   if (master.git_tree !== manifest.git_tree) {
     errors.push("git_tree does not match snapshot master-manifest.json");
   }
-  if (!mapsEqual(manifest.dataset_sha256, master.dataset_sha256)) {
+  if (!hashMapsEqual(manifest.dataset_sha256, master.dataset_sha256)) {
     errors.push("dataset_sha256 does not match snapshot master-manifest.json");
   }
-  if (!mapsEqual(manifest.harness_sha256, master.harness_sha256)) {
+  if (!hashMapsEqual(manifest.harness_sha256, master.harness_sha256)) {
     errors.push("harness_sha256 does not match snapshot master-manifest.json");
   }
-  errors.push(...verifyOverlayTraceability(manifest, master));
-  if (manifest.snapshot_id === null) {
-    errors.push("snapshot_id is required for traceability");
-    return errors;
-  }
-  const snapshotDir = snapshotDirFor(runsDir, manifest.snapshot_id);
-  errors.push(...verifyBinaryTraceability({ manifest, master, snapshotDir }));
   return errors;
+}
+
+export function verifyManifestTraceability(input: {
+  readonly manifest: RunManifest;
+  readonly master: MasterManifest;
+  readonly snapshotDir: string;
+}): readonly string[] {
+  if (input.manifest.snapshot_id === null) {
+    return ["snapshot_id is required for traceability"];
+  }
+  return [
+    ...verifySnapshotFields(input.manifest, input.master),
+    ...verifyOverlayTraceability(input.manifest, input.master),
+    ...verifyBinaryTraceability({
+      manifest: input.manifest,
+      master: input.master,
+      snapshotDir: input.snapshotDir,
+    }),
+  ];
+}
+
+export function verifySnapshotBinding(input: {
+  readonly manifest: RunManifest;
+  readonly runsDir: string;
+}): readonly string[] {
+  if (input.manifest.snapshot_id === null) {
+    return ["snapshot_id is required for finalized DSH evidence"];
+  }
+  const snapshotDir = snapshotDirFor(input.runsDir, input.manifest.snapshot_id);
+  let master: MasterManifest;
+  try {
+    master = verifySnapshot(snapshotDir);
+  } catch (error) {
+    return [error instanceof Error ? error.message : "snapshot verification failed"];
+  }
+  return verifyManifestTraceability({ manifest: input.manifest, master, snapshotDir });
 }

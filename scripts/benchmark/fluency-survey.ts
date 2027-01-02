@@ -67,9 +67,9 @@ function validateVariantSurvey(runDir: string, variant: string): VariantSurveyOu
   if (!existsSync(absolute)) {
     return { record: null, errors: [`missing survey for variant ${variant}: ${relativePath}`] };
   }
-  let raw: unknown;
+  let rawSurvey: unknown;
   try {
-    raw = JSON.parse(readFileSync(absolute, "utf8")) as unknown;
+    rawSurvey = JSON.parse(readFileSync(absolute, "utf8")) as unknown;
   } catch (error) {
     return {
       record: null,
@@ -78,7 +78,7 @@ function validateVariantSurvey(runDir: string, variant: string): VariantSurveyOu
       ],
     };
   }
-  const parsed = fluencySurveyResponseSchema.safeParse(raw);
+  const parsed = fluencySurveyResponseSchema.safeParse(rawSurvey);
   if (!parsed.success) {
     return {
       record: null,
@@ -111,9 +111,9 @@ function validateVariantSurvey(runDir: string, variant: string): VariantSurveyOu
 }
 
 export function validateFluencySurveys(runDir: string): FluencySurveyValidation {
-  const data = loadFluencyData();
-  const variants = data.variants.filter((variant) => variant.survey_required).map((variant) => variant.id);
-  const taskVariantById = new Map(data.tasks.map((task) => [task.id, task.variant]));
+  const fluencyData = loadFluencyData();
+  const variants = fluencyData.variants.filter((variant) => variant.survey_required).map((variant) => variant.id);
+  const taskVariantById = new Map(fluencyData.tasks.map((task) => [task.id, task.variant]));
   const errors: string[] = [];
   const records: FluencySurveyRecord[] = [];
   const hashes: Record<string, string> = {};

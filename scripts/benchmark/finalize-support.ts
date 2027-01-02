@@ -5,10 +5,10 @@ import { BLOCK_RUBRICS } from "./block-rubrics.ts";
 import { REPO_ROOT } from "./data.ts";
 import { environmentError } from "./errors.ts";
 import { movePath, sha256File, writeJsonFile } from "./files.ts";
-import { verifyManifestTraceability } from "./finalize-traceability.ts";
-import { runManifestSchema, type MasterManifest, type RunManifest } from "./manifest-schema.ts";
+import { hashMapsEqual } from "./hash-map.ts";
+import { runManifestSchema, type RunManifest } from "./manifest-schema.ts";
 import type { RubricTaskContext } from "./rubric-validation.ts";
-import { computeDatasetHashes, computeHarnessHashes, snapshotDirFor, verifySnapshot } from "./snapshots.ts";
+import { computeDatasetHashes, computeHarnessHashes } from "./snapshots.ts";
 import { catalogTasksFor, repetitionsForBlock } from "./task-matrix.ts";
 import type { TranscriptTaskSpec } from "./transcripts.ts";
 import type { DshBlock } from "./types.ts";
@@ -136,6 +136,25 @@ export function loadFinalizeContext(options: FinalizeDshOptions): LoadedFinalize
   if (!existsSync(runDir)) {
     throw environmentError("finalize_run_missing", `Run directory not found: ${options.runId}`);
   }
+  const manifest = readCompletedManifest(runDir, options);
+  const selection = validatePreparedTasks(manifest, options.block);
+  if (selection.errors.length > 0) {
+    throw environmentError("finalize_tasks_invalid", "prepared_tasks is missing, incomplete or invalid", {
+      errors: selection.errors,
+    });
+  }
+  const catalog = catalogTasksFor(options.block, manifest.dataset_split);
+  return {
+    runsDir,
+    runDir,
+    manifest,
+    taskIds: selection.ids,
+    taskContexts: catalog.map((task) => task.context),
+    transcriptTasks: catalog.map((task) => ({ taskId: task.taskId, turns: task.turns })),
+  };
+}
+
+function readCompletedManifest(runDir: string, options: FinalizeDshOptions): RunManifest {
   const manifestPath = join(runDir, "manifest.json");
   if (!existsSync(manifestPath)) {
     throw environmentError("finalize_manifest_missing", "manifest.json is missing; complete it before finalize-dsh");
@@ -159,27 +178,7 @@ export function loadFinalizeContext(options: FinalizeDshOptions): LoadedFinalize
   if (manifest.status !== "completed") {
     throw environmentError("finalize_manifest_incomplete", "manifest status must be completed before finalize-dsh");
   }
-  const selection = validatePreparedTasks(manifest, options.block);
-  if (selection.errors.length > 0) {
-    throw environmentError("finalize_tasks_invalid", "prepared_tasks is missing, incomplete or invalid", {
-      errors: selection.errors,
-    });
-  }
-  const catalog = catalogTasksFor(options.block, manifest.dataset_split);
-  return {
-    runsDir,
-    runDir,
-    manifest,
-    taskIds: selection.ids,
-    taskContexts: catalog.map((task) => task.context),
-    transcriptTasks: catalog.map((task) => ({ taskId: task.taskId, turns: task.turns })),
-  };
-}
-
-function mapsEqual(left: Readonly<Record<string, string>>, right: Readonly<Record<string, string>>): boolean {
-  const leftKeys = Object.keys(left).toSorted();
-  const rightKeys = Object.keys(right).toSorted();
-  return JSON.stringify(leftKeys) === JSON.stringify(rightKeys) && leftKeys.every((key) => left[key] === right[key]);
+  return manifest;
 }
 
 function verifyFileHashes(input: {
@@ -198,19 +197,19 @@ function verifyFileHashes(input: {
   return errors;
 }
 
-export function verifyManifestHashes(
-  manifest: RunManifest,
-  block: DshBlock,
-  rubricScoresPath: string,
-  runsDir: string,
-): readonly string[] {
+function verifyCurrentHashMaps(manifest: RunManifest): readonly string[] {
   const errors: string[] = [];
-  if (!mapsEqual(manifest.dataset_sha256, computeDatasetHashes())) {
+  if (!hashMapsEqual(manifest.dataset_sha256, computeDatasetHashes())) {
     errors.push("dataset_sha256 does not match the complete current dataset map");
   }
-  if (!mapsEqual(manifest.harness_sha256, computeHarnessHashes())) {
+  if (!hashMapsEqual(manifest.harness_sha256, computeHarnessHashes())) {
     errors.push("harness_sha256 does not match current harness files");
   }
+  return errors;
+}
+
+function verifyBlockArtifactHashes(manifest: RunManifest, block: DshBlock): readonly string[] {
+  const errors: string[] = [];
   const requiredRubric = BLOCK_RUBRICS[block];
   if (manifest.rubric_sha256[requiredRubric] === undefined) {
     errors.push(`rubric_sha256 must include ${requiredRubric}`);
@@ -222,23 +221,25 @@ export function verifyManifestHashes(
       label: "overlay",
     }),
   );
-  if (manifest.snapshot_id === null) {
-    errors.push("snapshot_id is required for finalized DSH evidence");
-    return errors;
-  }
-  const snapshotDir = snapshotDirFor(runsDir, manifest.snapshot_id);
-  let master: MasterManifest;
-  try {
-    master = verifySnapshot(snapshotDir);
-  } catch (error) {
-    errors.push(error instanceof Error ? error.message : "snapshot verification failed");
-    return errors;
-  }
-  errors.push(...verifyManifestTraceability({ manifest, master, runsDir }));
-  if (sha256File(rubricScoresPath) !== manifest.rubric_scores_sha256) {
-    errors.push("rubric_scores_sha256 does not match rubric scores file");
-  }
   return errors;
+}
+
+function verifyRubricScoresHash(manifest: RunManifest, rubricScoresPath: string): readonly string[] {
+  return sha256File(rubricScoresPath) === manifest.rubric_scores_sha256
+    ? []
+    : ["rubric_scores_sha256 does not match rubric scores file"];
+}
+
+export function verifyManifestHashes(
+  manifest: RunManifest,
+  block: DshBlock,
+  rubricScoresPath: string,
+): readonly string[] {
+  return [
+    ...verifyCurrentHashMaps(manifest),
+    ...verifyBlockArtifactHashes(manifest, block),
+    ...verifyRubricScoresHash(manifest, rubricScoresPath),
+  ];
 }
 
 export function resolveRubricScoresPath(runDir: string, inputPath: string): string {

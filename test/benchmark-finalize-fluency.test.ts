@@ -134,17 +134,17 @@ test("fluency finalize rejects missing, invalid or unreferenced surveys and hash
     checkMissingSurvey(fixture);
     checkInvalidSurveys(fixture);
     const finalOptions = checkSurveyReferenceAndHash(fixture);
-    const result = finalizeDsh(finalOptions);
+    const finalized = finalizeDsh(finalOptions);
     const surveyHashes = validateFluencySurveys(fixture.runDir);
-    assert.equal(result.manifest.status, "completed");
+    assert.equal(finalized.manifest.status, "completed");
     assert.equal(surveyHashes.ok, true);
-    assert.deepEqual(result.manifest.survey_sha256, surveyHashes.hashes);
-    assert.deepEqual(result.results["survey_sha256"], surveyHashes.hashes);
-    assert.equal((result.results["survey_gate"] as Record<string, unknown>)["pass"], true);
-    assert.equal((result.results["surveys"] as readonly unknown[]).length, 3);
+    assert.deepEqual(finalized.manifest.survey_sha256, surveyHashes.hashes);
+    assert.deepEqual(finalized.results["survey_sha256"], surveyHashes.hashes);
+    assert.equal((finalized.results["survey_gate"] as Record<string, unknown>)["pass"], true);
+    assert.equal((finalized.results["surveys"] as readonly unknown[]).length, 3);
     for (const variant of ["es", "en-US", "multi-repo"]) {
       assert.equal(
-        result.manifest.survey_sha256?.[variant],
+        finalized.manifest.survey_sha256?.[variant],
         sha256File(join(fixture.runDir, surveyRelativePath(variant))),
       );
     }

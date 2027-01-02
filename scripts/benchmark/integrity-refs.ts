@@ -20,3 +20,7 @@ export function resolveExpectedIssues(
     issue.file === undefined ? issue : { ...issue, file: resolveRefTemplates(issue.file, refs, caseId) },
   );
 }
+
+export function extractRefTemplateNames(text: string): readonly string[] {
+  return [...text.matchAll(/\{\{ref:([^}]+)\}\}/gu)].map((match) => match[1] ?? "");
+}

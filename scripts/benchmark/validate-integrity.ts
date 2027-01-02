@@ -1,4 +1,5 @@
 import { loadCorpusRules, loadFixtureDefinitions, loadIntegrityCases } from "./data.ts";
+import { extractRefTemplateNames } from "./integrity-refs.ts";
 import type { IntegrityCase, IntegrityIssueExpectation, IntegrityOperation } from "./types.ts";
 import { fixtureActionRefs } from "./validate-fixtures.ts";
 import { collectProposalIdFields } from "./validate-integrity-helpers.ts";
@@ -117,8 +118,7 @@ function checkExpectedRefs(input: {
     if (issue.file === undefined) {
       continue;
     }
-    for (const match of issue.file.matchAll(/\{\{ref:([^}]+)\}\}/gu)) {
-      const name = match[1] ?? "";
+    for (const name of extractRefTemplateNames(issue.file)) {
       if (!actionRefs.has(name)) {
         addError(
           input.errors,

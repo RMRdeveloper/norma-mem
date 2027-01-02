@@ -45,17 +45,17 @@ function setupAgentsRun(root: string): {
 }
 
 function assertFinalizedAgentsRun(
-  result: ReturnType<typeof finalizeDsh>,
+  finalized: ReturnType<typeof finalizeDsh>,
   input: ReturnType<typeof setupAgentsRun>,
 ): void {
-  assert.equal(result.manifest.status, "completed");
-  assert.equal(result.manifest.survey_sha256, undefined);
-  assert.equal(result.rubricSummary.entries, expectedRubricEntries("agents", "all"));
-  assert.equal((result.manifest.sanitization?.replacements_count ?? 0) > 0, true);
-  assert.ok(result.manifest.sanitization?.rules.includes("email"));
-  assert.ok(result.manifest.sanitization?.rules.includes("env_value:ACME_SECRET"));
-  assert.equal(result.results["rubric_scores_file"], "rubric_scores.json");
-  assert.ok(result.results["sanitization"] !== undefined);
+  assert.equal(finalized.manifest.status, "completed");
+  assert.equal(finalized.manifest.survey_sha256, undefined);
+  assert.equal(finalized.rubricSummary.entries, expectedRubricEntries("agents", "all"));
+  assert.equal((finalized.manifest.sanitization?.replacements_count ?? 0) > 0, true);
+  assert.ok(finalized.manifest.sanitization?.rules.includes("email"));
+  assert.ok(finalized.manifest.sanitization?.rules.includes("env_value:ACME_SECRET"));
+  assert.equal(finalized.results["rubric_scores_file"], "rubric_scores.json");
+  assert.ok(finalized.results["sanitization"] !== undefined);
   const archived = readFileSync(join(input.runDir, "transcripts", "AGT-ES-01", "rep-1", "turn-1.final.txt"), "utf8");
   assert.equal(archived.includes("valor-secreto"), false);
   assert.ok(archived.includes("<env:ACME_SECRET>"));
@@ -78,14 +78,14 @@ test("finalize-dsh validates full matrix, snapshot traceability and external tra
   const root = join(defaultTmpEvalRoot(), `test-finalize-runs-${randomSuffix()}`);
   try {
     const fixture = setupAgentsRun(root);
-    const result = finalizeDsh({
+    const finalized = finalizeDsh({
       block: "agents",
       runId: fixture.runId,
       transcripts: fixture.externalRoot,
       rubricScores: fixture.rubric.path,
       runsDir: fixture.runsDir,
     });
-    assertFinalizedAgentsRun(result, fixture);
+    assertFinalizedAgentsRun(finalized, fixture);
   } finally {
     removePath(root);
   }

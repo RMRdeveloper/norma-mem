@@ -13,12 +13,14 @@ import {
   type FinalizeDshResult,
   type LoadedFinalizeContext,
 } from "./finalize-support.ts";
+import { verifySnapshotBinding } from "./finalize-traceability.ts";
 import {
   checkSurveyRubricReferences,
   SURVEY_COMFORT_GATE_MIN,
   validateFluencySurveys,
   type FluencySurveyValidation,
 } from "./fluency-survey.ts";
+import { hashMapsEqual } from "./hash-map.ts";
 import { runManifestSchema, type RunManifest } from "./manifest-schema.ts";
 import { generateReportMarkdown } from "./report.ts";
 import { validateRubricScoresFile, type RubricValidationResult } from "./rubric-validation.ts";
@@ -32,12 +34,6 @@ interface ValidatedInputs {
   readonly rubricResult: RubricValidationResult & { readonly data: NonNullable<RubricValidationResult["data"]> };
   readonly transcriptRoot: string;
   readonly surveyResult: FluencySurveyValidation | null;
-}
-
-function sameHashMap(left: Readonly<Record<string, string>>, right: Readonly<Record<string, string>>): boolean {
-  const leftKeys = Object.keys(left).toSorted();
-  const rightKeys = Object.keys(right).toSorted();
-  return JSON.stringify(leftKeys) === JSON.stringify(rightKeys) && leftKeys.every((key) => left[key] === right[key]);
 }
 
 function validateFinalizeTranscripts(context: LoadedFinalizeContext, options: FinalizeDshOptions): string {
@@ -66,7 +62,7 @@ function validateSurveyArtifacts(context: LoadedFinalizeContext, block: DshBlock
   }
   if (
     context.manifest.survey_sha256 !== undefined &&
-    !sameHashMap(context.manifest.survey_sha256, surveyResult.hashes)
+    !hashMapsEqual(context.manifest.survey_sha256, surveyResult.hashes)
   ) {
     throw environmentError("finalize_fluency_survey_invalid", "survey_sha256 does not match survey artifacts", {
       errors: ["manifest survey_sha256 does not match surveys/<variant>/survey.json"],
@@ -75,14 +71,13 @@ function validateSurveyArtifacts(context: LoadedFinalizeContext, block: DshBlock
   return surveyResult;
 }
 
-function validateRubricInputs(input: {
+function validateRubricScores(input: {
   readonly context: LoadedFinalizeContext;
   readonly options: FinalizeDshOptions;
   readonly rubricScoresPath: string;
   readonly transcriptRoot: string;
-  readonly surveyResult: FluencySurveyValidation | null;
 }): ValidatedInputs["rubricResult"] {
-  const { context, options, rubricScoresPath, transcriptRoot, surveyResult } = input;
+  const { context, options, rubricScoresPath, transcriptRoot } = input;
   const rubricResult = validateRubricScoresFile({
     filePath: rubricScoresPath,
     runDir: context.runDir,
@@ -97,15 +92,26 @@ function validateRubricInputs(input: {
       errors: rubricResult.errors.map((item) => `${item.path}: ${item.message}`),
     });
   }
-  if (options.block === "fluency" && surveyResult !== null) {
-    const referenceErrors = checkSurveyRubricReferences({ scores: rubricResult.data.scores, survey: surveyResult });
-    if (referenceErrors.length > 0) {
-      throw environmentError("finalize_fluency_survey_invalid", "rubric_scores must reference every survey artifact", {
-        errors: referenceErrors,
-      });
-    }
-  }
   return { ...rubricResult, data: rubricResult.data };
+}
+
+function validateSurveyRubricReferences(input: {
+  readonly block: DshBlock;
+  readonly rubricResult: ValidatedInputs["rubricResult"];
+  readonly surveyResult: FluencySurveyValidation | null;
+}): void {
+  if (input.block !== "fluency" || input.surveyResult === null) {
+    return;
+  }
+  const referenceErrors = checkSurveyRubricReferences({
+    scores: input.rubricResult.data.scores,
+    survey: input.surveyResult,
+  });
+  if (referenceErrors.length > 0) {
+    throw environmentError("finalize_fluency_survey_invalid", "rubric_scores must reference every survey artifact", {
+      errors: referenceErrors,
+    });
+  }
 }
 
 function validateInputs(context: LoadedFinalizeContext, options: FinalizeDshOptions): ValidatedInputs {
@@ -113,21 +119,24 @@ function validateInputs(context: LoadedFinalizeContext, options: FinalizeDshOpti
   if (!existsSync(rubricScoresPath)) {
     throw environmentError("finalize_rubric_missing", `rubric_scores file not found: ${options.rubricScores}`);
   }
-  const hashErrors = verifyManifestHashes(context.manifest, options.block, rubricScoresPath, context.runsDir);
+  const hashErrors = [
+    ...verifyManifestHashes(context.manifest, options.block, rubricScoresPath),
+    ...verifySnapshotBinding({ manifest: context.manifest, runsDir: context.runsDir }),
+  ];
   if (hashErrors.length > 0) {
-    throw environmentError("finalize_hash_mismatch", "Manifest hashes do not match current evidence", {
+    throw environmentError("finalize_hash_mismatch", "Manifest hashes or snapshot traceability do not match", {
       errors: hashErrors,
     });
   }
   const transcriptRoot = validateFinalizeTranscripts(context, options);
   const surveyResult = validateSurveyArtifacts(context, options.block);
-  const rubricResult = validateRubricInputs({
+  const rubricResult = validateRubricScores({
     context,
     options,
     rubricScoresPath,
     transcriptRoot,
-    surveyResult,
   });
+  validateSurveyRubricReferences({ block: options.block, rubricResult, surveyResult });
   return {
     rubricScoresPath,
     rubricResult,

@@ -161,21 +161,14 @@ function buildExpectedCriteria(input: {
   return { taskMap, expectedKeys, rangesByTask, criteriaCount };
 }
 
-function checkEntryCriterion(input: {
+function checkCriterionRange(input: {
   readonly entry: RubricScoresFile["scores"][number];
   readonly base: string;
-  readonly expected: ExpectedCriteria;
+  readonly range: CriterionRange;
   readonly filePath: string;
   readonly issues: RubricValidationIssue[];
 }): void {
-  const { entry, base, expected, filePath, issues } = input;
-  const range = expected.rangesByTask.get(entry.task_id)?.get(entry.criterion);
-  if (range === undefined) {
-    issues.push(
-      issue(filePath, `${base}.criterion`, `criterion ${entry.criterion} is not applicable to ${entry.task_id}`),
-    );
-    return;
-  }
+  const { entry, base, range, filePath, issues } = input;
   if (entry.score < range.min || entry.score > range.max) {
     issues.push(
       issue(
@@ -216,11 +209,14 @@ function checkEntry(input: {
       issue(filePath, `${base}.rep`, `rep ${String(entry.rep)} is out of range 1..${String(input.repetitions)}`),
     );
   }
-  if (expected.rangesByTask.get(entry.task_id)?.get(entry.criterion) === undefined) {
-    checkEntryCriterion({ entry, base, expected, filePath, issues });
+  const range = expected.rangesByTask.get(entry.task_id)?.get(entry.criterion);
+  if (range === undefined) {
+    issues.push(
+      issue(filePath, `${base}.criterion`, `criterion ${entry.criterion} is not applicable to ${entry.task_id}`),
+    );
     return;
   }
-  checkEntryCriterion({ entry, base, expected, filePath, issues });
+  checkCriterionRange({ entry, base, range, filePath, issues });
   checkEntryShape({
     entry,
     index,

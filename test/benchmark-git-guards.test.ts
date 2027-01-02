@@ -101,9 +101,9 @@ test("official snapshot checkout requires clean tree and matching HEAD commit an
   const root = join(defaultTmpEvalRoot(), `test-git-state-${randomSuffix()}`);
   const repo = join(root, "repo");
   const runGit = (args: readonly string[]): string => {
-    const result = spawnSync("git", args, { cwd: repo, encoding: "utf8" });
-    assert.equal(result.status, 0, result.stderr);
-    return `${result.stdout ?? ""}`.trim();
+    const gitProcess = spawnSync("git", args, { cwd: repo, encoding: "utf8" });
+    assert.equal(gitProcess.status, 0, gitProcess.stderr);
+    return `${gitProcess.stdout ?? ""}`.trim();
   };
   try {
     ensureDir(repo);
